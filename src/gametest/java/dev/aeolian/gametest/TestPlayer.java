@@ -44,6 +44,15 @@ public final class TestPlayer extends FakePlayer {
         if (message.getContents() instanceof TranslatableContents text) messages.add(text.getKey());
     }
 
+    /** How much an injured, well-fed player heals on their own in 10 seconds. */
+    public float heals() {
+        setHealth(5);
+        getFoodData().setFoodLevel(20);
+        getFoodData().setSaturation(5);
+        for (int tick = 0; tick < 200; tick++) getFoodData().tick(this);
+        return getHealth() - 5;
+    }
+
     public void punch(BlockPos pos) {
         gameMode.handleBlockBreakAction(pos, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.NORTH, 300, 0);
     }

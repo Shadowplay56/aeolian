@@ -69,6 +69,11 @@ public final class Warmth {
         return player.getData(CHILL);
     }
 
+    /** Nobody heals on their own while they freeze or have no water left. Potions and golden apples still work. */
+    public static boolean canHeal(ServerPlayer player) {
+        return !Thirst.isOn(player) || chill(player) < 1 && Thirst.water(player) > 0;
+    }
+
     /** The temperature as this player feels it. */
     public static double felt(ServerPlayer player) {
         AeolianConfig.Preset preset = AeolianConfig.preset();

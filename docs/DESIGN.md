@@ -124,7 +124,7 @@ I prototyped this on a 256x256 wrap-around grid with a constant wind along one a
 - **Roofs.** A flat roof block more than 3 blocks from a wall or post creaks from 6 layers and breaks at 8, 4 seconds after a loud warning. It takes along all weak blocks around it that creak too. Stairs and slabs let snow slide off to the ground below the eaves. No roof breaks while nobody is near: it waits at 7 layers.
 - **Ice** has a thickness from 1 to 4. The more frost adds up over the days, the thicker it gets, and each block from the shore needs more. In plains, the shore carries everything from winter day 10 and the middle of a lake from day 13; both are open again by the first days of spring. More than 12 blocks from the shore only seas that are cold all year freeze, so wide rivers keep a channel. Thickness 1 breaks under runners and jumpers, 2 under riders and boats. Cracks run ahead first, half a second before it gives way.
 - **Blizzard:** snowfall while the wind is at 0.75 or more. You see about 26 blocks far and hear it howl. It counts only outside.
-- **Cold.** Below -5 °C you cool down, in 5 minutes at -15 °C and twice as fast at -25 °C. It shows as the game's own frost. When frozen, you lose half a heart every 4 seconds. Each piece of leather keeps out 4 degrees, 3 more if lined with wool (craft it together with wool). Shelter gives up to 15 degrees, being wet takes 10. A fire within 4 blocks warms you up in 20 seconds. Nobody freezes on peaceful.
+- **Cold.** Below -5 °C you cool down, in 5 minutes at -15 °C and twice as fast at -25 °C. It shows as the game's own frost. When frozen, you lose half a heart every 4 seconds and don't heal on your own. Each piece of leather keeps out 4 degrees, 3 more if lined with wool (craft it together with wool). Shelter gives up to 15 degrees, being wet takes 10. A fire within 4 blocks warms you up in 20 seconds. Nobody freezes on peaceful.
 - **Food** shows the days it has left. Raw meat and fish keep for 3 days, cooked food, bread, pie, berries and melons for 8, roots and apples for 24. Everything else keeps, also soup and dried and smoked food. What spoils becomes spoiled food, which is good for the composter.
 - **Cool storage.** Food in containers ages at a fifth of the speed when the day's average there is below 5 °C, or when at least 3 sides of the container touch snow or ice and it stands under a roof. That is the snow cellar.
 - **Drying rack:** 4 pieces, 1.5 dry days at 5 °C or more. Over a lit campfire it takes half a day in any weather and gives smoked food, but only while somebody is near.
@@ -294,3 +294,9 @@ Found while building milestone 5:
 | 35 | Food carries the day it spoils, on a grid of a sixth of its shelf life | With exact times, no two pieces of meat would stack. When stacks are put together, the date is the average, rounded down. |
 | 36 | Food in furnaces and in loot chests nobody opened doesn't age | Nobody could have done anything about it. |
 | 37 | Smoking needs somebody near | The campfire burns without fuel, so an unattended smokehouse would be free. |
+
+Found in the milestone 5 playtest (2026-12-27):
+
+| # | Change | Why |
+|---|---|---|
+| 38 | Nobody heals on their own while frozen or without water | A full stomach heals half a heart every 4 seconds, exactly what the cold takes. A well-fed player stood frozen for 40 seconds and lost nothing. Potions and golden apples still work. |

@@ -78,6 +78,9 @@ public final class ThirstGameTests {
             Thirst.tick(player, 20);
         }
         helper.assertValueEqual(player.damage, 40F / AeolianConfig.preset().thirstDamageSeconds.get() * AeolianConfig.preset().thirstDamage.get().floatValue(), "damage after 40 seconds without water");
+        helper.assertValueEqual(player.heals(), 0F, "health a player without water gets back, or eating well would hide the damage");
+        Thirst.setWater(player, 1);
+        helper.assertTrue(player.heals() > 0, "players with water heal");
         helper.succeed();
     }
 

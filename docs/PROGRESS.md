@@ -36,7 +36,9 @@
   - Looked at in the client: winter landscape and thaw, drifts, a blizzard, a flat roof that broke and a steep one that didn't, river and sea ice, thin ice with cracks, frost, drying racks, all new items and their hints. Also started without JEI
   - Measured in a forest with render distance 16 (1,369 chunks): an ordinary winter day costs 0.75 ms per tick, longest 3.7 ms. A blizzard costs 1.4 to 1.6 ms, longest 8.2 ms, with about 200,000 blocks changed per minute. After `/aeolian season set` everything is up to date within 10 to 50 seconds. In the first seconds after the start of the game, such a jump had single ticks of 27 to 41 ms
   - Not measured: a dedicated server with 4 players
-  - [ ] User playtest
+  - [x] User playtest (2026-12-27): roofs, torches, ice, food hints, drying and the snow cellar work
+    - The cold never hurt. The user was out for 2 minutes, and at -15 °C it takes over 5. But the fix in section 11 of the design, row 38, was needed too
+    - In a copy of the user's world, frozen after 2.5 minutes in a blizzard at midnight and 6 minutes without one, and then losing hearts at once
 - [ ] **6. Avalanches, thaw, puddles.**
 - [ ] **7. Iron, animals, wool, armour weight.**
 - [ ] **8. Caves:** collapse, beams, bad air. `/aeolian debug stability` and `air`

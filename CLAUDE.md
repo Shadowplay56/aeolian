@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 to 4 are done and tested by the user. Milestone 5 (snow, cold, food) is built and waits for the user's playtest.**
+**Milestones 1 to 5 are done and tested by the user. Milestone 6 (avalanches, thaw, puddles) is being built.**
 
 ## Commands
 

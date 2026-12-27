@@ -98,8 +98,10 @@ public final class WarmthGameTests {
                 Warmth.tick(player);
             }
             near(helper, player.damage, 40.0 / preset.coldDamageSeconds.get() * preset.coldDamage.get(), "damage in 40 seconds");
+            helper.assertValueEqual(player.heals(), 0F, "health a frozen player gets back, or eating well would hide the damage");
             helper.getLevel().setBlockAndUpdate(foot.offset(2, 0, 1), Blocks.CAMPFIRE.defaultBlockState());
             near(helper, secondsUntil(player, 0), preset.warmUpSeconds.get(), "seconds to warm up at a fire, however cold it is");
+            helper.assertTrue(player.heals() > 0, "warm players heal");
         });
         helper.getLevel().setBlockAndUpdate(foot.offset(2, 0, 1), Blocks.TORCH.defaultBlockState());
         tooCold(player, 100, () -> helper.assertTrue(secondsUntil(player, 1) > 0, "a torch is no fire to warm yourself at"));

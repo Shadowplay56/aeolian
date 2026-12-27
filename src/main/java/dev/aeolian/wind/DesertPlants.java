@@ -30,6 +30,7 @@ final class DesertPlants {
      */
     static void regrow(ServerLevel level, SandField field, LevelChunk chunk, List<LevelChunk> area, double windDay, RandomGenerator random) {
         SandAge age = chunk.getData(ChunkData.SAND_AGE);
+        age.notAfter(windDay);
         double days = windDay - age.regrownUntil;
         age.regrownUntil = windDay;
         chunk.markUnsaved();

@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestone 2 (dunes) got its go. Now: the user's test with a dedicated server and two clients. Fix what it finds, then start milestone 3 (early game).**
+**Milestones 1 and 2 are done and tested by the user. Current milestone: 3 (early game), normal preset only.**
 
 ## Commands
 

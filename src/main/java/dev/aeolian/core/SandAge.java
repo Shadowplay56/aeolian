@@ -39,6 +39,12 @@ public final class SandAge {
         lastMoved[index(x, z)] = (int) Math.floor(windDay);
     }
 
+    /** Chunks are saved more often than the clock, so after a crash they can be ahead of it. Then the sand moved just now. */
+    public void notAfter(double windDay) {
+        int day = (int) Math.floor(windDay);
+        for (int i = 0; i < lastMoved.length; i++) lastMoved[i] = Math.min(lastMoved[i], day);
+    }
+
     /** Days since the sand here last moved. */
     public double stillDays(int x, int z, double windDay) {
         int day = lastMoved[index(x, z)];

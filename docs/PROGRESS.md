@@ -9,7 +9,10 @@
   - [x] Changes the user asked for: sand takes the colour of its biome, `simulate` moves the wind on, dead bushes and cacti regrow
   - Plants per chunk in the same desert, new land and after 25, 100 and 200 sweeps: desert bushes 1.29, 0.85, 0.95, 0.90; desert cacti 0.20, 0.24, 0.26, 0.31; badlands bushes 11.7, 8.0, 8.1, 7.8
   - The pictures and timings above are from before these changes
-  - [ ] Dedicated server with two clients in two separate deserts (user), then fix what it finds before milestone 3
+  - [x] Dedicated server with two clients in two separate deserts (user, 2026-12-27), 513 and 528 dune chunks, simulation distance 10
+    - While one player simulated 50 sweeps, 0.6% and 1.1% of the other desert's columns changed, which is the normal wind. Dunes survived the restart. No disconnects
+    - 20 sweeps per day, both deserts loaded: 1.27 to 1.38 ms per tick on average, longest 6.7 ms, about 160,000 blocks changed per minute. Not measured at 0.5
+    - Found in the save files and fixed: after a crash, plants could stay away for as long as had been simulated
 - [ ] **3. Early game:** steps 1 to 10, felling, thirst.
   - Loose rocks everywhere, dead trees within about 150 blocks of any desert position
   - Progression test also lists every vanilla recipe or drop that skips a step

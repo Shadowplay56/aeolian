@@ -61,6 +61,7 @@ public final class DuneGameTests {
         TESTS.put("moved_sand_takes_the_colour_of_the_biome", DuneGameTests::colour);
         TESTS.put("simulating_turns_the_wind", DuneGameTests::windClock);
         TESTS.put("desert_plants_regrow_on_still_sand", DuneGameTests::regrowth);
+        TESTS.put("desert_plants_regrow_after_a_crash_lost_the_clock", DuneGameTests::lostClock);
     }
 
     private DuneGameTests() {}
@@ -145,7 +146,7 @@ public final class DuneGameTests {
             // One chunk whose sand has just moved, one built by a player, and one without sand.
             double now = desert.dunes.windDay();
             LevelChunk restless = chunk(desert, 1, 1);
-            for (int i = 0; i < 256; i++) restless.getData(ChunkData.SAND_AGE).moved(i & 15, i >> 4, now + 995);
+            moved(restless, now);
             PlacedBlocks.markAll(desert.level, desert.pos(32, TestDesert.FLOOR, 16), desert.pos(47, TestDesert.FLOOR + 2, 31));
             for (int x = 48; x < 64; x++) for (int z = 16; z < 32; z++) for (int y = 0; y < 3; y++) desert.set(x, TestDesert.FLOOR + y, z, Blocks.AIR.defaultBlockState());
 
@@ -153,6 +154,7 @@ public final class DuneGameTests {
             helper.assertValueEqual(plants(desert, Blocks.DEAD_BUSH), 0, "bushes right after the first look");
             regrow(desert, now + 6);
             int early = plants(desert, Blocks.DEAD_BUSH);
+            moved(restless, now + 995);
             regrow(desert, now + 1000);
             regrow(desert, now + 2000 - 1005); // the clock turned back: nothing may happen
             int bushes = plants(desert, Blocks.DEAD_BUSH);
@@ -169,6 +171,25 @@ public final class DuneGameTests {
             }
             desert.release();
         }).thenSucceed();
+    }
+
+    /** Chunks are saved more often than the clock, so after a crash they can be ahead of it, by a lot after /aeolian simulate. */
+    private static void lostClock(GameTestHelper helper) {
+        TestDesert desert = new TestDesert(helper, 13, 3);
+        desert.whenReady(3, Biomes.DESERT).thenExecute(() -> {
+            double now = desert.dunes.windDay();
+            for (int x = 0; x < desert.chunks; x++) for (int z = 0; z < desert.chunks; z++) moved(chunk(desert, x, z), now + 400);
+            regrow(desert, now);
+            regrow(desert, now + 6);
+            helper.assertValueEqual(plants(desert, Blocks.DEAD_BUSH), 0, "bushes on sand that moved at most 6 days ago");
+            regrow(desert, now + 40);
+            helper.assertTrue(plants(desert, Blocks.DEAD_BUSH) > 0, "no bush grew in 40 days, the sand still counts as moving");
+            desert.release();
+        }).thenSucceed();
+    }
+
+    private static void moved(LevelChunk chunk, double windDay) {
+        for (int i = 0; i < 256; i++) chunk.getData(ChunkData.SAND_AGE).moved(i & 15, i >> 4, windDay);
     }
 
     private static void regrow(TestDesert desert, double windDay) {

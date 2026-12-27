@@ -40,8 +40,13 @@ final class TestDesert {
         for (int x = -1; x <= chunks; x++) for (int z = -1; z <= chunks; z++) level.setChunkForced((x0 >> 4) + x, (z0 >> 4) + z, true);
     }
 
-    /** Waits for the chunks, then lays down the given number of sand blocks, one half yellow and one half red. */
+    /** Waits for the chunks, then lays down the given number of sand blocks. */
     GameTestSequence whenReady(int sand, ResourceKey<Biome> biome) {
+        return whenReady(sand, biome, biome);
+    }
+
+    /** The left half of the sand is yellow, the right half red. */
+    GameTestSequence whenReady(int sand, ResourceKey<Biome> left, ResourceKey<Biome> right) {
         return helper.startSequence().thenWaitUntil(() -> {
             for (int x = -1; x <= chunks; x++) {
                 for (int z = -1; z <= chunks; z++) {
@@ -54,7 +59,7 @@ final class TestDesert {
                 for (int z = -1; z <= chunks; z++) {
                     boolean rim = x < 0 || z < 0 || x == chunks || z == chunks;
                     LevelChunk chunk = level.getChunk((x0 >> 4) + x, (z0 >> 4) + z);
-                    var holder = biomes.getOrThrow(rim ? Biomes.PLAINS : biome);
+                    var holder = biomes.getOrThrow(rim ? Biomes.PLAINS : x < chunks / 2 ? left : right);
                     chunk.fillBiomesFromNoise((qx, qy, qz, sampler) -> holder, level.getChunkSource().randomState().sampler());
                     dunes.infos.remove(chunk.getPos().pack());
                 }

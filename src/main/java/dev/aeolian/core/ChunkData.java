@@ -21,6 +21,9 @@ public final class ChunkData {
     public static final Supplier<AttachmentType<DriftedSand>> DRIFTED = TYPES.register("drifted",
             () -> AttachmentType.builder(DriftedSand::new).serialize(DriftedSand.CODEC, sand -> !sand.isEmpty()).build());
 
+    public static final Supplier<AttachmentType<SandAge>> SAND_AGE = TYPES.register("sand_age",
+            () -> AttachmentType.builder(SandAge::new).serialize(SandAge.CODEC).build());
+
     /** Chances to move that the wind still owes this chunk's sand, see {@link dev.aeolian.wind.Dunes}. */
     public static final Supplier<AttachmentType<Double>> SAND_DEBT = TYPES.register("sand_debt",
             () -> AttachmentType.builder(() -> 0.0).serialize(Codec.DOUBLE.fieldOf("polls")).build());

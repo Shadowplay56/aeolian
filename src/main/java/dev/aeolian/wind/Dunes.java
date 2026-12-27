@@ -54,7 +54,7 @@ public final class Dunes {
         double lastVisit;
     }
 
-    public record Result(int sweeps, int chunks, long blocks, double seconds) {}
+    public record Result(int sweeps, double days, int chunks, long blocks, double seconds) {}
 
     private record SandWork(ResourceKey<Level> dimension, long chunk) {}
 
@@ -63,6 +63,10 @@ public final class Dunes {
     private static final int POLLS_PER_SWEEP = 256;
     private static final int POLLS_PER_STEP = 4;
     private static final double SIMULATE_SECONDS = 30;
+    /** The wind changes within two days, so longer steps would skip over its gusts and calms. */
+    private static final double DAYS_PER_STEP = 0.25;
+    /** Plants regrow after each round. */
+    private static final int DAYS_PER_ROUND = 12;
 
     private static final Map<ResourceKey<Level>, Dunes> ALL = new HashMap<>();
 
@@ -144,15 +148,31 @@ public final class Dunes {
         WorldState state = WorldState.get(level.getServer());
         double days = Math.max(0, state.elapsed() - info.lastVisit);
         info.lastVisit = state.elapsed();
-        double usualStrength = AeolianConfig.WIND_STRENGTH.get();
-        double speed = usualStrength == 0 ? 0 : AeolianConfig.DUNE_SWEEPS_PER_DAY.get() * state.wind(level).strength() / usualStrength;
-        double owed = chunk.getData(ChunkData.SAND_DEBT) + days * speed * POLLS_PER_SWEEP;
+        double owed = chunk.getData(ChunkData.SAND_DEBT) + days * speed(state.wind(level)) * POLLS_PER_SWEEP;
         DriftSolver solver = solver();
         for (int i = 0; i < POLLS_PER_STEP && owed >= 1; i++, owed--) {
             solver.poll(chunk.getPos().getMinBlockX() + random.nextInt(16), chunk.getPos().getMinBlockZ() + random.nextInt(16));
         }
         chunk.setData(ChunkData.SAND_DEBT, owed);
-        return owed < 1;
+        if (owed >= 1) return false;
+        if (!info.duneBiome.isEmpty()) regrowPlants(chunk);
+        return true;
+    }
+
+    private void regrowPlants(LevelChunk chunk) {
+        DesertPlants.regrow(level, field, chunk, duneChunksAround(chunk), windDay(), random);
+    }
+
+    /** The dune chunks that are ticking within one chunk of this one, itself included. */
+    List<LevelChunk> duneChunksAround(LevelChunk chunk) {
+        List<LevelChunk> around = new ArrayList<>(9);
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                LevelChunk other = field.chunk(chunk.getPos().x() + x, chunk.getPos().z() + z);
+                if (other != null && !info(other).duneBiome.isEmpty()) around.add(other);
+            }
+        }
+        return around;
     }
 
     private DriftSolver solver() {
@@ -198,35 +218,57 @@ public final class Dunes {
         return field;
     }
 
+    double windDay() {
+        return WorldState.get(level.getServer()).windDay();
+    }
+
+    /** Sweeps per day in this wind. */
+    private static double speed(Wind wind) {
+        double usualStrength = AeolianConfig.WIND_STRENGTH.get();
+        return usualStrength == 0 ? 0 : AeolianConfig.DUNE_SWEEPS_PER_DAY.get() * wind.strength() / usualStrength;
+    }
+
     /**
-     * Runs whole sweeps at once on a copy of the ticking area around a chunk, then writes the difference into the world.
-     * This stops the server while it runs; it is a debug tool.
+     * Runs whole sweeps at once on a copy of the ticking area around a chunk and writes the difference into the world. The wind's
+     * clock moves on by the days these sweeps take, so the wind turns as it would in the game, and plants regrow in between.
+     * This stops the server while it runs; it is a debug tool. The wind must not be calm.
      */
     public Result simulate(ChunkPos center, int chunkRadius, int sweeps) {
         long start = System.nanoTime();
-        field.forget();
+        WorldState state = WorldState.get(level.getServer());
+        double firstDay = state.windDay();
         int fromX = (center.x() - chunkRadius) * 16;
         int fromZ = (center.z() - chunkRadius) * 16;
         int size = (2 * chunkRadius + 1) * 16;
-        ArrayField copy = field.copy(fromX, fromZ, size);
-        int chunks = 0;
-        for (int x = fromX >> 4; x < (fromX + size) >> 4; x++) {
-            for (int z = fromZ >> 4; z < (fromZ + size) >> 4; z++) {
-                LevelChunk chunk = field.chunk(x, z);
-                if (chunk != null && !info(chunk).duneBiome.isEmpty()) chunks++;
-            }
-        }
-        Wind wind = WorldState.get(level.getServer()).wind(level);
-        DriftSolver solver = new DriftSolver(copy, random, wind.dx(), wind.dz());
-        int done = 0;
+        AABB area = new AABB(fromX, level.getMinY(), fromZ, fromX + size, level.getMaxY(), fromZ + size);
+        List<LevelChunk> chunks = new ArrayList<>();
+        double perSweep = (double) size * size;
+        double done = 0;
         long moved = 0;
         while (done < sweeps && (System.nanoTime() - start) / 1e9 < SIMULATE_SECONDS) {
-            for (int i = size * size; i > 0; i--) if (solver.poll(fromX + random.nextInt(size), fromZ + random.nextInt(size))) moved++;
-            done++;
+            field.forget();
+            chunks.clear();
+            for (int x = fromX >> 4; x < (fromX + size) >> 4; x++) {
+                for (int z = fromZ >> 4; z < (fromZ + size) >> 4; z++) {
+                    LevelChunk chunk = field.chunk(x, z);
+                    if (chunk != null && !info(chunk).duneBiome.isEmpty()) chunks.add(chunk);
+                }
+            }
+            for (LevelChunk chunk : chunks) regrowPlants(chunk);
+            ArrayField copy = field.copy(fromX, fromZ, size);
+            for (double day = 0; day < DAYS_PER_ROUND && done < sweeps; day += DAYS_PER_STEP) {
+                copy.now = state.windDay();
+                Wind wind = state.wind(level);
+                DriftSolver solver = new DriftSolver(copy, random, wind.dx(), wind.dz());
+                double part = Math.min(sweeps - done, speed(wind) * DAYS_PER_STEP);
+                for (long i = Math.round(part * perSweep); i > 0; i--) if (solver.poll(fromX + random.nextInt(size), fromZ + random.nextInt(size))) moved++;
+                done += part;
+                state.advanceWind(DAYS_PER_STEP);
+            }
+            liftEntities(copy, area);
+            field.apply(copy, fromX, fromZ);
         }
-        liftEntities(copy, new AABB(fromX, level.getMinY(), fromZ, fromX + size, level.getMaxY(), fromZ + size));
-        field.apply(copy, fromX, fromZ);
-        return new Result(done, chunks, moved, (System.nanoTime() - start) / 1e9);
+        return new Result((int) Math.round(done), state.windDay() - firstDay, chunks.size(), moved, (System.nanoTime() - start) / 1e9);
     }
 
     /** Puts everyone who stood on sand on top of the new dune, so nobody is buried. */

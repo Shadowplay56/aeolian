@@ -68,7 +68,7 @@ I prototyped this on a 256x256 wrap-around grid with a constant wind along one a
 
 - Dunes crept about 2 blocks per sweep when young and 0.5 to 1 when mature.
 - In a second run, 16 test houses (9x9, 5 high) were placed in the dune field. All 16 were buried and later uncovered within 300 sweeps, at average sand depths of 1.5 and 3.
-- Default speed: **1 sweep per Minecraft day**, configurable. Milestone 2 compares 0.5 and 1. That is only 256 polls per chunk per day, so the costs to watch are block updates, lighting and chunk re-meshing.
+- Default speed: **0.5 sweeps per Minecraft day (changed)**, configurable. That is only 128 polls per chunk per day, so the costs to watch are block updates, lighting and chunk re-meshing.
 - Start with whole blocks. Sand layers look smoother but needed several times more sweeps to form dunes, so treat them as optional later polish.
 - The original idea was "almost 500 bumps on day 100, 20 on day 500". The merging is real, but the counts depend on area and speed. Test the trend, not those exact numbers.
 - Diagonal wind: a prototype at 20 and 45 degrees gave the same trend and no visible grid pattern. Still, get one axis right first, then add other directions and check for grid artefacts.
@@ -78,12 +78,13 @@ I prototyped this on a 256x256 wrap-around grid with a constant wind along one a
 - Total sand is conserved.
 - **The sand loops (changed).** Each row of a dune field along the wind is a loop: sand that would leave at the downwind end (into an unloaded chunk or onto ground that is not part of the dune field) re-enters at the upwind end of the same row and keeps hopping under the normal drop rules. Only the sand wraps, never terrain height or wind shadow. A loop stays inside one contiguous loaded area, so two players far apart have separate loops. Without this, the upwind side runs empty and a huge ridge builds up at the other end.
 - **Only desert and badlands sand moves by default (changed)**, chosen by a biome tag, so beaches don't blow away.
-- Only natural sand moves. Player-placed sand stays. Red sand works the same and keeps its colour.
+- Only natural sand moves. Player-placed sand stays. **(changed)** Moved sand takes the colour of the biome it lands in: red in badlands, yellow in desert. On ground just outside the dunes it takes the colour of the nearest dunes. Sand that never moved keeps its colour, and the total number of sand blocks stays the same.
 - Never replace a non-replaceable block, a block entity or a fluid source. Never place sand into a player, villager or animal; skip that move.
 - **(changed)** Sand never lands by a hop on grass, plants or water, so the desert does not spread over the map. The foot of a dune may slide onto them; that sand keeps moving with the dune. Keep the sandstone base; bare patches between dunes are intended.
 - **Water is a flat edge at water level, not a pit (new).** A water column never receives or loses sand; sand that reaches it goes round the loop. Sand touching water stays, so shores don't wash away.
 - **Small gaps don't end a row (new).** Sand is blown across up to 5 columns of grass, water or other blocked ground. Only a wider gap ends the dune field. So a cactus, a bush or a well doesn't cut it in two.
 - **Plants (new).** A plant catches passing sand and holds the sand below it against the wind. It is lost when it is buried, or when the ground beside it is gone and its own sand slides away; otherwise every bush would end up on a pillar.
+- **Regrowth (new).** Dead bushes and cacti come back on natural sand in deserts and badlands that has not moved for 8 days, until the 3x3 chunks around have about as many as new land. An empty chunk needs about 12 days. The desert start depends on them for sticks and fibre. All numbers are preset values under `desertPlants`.
 - **Caves (new).** Sand with nothing solid right below it stays, so the wind never opens a cave.
 - Sand never breaks roofs, otherwise nothing could be uncovered later. It piles against walls and doors but does not fill closed rooms.
 - Villagers trapped by sand slowly dig out their own door **(new)**: one block every 5 seconds (preset value `villages.digSeconds`) from wooden doors within 6 blocks, thrown on a lower spot about 6 blocks away. Players can use fences and walls as sand traps.
@@ -205,8 +206,16 @@ Found while building milestone 2:
 | 13 | Plants topple when the ground beside them is gone | In a real desert, bushes and dry grass were left on pillars 3 to 4 blocks high. |
 | 14 | Sand right above a cave stays | Natural sand often lies over caves. Taking it opened the cave, and the dune fell in. |
 
+Decided by the user after the milestone 2 playtest (2026-12-27): go for the whole idea.
+
+| # | Change | Why |
+|---|---|---|
+| 15 | 0.5 sweeps per day | User's choice after comparing. |
+| 16 | Sand takes the colour of the biome it lands in | With every block keeping its colour, red and yellow mixed for good near the border. |
+| 17 | `/aeolian simulate` moves the wind's own clock on | One fixed direction for 200 sweeps is not what the game does. The calendar and the season don't move. The clock runs in steps of a quarter day; steps of a whole sweep fell into rhythm with the gusts and got stuck in weak wind. |
+| 18 | Dead bushes and cacti regrow | The desert start depends on them. Measured numbers are in `docs/PROGRESS.md`. |
+
 Known limits:
 
-- Buried and toppled plants don't come back, so deserts slowly lose their dry grass and bushes.
+- Buried and toppled dry grass doesn't come back. Nothing in the early game needs it.
 - A cactus keeps the sand below it, so it can end up on a small pillar.
-- Near a border between desert and badlands the two sand colours slowly mix.

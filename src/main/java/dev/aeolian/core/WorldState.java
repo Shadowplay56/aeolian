@@ -27,7 +27,8 @@ public final class WorldState extends SavedData {
             Codec.LONG.fieldOf("days").forGetter(state -> state.days),
             Codec.LONG.fieldOf("clock_day").forGetter(state -> state.clockDay),
             Codec.LONG.fieldOf("season_shift").forGetter(state -> state.seasonShift),
-            Codec.unboundedMap(Level.RESOURCE_KEY_CODEC, WIND_CODEC).fieldOf("fixed_wind").forGetter(state -> state.fixedWind)
+            Codec.unboundedMap(Level.RESOURCE_KEY_CODEC, WIND_CODEC).fieldOf("fixed_wind").forGetter(state -> state.fixedWind),
+            Codec.DOUBLE.optionalFieldOf("wind_shift", 0.0).forGetter(state -> state.windShift)
     ).apply(i, WorldState::new));
 
     private static final SavedDataType<WorldState> TYPE = new SavedDataType<>(Aeolian.id("world"), WorldState::new, CODEC);
@@ -39,17 +40,20 @@ public final class WorldState extends SavedData {
     /** Days added by /aeolian season set. */
     private long seasonShift;
     private final Map<ResourceKey<Level>, Wind> fixedWind;
+    /** Days added to the wind's clock by /aeolian simulate. The calendar doesn't follow. */
+    private double windShift;
     private double dayFraction;
 
     public WorldState() {
-        this(0, -1, 0, Map.of());
+        this(0, -1, 0, Map.of(), 0);
     }
 
-    private WorldState(long days, long clockDay, long seasonShift, Map<ResourceKey<Level>, Wind> fixedWind) {
+    private WorldState(long days, long clockDay, long seasonShift, Map<ResourceKey<Level>, Wind> fixedWind, double windShift) {
         this.days = days;
         this.clockDay = clockDay;
         this.seasonShift = seasonShift;
         this.fixedWind = new HashMap<>(fixedWind);
+        this.windShift = windShift;
     }
 
     public static WorldState get(MinecraftServer server) {
@@ -92,12 +96,27 @@ public final class WorldState extends SavedData {
         setDirty();
     }
 
+    /** The wind's clock in days. Runs with the calendar, but /aeolian simulate moves it on further. */
+    public double windDay() {
+        return elapsed() + windShift;
+    }
+
+    public void advanceWind(double days) {
+        windShift += days;
+        setDirty();
+    }
+
     public Wind wind(ServerLevel level) {
+        return wind(level, windDay());
+    }
+
+    /** The wind at any time on its clock. */
+    public Wind wind(ServerLevel level, double windDay) {
         if (!AeolianConfig.enabled(Part.WIND) || !AeolianConfig.simulates(level)) return Wind.CALM;
         Wind fixed = fixedWind.get(level.dimension());
         if (fixed != null) return fixed;
         long seed = level.getSeed() ^ level.dimension().identifier().hashCode();
-        return Wind.prevailing(seed, days + dayFraction, 4.0 * AeolianConfig.DAYS_PER_SEASON.get(), AeolianConfig.WIND_DRIFT.get(),
+        return Wind.prevailing(seed, windDay, 4.0 * AeolianConfig.DAYS_PER_SEASON.get(), AeolianConfig.WIND_DRIFT.get(),
                 AeolianConfig.WIND_WOBBLE.get(), AeolianConfig.WIND_STRENGTH.get(), AeolianConfig.WIND_STRENGTH_VARIATION.get());
     }
 

@@ -1,17 +1,22 @@
 package dev.aeolian.wind;
 
 import dev.aeolian.core.AeolianServer;
+import dev.aeolian.core.ChunkData;
 import dev.aeolian.core.DriftedSand;
 import dev.aeolian.core.PlacedBlocks;
 import dev.aeolian.drift.ArrayField;
 import dev.aeolian.drift.DriftField;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,6 +32,7 @@ final class SandField implements DriftField {
     /** Tells clients, but wakes neither neighbours nor the block itself, so nothing starts to fall. */
     private static final int SILENT = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
 
+    private static final int EDGE_WIDTH = 8;
     private static final Heightmap.Types SURFACE = Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
 
     private static final class Column {
@@ -179,69 +185,82 @@ final class SandField implements DriftField {
             columns.remove(ChunkPos.pack(x, z));
             return true;
         }
-        if (to.getY() > level.getMaxY() || !level.getEntitiesOfClass(LivingEntity.class, new AABB(to)).isEmpty()) return false;
+        if (to.getY() > level.getMaxY() || isOccupied(to)) return false;
         lifted = null;
-        put(to, take(from));
+        take(from);
+        put(to);
         return true;
     }
 
-    /** A copy of the given square for fast-forwarding. Red sand is marked, so every block keeps its colour. */
+    /** A copy of the given square for fast-forwarding. */
     ArrayField copy(int fromX, int fromZ, int size) {
         ArrayField copy = new ArrayField(fromX, fromZ, size);
         for (int x = fromX; x < fromX + size; x++) {
             for (int z = fromZ; z < fromZ + size; z++) {
                 if (surface(x, z) == UNKNOWN) continue;
                 copy.set(x, z, ground(x, z), surface(x, z), depth(x, z));
-                copy.setKinds(x, z, redSand(x, z));
             }
         }
         return copy;
-    }
-
-    /** Which of the loose blocks are red, one bit each, the top block lowest. */
-    private long redSand(int x, int z) {
-        long red = 0;
-        for (int i = Math.min(64, depth(x, z)) - 1; i >= 0; i--) red = red << 1 | (block(x, surface(x, z) - 1 - i, z).is(Blocks.RED_SAND) ? 1 : 0);
-        return red;
     }
 
     /** Writes a fast-forwarded copy back into the world. */
     void apply(ArrayField result, int fromX, int fromZ) {
         for (int x = fromX; x < fromX + result.size; x++) {
             for (int z = fromZ; z < fromZ + result.size; z++) {
-                if (result.surface(x, z) == UNKNOWN) continue;
+                if (result.surface(x, z) == UNKNOWN || Double.isNaN(result.lastMoved(x, z))) continue;
                 int before = surface(x, z);
                 int after = result.surface(x, z);
-                if (before == after && result.kinds(x, z) == redSand(x, z)) continue;
-                int bottom = before - depth(x, z);
-                countIfKept(new BlockPos(x, before, z), after - before);
-                clearPlant(new BlockPos(x, before, z));
-                for (int y = Math.max(bottom, after - 64); y < after; y++) {
-                    Block sand = (result.kinds(x, z) >>> after - 1 - y & 1) == 1 ? Blocks.RED_SAND : Blocks.SAND;
-                    if (level.setBlock(cursor.set(x, y, z), sand.defaultBlockState(), SILENT)) AeolianServer.scheduler().countChanges(1);
-                    if (y >= before) PlacedBlocks.clear(level, new BlockPos(x, y, z));
+                BlockPos top = new BlockPos(x, before, z);
+                countIfKept(top, after - before);
+                clearPlant(top);
+                BlockState sand = sandAt(top);
+                for (int y = result.lowest(x, z); y < Math.max(before, after); y++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    level.setBlock(pos, y < after ? sand : Blocks.AIR.defaultBlockState(), SILENT);
+                    PlacedBlocks.clear(level, pos);
                 }
-                for (int y = after; y < before; y++) level.setBlock(cursor.set(x, y, z), Blocks.AIR.defaultBlockState(), SILENT);
-                columns.remove(ChunkPos.pack(x, z));
+                changed(top, result.lastMoved(x, z));
             }
         }
     }
 
-    private BlockState take(BlockPos pos) {
-        BlockState sand = level.getBlockState(pos);
+    private void take(BlockPos pos) {
         countIfKept(pos, -1);
         clearPlant(pos.above());
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), SILENT);
-        changed(pos);
-        return sand;
+        changed(pos, dunes.windDay());
     }
 
-    private void put(BlockPos pos, BlockState sand) {
+    private void put(BlockPos pos) {
         clearPlant(pos);
         countIfKept(pos, 1);
-        level.setBlock(pos, sand, SILENT);
+        level.setBlock(pos, sandAt(pos), SILENT);
         PlacedBlocks.clear(level, pos);
-        changed(pos);
+        changed(pos, dunes.windDay());
+    }
+
+    /** Sand takes the colour of the land it comes down on. Just outside the dunes, that is the colour of the nearest dunes. */
+    private BlockState sandAt(BlockPos pos) {
+        Holder<Biome> biome = level.getBiome(pos);
+        boolean red = biome.is(BiomeTags.IS_BADLANDS);
+        if (!red && !biome.is(Dunes.BIOMES)) {
+            for (Direction side : Direction.Plane.HORIZONTAL) red |= level.getBiome(pos.relative(side, EDGE_WIDTH)).is(BiomeTags.IS_BADLANDS);
+        }
+        return (red ? Blocks.RED_SAND : Blocks.SAND).defaultBlockState();
+    }
+
+    /** Puts a plant here unless someone stands there. */
+    boolean place(BlockPos pos, BlockState plant) {
+        if (isOccupied(pos)) return false;
+        level.setBlock(pos, plant, SILENT);
+        PlacedBlocks.clear(level, pos);
+        columns.remove(ChunkPos.pack(pos.getX(), pos.getZ()));
+        return true;
+    }
+
+    private boolean isOccupied(BlockPos pos) {
+        return !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty();
     }
 
     private void clearPlant(BlockPos pos) {
@@ -261,7 +280,8 @@ final class SandField implements DriftField {
         }
     }
 
-    private void changed(BlockPos pos) {
+    private void changed(BlockPos pos, double windDay) {
+        level.getChunkAt(pos).getData(ChunkData.SAND_AGE).moved(pos.getX(), pos.getZ(), windDay);
         columns.remove(ChunkPos.pack(pos.getX(), pos.getZ()));
         AeolianServer.scheduler().countChanges(1);
     }

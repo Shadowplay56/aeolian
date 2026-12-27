@@ -5,15 +5,16 @@ import java.util.Arrays;
 /** A square piece of ground in plain arrays: for tests, and for fast-forwarding a copy of the world. */
 public final class ArrayField implements DriftField {
     public final int size;
+    /** The time, in any unit. Whoever runs the solver moves it on. */
+    public double now;
     private final int originX;
     private final int originZ;
     private final Ground[] ground;
     private final int[] surface;
     private final int[] depth;
-    /** Each loose block is one of two kinds, one bit each, the top block lowest. shortcut: piles over 64 blocks forget the kinds at their bottom. */
-    private final long[] kinds;
+    private final int[] lowest;
+    private final double[] lastMoved;
     private int liftedFrom;
-    private long liftedKind;
     private Ground liftedGround = Ground.OPEN;
 
     /** Starts out unloaded everywhere. */
@@ -24,7 +25,9 @@ public final class ArrayField implements DriftField {
         ground = new Ground[size * size];
         surface = new int[size * size];
         depth = new int[size * size];
-        kinds = new long[size * size];
+        lowest = new int[size * size];
+        lastMoved = new double[size * size];
+        Arrays.fill(lastMoved, Double.NaN);
         Arrays.fill(ground, Ground.UNLOADED);
         Arrays.fill(surface, UNKNOWN);
     }
@@ -34,14 +37,17 @@ public final class ArrayField implements DriftField {
         ground[i] = newGround;
         surface[i] = newSurface;
         depth[i] = newDepth;
+        lowest[i] = newSurface;
     }
 
-    public long kinds(int x, int z) {
-        return kinds[index(x, z)];
+    /** The {@link #now} at which this column last changed, or NaN if it never did. */
+    public double lastMoved(int x, int z) {
+        return lastMoved[index(x, z)];
     }
 
-    public void setKinds(int x, int z, long newKinds) {
-        kinds[index(x, z)] = newKinds;
+    /** The lowest this column's surface ever was. Everything above has been moved. */
+    public int lowest(int x, int z) {
+        return lowest[index(x, z)];
     }
 
     private int index(int x, int z) {
@@ -78,8 +84,6 @@ public final class ArrayField implements DriftField {
         liftedFrom = index(x, z);
         surface[liftedFrom]--;
         depth[liftedFrom]--;
-        liftedKind = kinds[liftedFrom] & 1;
-        kinds[liftedFrom] >>>= 1;
         liftedGround = ground[liftedFrom];
         if (liftedGround == Ground.PLANT) ground[liftedFrom] = Ground.OPEN;
     }
@@ -87,11 +91,16 @@ public final class ArrayField implements DriftField {
     @Override
     public boolean drop(int x, int z) {
         int i = index(x, z);
-        if (i == liftedFrom) ground[i] = liftedGround;
-        else if (ground[i] == Ground.PLANT) ground[i] = Ground.OPEN;
+        if (i == liftedFrom) {
+            ground[i] = liftedGround;
+        } else {
+            if (ground[i] == Ground.PLANT) ground[i] = Ground.OPEN;
+            lowest[liftedFrom] = Math.min(lowest[liftedFrom], surface[liftedFrom]);
+            lastMoved[liftedFrom] = now;
+            lastMoved[i] = now;
+        }
         surface[i]++;
         depth[i]++;
-        kinds[i] = kinds[i] << 1 | liftedKind;
         return true;
     }
 }

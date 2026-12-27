@@ -158,9 +158,13 @@ public final class AeolianCommands {
             source.sendFailure(Component.literal("There is no wind here."));
             return 0;
         }
+        if (AeolianConfig.DUNE_SWEEPS_PER_DAY.get() == 0) {
+            source.sendFailure(Component.literal("Dunes stand still: duneSweepsPerDay is 0."));
+            return 0;
+        }
         Dunes.Result result = Dunes.of(level).simulate(ChunkPos.containing(BlockPos.containing(source.getPosition())), SIMULATE_CHUNKS, sweeps);
-        return say(source, "%d of %d sweeps over %d dune chunks in %.1f s, sand moved %d times%s", result.sweeps(), sweeps, result.chunks(), result.seconds(),
-                result.blocks(), result.sweeps() < sweeps ? ". Stopped to keep the server alive; run it again for more" : "");
+        return say(source, "%d of %d sweeps (%.0f days of wind) over %d dune chunks in %.1f s, sand moved %d times%s", result.sweeps(), sweeps, result.days(),
+                result.chunks(), result.seconds(), result.blocks(), result.sweeps() < sweeps ? ". Stopped to keep the server alive; run it again for more" : "");
     }
 
     private static int showPerf(CommandSourceStack source) {

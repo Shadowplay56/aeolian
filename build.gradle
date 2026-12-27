@@ -27,9 +27,19 @@ neoForge {
         server {
             server()
             programArgument '--nogui'
+            gameDirectory = file('run/server')
+        }
+        // A second player, to try things on a server with two people.
+        client2 {
+            client()
+            gameDirectory = file('run/client2')
+            programArguments.addAll '--username', 'Dev2'
         }
         // Runs every game test, then exits. Fails the build if one fails.
-        gameTestServer { type = 'gameTestServer' }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = layout.buildDirectory.dir('gametest')
+        }
         configureEach {
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
             logLevel = org.slf4j.event.Level.INFO
@@ -56,6 +66,18 @@ tasks.named('jar') { from sourceSets.drift.output }
 tasks.named('test') {
     useJUnitPlatform()
     systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
+}
+// Tests must not depend on settings someone changed, or on defaults from an older version.
+var gameTestConfig = layout.buildDirectory.dir('gametest/config').get().asFile
+tasks.named('runGameTestServer') { doFirst { gameTestConfig.deleteDir() } }
+// NeoForge skips Minecraft's own question in development, but accepting the EULA is up to whoever runs the server.
+var eula = file('run/server/eula.txt')
+tasks.named('runServer') {
+    doFirst {
+        if (!eula.exists() || !eula.readLines()*.trim().contains('eula=true')) {
+            throw new GradleException("Read https://aka.ms/MinecraftEULA. If you accept it, write eula=true into $eula")
+        }
+    }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 

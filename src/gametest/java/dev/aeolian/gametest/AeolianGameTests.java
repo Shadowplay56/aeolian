@@ -116,6 +116,10 @@ public final class AeolianGameTests {
         helper.assertValueEqual(loaded.season(), Season.WINTER, "season after reload");
         helper.assertValueEqual(Season.dayOfSeason(loaded.calendarDay(), 24), 3, "day of season after reload");
         helper.assertValueEqual(loaded.wind(helper.getLevel()), new Wind(90, 0.5), "wind after reload");
+        state.advanceWind(12.5);
+        double shifted = WorldState.CODEC.parse(NbtOps.INSTANCE, WorldState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow()).getOrThrow().windDay();
+        ((CompoundTag) saved).remove("wind_shift"); // a world from before milestone 3
+        helper.assertTrue(shifted - WorldState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().windDay() >= 12.5, "the wind's clock after reload");
         helper.succeed();
     }
 
@@ -254,11 +258,14 @@ public final class AeolianGameTests {
         long lastDay = chunk.setData(ChunkData.LAST_DAY, 17L);
         chunk.setData(ChunkData.SAND_DEBT, 123.5);
         DriftedSand.add(chunk, 3, 5, 200);
+        chunk.getData(ChunkData.SAND_AGE).moved(3, 5, 40);
+        chunk.getData(ChunkData.SAND_AGE).regrownUntil = 41.5;
         CompoundTag saved = SerializableChunkData.copyOf(level, chunk).write();
         // Other tests share this chunk.
         chunk.setData(ChunkData.LAST_DAY, lastDay);
         chunk.removeData(ChunkData.SAND_DEBT);
         chunk.removeData(ChunkData.DRIFTED);
+        chunk.removeData(ChunkData.SAND_AGE);
 
         ProtoChunk read = SerializableChunkData.parse(level, PalettedContainerFactory.create(level.registryAccess()), saved)
                 .read(level, level.getPoiManager(), level.getChunkSource().chunkMap.storageInfo(), chunk.getPos());
@@ -266,6 +273,9 @@ public final class AeolianGameTests {
         helper.assertValueEqual(loaded.getData(ChunkData.LAST_DAY), 17L, "last simulated day after reload");
         helper.assertValueEqual(loaded.getData(ChunkData.SAND_DEBT), 123.5, "work the wind still owes after reload");
         helper.assertValueEqual(DriftedSand.get(loaded, 3, 5), 200, "blown sand after reload");
+        helper.assertValueEqual(loaded.getData(ChunkData.SAND_AGE).stillDays(3, 5, 50), 10.0, "days since the sand moved after reload");
+        helper.assertValueEqual(loaded.getData(ChunkData.SAND_AGE).stillDays(4, 5, 50), Double.POSITIVE_INFINITY, "sand that never moved after reload");
+        helper.assertValueEqual(loaded.getData(ChunkData.SAND_AGE).regrownUntil, 41.5, "regrowth after reload");
         var before = saved.getCompoundOrEmpty("neoforge:attachments").get("aeolian:placed");
         var after = SerializableChunkData.copyOf(level, loaded).write().getCompoundOrEmpty("neoforge:attachments").get("aeolian:placed");
         helper.assertTrue(before != null, "placed blocks should be saved");
@@ -324,7 +334,7 @@ public final class AeolianGameTests {
         expected.put("season set winter 5", "winter, day 5 of 24");
         expected.put("season set spring", "spring, day 1 of 24");
         expected.put("season get", "spring, day 1 of 24");
-        expected.put("simulate 3", "3 of 3 sweeps over 0 dune chunks in ");
+        expected.put("simulate 3", "3 of 3 sweeps (");
         expected.put("debug markbuilt ~ ~-1 ~ ~1 ~-1 ~", "Marked ");
         expected.put("debug markbuilt ~-8 ~ ~-8 ~8 ~200 ~8", "limit is 32768");
         expected.put("debug built", "A player is required");

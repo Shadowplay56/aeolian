@@ -7,10 +7,12 @@ import dev.aeolian.core.AeolianServer;
 import dev.aeolian.core.ChunkData;
 import dev.aeolian.core.PlacedBlocks;
 import dev.aeolian.core.WorkScheduler;
+import dev.aeolian.core.WorldState;
 import dev.aeolian.drift.DriftField;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SplittableRandom;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,7 +23,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,7 +44,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class DuneGameTests {
     public static final Map<String, Consumer<GameTestHelper>> TESTS = new HashMap<>(Map.of(
             "dunes_move_and_keep_every_block", DuneGameTests::dunes,
-            "dunes_move_by_themselves_and_in_budget", DuneGameTests::live,
             "sand_stays_out_of_water", DuneGameTests::water,
             "sand_over_a_cave_stays_closed", DuneGameTests::cave,
             "plants_topple_when_their_ground_is_gone", DuneGameTests::plants,
@@ -51,29 +54,28 @@ public final class DuneGameTests {
             "sand_never_lands_on_someone", DuneGameTests::people));
 
     static {
+        // Two deserts far apart that move at the same time, as with two players.
+        TESTS.put("dunes_move_by_themselves_and_in_budget", helper -> live(helper, 1));
+        TESTS.put("dunes_move_in_a_second_desert_at_the_same_time", helper -> live(helper, 12));
         TESTS.put("wind_module_off_stops_dunes", DuneGameTests::moduleOff);
+        TESTS.put("moved_sand_takes_the_colour_of_the_biome", DuneGameTests::colour);
+        TESTS.put("simulating_turns_the_wind", DuneGameTests::windClock);
+        TESTS.put("desert_plants_regrow_on_still_sand", DuneGameTests::regrowth);
     }
 
     private DuneGameTests() {}
 
-    private static boolean yellow(BlockState state) {
-        return state.is(Blocks.SAND);
-    }
-
-    private static boolean red(BlockState state) {
-        return state.is(Blocks.RED_SAND);
+    private static boolean sand(BlockState state) {
+        return state.is(Blocks.SAND) || state.is(Blocks.RED_SAND);
     }
 
     private static void dunes(GameTestHelper helper) {
         TestDesert desert = new TestDesert(helper, 0, 6);
         desert.whenReady(3, Biomes.DESERT).thenExecute(() -> {
-            int yellow = desert.count(DuneGameTests::yellow);
-            int red = desert.count(DuneGameTests::red);
-            helper.assertValueEqual(yellow + red, 3 * desert.size * desert.size, "sand to start with");
+            helper.assertValueEqual(desert.count(DuneGameTests::sand), 3 * desert.size * desert.size, "sand to start with");
             Dunes.Result result = desert.simulate(50);
             helper.assertTrue(result.sweeps() == 50 && result.blocks() > 10_000, "the wind should move a lot of sand, got " + result);
-            helper.assertValueEqual(desert.count(DuneGameTests::yellow), yellow, "yellow sand after 50 sweeps");
-            helper.assertValueEqual(desert.count(DuneGameTests::red), red, "red sand after 50 sweeps");
+            helper.assertValueEqual(desert.count(DuneGameTests::sand), 3 * desert.size * desert.size, "sand after 50 sweeps");
             int tallest = 0;
             int bare = 0;
             for (int x = 0; x < desert.size; x++) {
@@ -90,11 +92,101 @@ public final class DuneGameTests {
         }).thenSucceed();
     }
 
-    private static void live(GameTestHelper helper) {
-        TestDesert desert = new TestDesert(helper, 1, 6);
+    private static void colour(GameTestHelper helper) {
+        // Yellow sand in badlands and red sand in a desert, so every block that moves has to change its colour.
+        TestDesert desert = new TestDesert(helper, 10, 6);
+        desert.whenReady(3, Biomes.BADLANDS, Biomes.DESERT).thenExecute(() -> {
+            desert.simulate(30);
+            helper.assertValueEqual(desert.count(DuneGameTests::sand), 3 * desert.size * desert.size, "sand after 30 sweeps");
+            int moved = 0;
+            for (int x = 0; x < desert.size; x++) {
+                for (int z = 0; z < desert.size; z++) {
+                    BlockPos top = desert.pos(x, desert.surface(x, z) - 1, z);
+                    BlockState sand = desert.level.getBlockState(top);
+                    boolean hasMoved = desert.level.getChunkAt(top).getData(ChunkData.SAND_AGE).stillDays(top.getX(), top.getZ(), desert.dunes.windDay()) < 1000;
+                    if (!hasMoved || !sand(sand) || top.getY() < TestDesert.FLOOR + 3) continue;
+                    moved++;
+                    boolean badlands = desert.level.getBiome(top).is(Biomes.BADLANDS);
+                    // Biome borders are blurred, also in height.
+                    if (Math.min(Math.min(x, desert.size - 1 - x), Math.min(z, desert.size - 1 - z)) < 8 || Math.abs(x - desert.size / 2) < 8) continue;
+                    helper.assertTrue(sand.is(badlands ? Blocks.RED_SAND : Blocks.SAND), sand + " on top at " + x + " " + z);
+                }
+            }
+            helper.assertTrue(moved > 500, "only " + moved + " columns with sand on top that moved");
+            desert.release();
+        }).thenSucceed();
+    }
+
+    private static void windClock(GameTestHelper helper) {
+        WorldState state = WorldState.get(helper.getLevel().getServer());
+        state.fixWind(helper.getLevel(), null);
+        double day = state.windDay();
+        double calendar = state.calendarDay();
+        Dunes.Result result = Dunes.of(helper.getLevel()).simulate(new ChunkPos(helper.absolutePos(BlockPos.ZERO).getX() >> 4, helper.absolutePos(BlockPos.ZERO).getZ() >> 4), 1, 48);
+        // 48 sweeps at 0.5 per day are 96 days on average; the wind's strength varies.
+        helper.assertTrue(result.days() > 85 && result.days() < 107, "48 sweeps took " + result.days() + " days of wind");
+        helper.assertTrue(Math.abs(state.windDay() - day - result.days()) < 0.01, "the wind's clock should have moved on");
+        helper.assertTrue(Math.abs(state.calendarDay() - calendar) < 0.01, "the calendar should not");
+        double least = 360;
+        double most = -360;
+        double start = state.wind(helper.getLevel(), day).degrees();
+        for (double d = day; d < state.windDay(); d++) {
+            double turned = Math.IEEEremainder(state.wind(helper.getLevel(), d).degrees() - start, 360);
+            least = Math.min(least, turned);
+            most = Math.max(most, turned);
+        }
+        helper.assertTrue(most - least > 20, "the wind turned by only " + (most - least) + " degrees");
+        helper.succeed();
+    }
+
+    private static void regrowth(GameTestHelper helper) {
+        TestDesert desert = new TestDesert(helper, 11, 6);
+        desert.whenReady(3, Biomes.DESERT).thenExecute(() -> {
+            // One chunk whose sand has just moved, one built by a player, and one without sand.
+            double now = desert.dunes.windDay();
+            LevelChunk restless = chunk(desert, 1, 1);
+            for (int i = 0; i < 256; i++) restless.getData(ChunkData.SAND_AGE).moved(i & 15, i >> 4, now + 995);
+            PlacedBlocks.markAll(desert.level, desert.pos(32, TestDesert.FLOOR, 16), desert.pos(47, TestDesert.FLOOR + 2, 31));
+            for (int x = 48; x < 64; x++) for (int z = 16; z < 32; z++) for (int y = 0; y < 3; y++) desert.set(x, TestDesert.FLOOR + y, z, Blocks.AIR.defaultBlockState());
+
+            regrow(desert, now);
+            helper.assertValueEqual(plants(desert, Blocks.DEAD_BUSH), 0, "bushes right after the first look");
+            regrow(desert, now + 6);
+            int early = plants(desert, Blocks.DEAD_BUSH);
+            regrow(desert, now + 1000);
+            regrow(desert, now + 2000 - 1005); // the clock turned back: nothing may happen
+            int bushes = plants(desert, Blocks.DEAD_BUSH);
+            int cacti = plants(desert, Blocks.CACTUS);
+            Aeolian.LOGGER.info("Regrown in 33 chunks: {} bushes after 6 days, {} bushes and {} cacti after 1000", early, bushes, cacti);
+            helper.assertTrue(early > 5 && early < 35, early + " bushes after half the time");
+            // Neighbours make up for the three chunks where nothing can grow, and every 3x3 chunks fill up on their own, so it can be some more.
+            helper.assertTrue(bushes >= 35 && bushes <= 68, bushes + " bushes, a new desert has about 47");
+            helper.assertTrue(cacti >= 2 && cacti <= 13, cacti + " cacti, a new desert has about 7");
+            for (int x = 16; x < 64; x++) {
+                for (int z = 16; z < 32; z++) {
+                    for (int y = 0; y < 6; y++) helper.assertFalse(desert.get(x, TestDesert.FLOOR + y, z).is(Blocks.DEAD_BUSH), "a bush grew at " + x + " " + z);
+                }
+            }
+            desert.release();
+        }).thenSucceed();
+    }
+
+    private static void regrow(TestDesert desert, double windDay) {
+        SandField field = (SandField) desert.dunes.view();
+        for (int x = 0; x < desert.chunks; x++) {
+            for (int z = 0; z < desert.chunks; z++) DesertPlants.regrow(desert.level, field, chunk(desert, x, z), desert.dunes.duneChunksAround(chunk(desert, x, z)), windDay, new SplittableRandom(x * 100 + z));
+        }
+    }
+
+    private static int plants(TestDesert desert, Block plant) {
+        return desert.count(state -> state.is(plant));
+    }
+
+    private static void live(GameTestHelper helper, int spot) {
+        TestDesert desert = new TestDesert(helper, spot, 6);
         int[] sand = new int[1];
         desert.whenReady(3, Biomes.DESERT).thenIdle(2).thenExecute(() -> {
-            sand[0] = desert.count(state -> yellow(state) || red(state));
+            sand[0] = desert.count(DuneGameTests::sand);
             // Visit every chunk once so each knows what time it is, then let two days pass.
             for (int x = 0; x < desert.chunks; x++) for (int z = 0; z < desert.chunks; z++) chunk(desert, x, z).setData(ChunkData.SAND_DEBT, 2.0 * 256);
         }).thenWaitUntil(() -> {
@@ -104,7 +196,7 @@ public final class DuneGameTests {
         }).thenExecute(() -> {
             WorkScheduler.Stats stats = AeolianServer.scheduler().stats();
             Aeolian.LOGGER.info("While dunes moved: {}", stats);
-            helper.assertValueEqual(desert.count(state -> yellow(state) || red(state)), sand[0], "sand after two days");
+            helper.assertValueEqual(desert.count(DuneGameTests::sand), sand[0], "sand after two days");
             helper.assertTrue(stats.blocksChanged() > 1000, "sand should have moved, changed only " + stats.blocksChanged());
             helper.assertTrue(stats.averageMs() <= 3, "average " + stats.averageMs() + " ms per tick");
             desert.release();
@@ -145,10 +237,10 @@ public final class DuneGameTests {
             helper.assertValueEqual(field.surface(desert.x0 + 30, desert.z0 + 30), level, "the surface of 8 blocks deep water");
             helper.assertValueEqual(field.ground(desert.x0 + 30, desert.z0 + 30), DriftField.Ground.CLOSED, "ground at the water");
             int water = desert.count(state -> state.is(Blocks.WATER));
-            int sand = desert.count(state -> yellow(state) || red(state));
+            int sand = desert.count(DuneGameTests::sand);
             desert.simulate(40);
             helper.assertValueEqual(desert.count(state -> state.is(Blocks.WATER)), water, "water blocks after 40 sweeps");
-            helper.assertValueEqual(desert.count(state -> yellow(state) || red(state)), sand, "sand after 40 sweeps");
+            helper.assertValueEqual(desert.count(DuneGameTests::sand), sand, "sand after 40 sweeps");
             for (int x = 20; x < 44; x++) {
                 for (int z = 20; z < 44; z++) helper.assertValueEqual(desert.surface(x, z), level, "water level after 40 sweeps");
                 helper.assertTrue(desert.surface(x, 19) >= level && desert.surface(x, 44) >= level, "the shore must not be dug away below the water level");
@@ -167,9 +259,9 @@ public final class DuneGameTests {
                     desert.set(x, TestDesert.FLOOR - 7, z, Blocks.SANDSTONE.defaultBlockState());
                 }
             }
-            int sand = desert.count(state -> yellow(state) || red(state));
+            int sand = desert.count(DuneGameTests::sand);
             desert.simulate(60);
-            helper.assertValueEqual(desert.count(state -> yellow(state) || red(state)), sand, "sand after 60 sweeps");
+            helper.assertValueEqual(desert.count(DuneGameTests::sand), sand, "sand after 60 sweeps");
             for (int x = 20; x < 44; x++) {
                 for (int z = 20; z < 44; z++) helper.assertTrue(desert.surface(x, z) > TestDesert.FLOOR, "the wind opened the cave");
             }
@@ -184,15 +276,16 @@ public final class DuneGameTests {
         desert.whenReady(3, Biomes.DESERT).thenExecute(() -> {
             for (int x = 2; x < desert.size; x += 5) for (int z = 2; z < desert.size; z += 5) desert.set(x, y, z, x % 2 == 0 ? tall : Blocks.DEAD_BUSH.defaultBlockState());
             helper.assertValueEqual(desert.dunes.view().ground(desert.x0 + 2, desert.z0 + 2), DriftField.Ground.PLANT, "ground below a plant");
-            int sand = desert.count(state -> yellow(state) || red(state));
+            int sand = desert.count(DuneGameTests::sand);
             desert.simulate(40);
-            helper.assertValueEqual(desert.count(state -> yellow(state) || red(state)), sand, "sand after 40 sweeps");
+            helper.assertValueEqual(desert.count(DuneGameTests::sand), sand, "sand after 40 sweeps");
             // Biome borders are blurred, so sand near the rim may belong to the plains and stay.
             for (int x = 8; x < desert.size - 8; x++) {
                 for (int z = 8; z < desert.size - 8; z++) {
                     int top = desert.surface(x, z);
                     BlockState above = desert.get(x, top, z);
                     helper.assertTrue(above.isAir() || above.canSurvive(desert.level, desert.pos(x, top, z)), "a plant floats at " + x + " " + z);
+                    if (desert.get(x, top - 1, z).is(Blocks.CACTUS)) continue; // regrown, and solid like a block of its own
                     int lowest = Math.min(Math.min(desert.surface(x - 1, z), desert.surface(x + 1, z)), Math.min(desert.surface(x, z - 1), desert.surface(x, z + 1)));
                     helper.assertTrue(top - lowest <= 1, "a pillar stands at " + x + " " + z);
                 }
@@ -250,7 +343,7 @@ public final class DuneGameTests {
                     desert.dunes.infos.remove(chunk(desert, x, z).getPos().pack());
                 }
             }
-            int sand = desert.count(state -> yellow(state) || red(state));
+            int sand = desert.count(DuneGameTests::sand);
             boolean[] covered = new boolean[1];
             boolean[] freed = new boolean[1];
             int middleX = box[0].getCenter().getX() - desert.x0;
@@ -274,7 +367,7 @@ public final class DuneGameTests {
                 }
             }
             helper.assertTrue(covered[0] && freed[0], "the floor should be covered and uncovered again, covered " + covered[0] + ", freed " + freed[0]);
-            helper.assertValueEqual(desert.count(state -> yellow(state) || red(state)), sand, "sand");
+            helper.assertValueEqual(desert.count(DuneGameTests::sand), sand, "sand");
             chunk(desert, 1, 1).setStartForStructure(structure, StructureStart.INVALID_START);
             desert.release();
         }).thenSucceed();
@@ -302,7 +395,7 @@ public final class DuneGameTests {
             helper.assertFalse(desert.get(25, y, 22).isAir() || desert.get(25, y + 1, 22).isAir(), "the door should start blocked");
         }).thenWaitUntil(() -> helper.assertTrue(desert.get(25, y, 22).isAir() && desert.get(25, y + 1, 22).isAir(), "the door is still blocked"))
                 .thenExecute(() -> {
-                    helper.assertValueEqual(desert.count(state -> yellow(state) || red(state)), 3 * desert.size * desert.size + (3 + 2 + 1) * 5, "sand");
+                    helper.assertValueEqual(desert.count(DuneGameTests::sand), 3 * desert.size * desert.size + (3 + 2 + 1) * 5, "sand");
                     desert.release();
                 }).thenSucceed();
     }

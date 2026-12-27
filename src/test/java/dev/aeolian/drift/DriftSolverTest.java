@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.aeolian.core.Wind;
 import dev.aeolian.drift.DriftField.Ground;
 import java.util.ArrayDeque;
 import java.util.SplittableRandom;
@@ -18,7 +19,7 @@ class DriftSolverTest {
     private static final class Desert {
         final ArrayField field;
         final int size;
-        final DriftSolver solver;
+        DriftSolver solver;
         final SplittableRandom random;
 
         Desert(int size, double windDegrees, long seed) {
@@ -34,8 +35,12 @@ class DriftSolverTest {
         }
 
         Desert sweep(int sweeps) {
-            for (long i = (long) sweeps * size * size; i > 0; i--) solver.poll(random.nextInt(size), random.nextInt(size));
+            poll((long) sweeps * size * size);
             return this;
+        }
+
+        void poll(long times) {
+            for (long i = times; i > 0; i--) solver.poll(random.nextInt(size), random.nextInt(size));
         }
 
         long total(int fromX, int fromZ, int toX, int toZ) {
@@ -145,24 +150,53 @@ class DriftSolverTest {
     void housesAreBuriedAndLaterUncovered() {
         for (int depth : new int[] {2, 3}) {
             Desert desert = new Desert(256, 0, 7).sand(depth, (x, z) -> 0);
-            for (int i = 0; i < 16; i++) {
-                for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) desert.field.set(24 + i % 4 * 64 + x, 24 + i / 4 * 64 + z, Ground.OPEN, 5, 0);
-            }
-            boolean[] buried = new boolean[16];
-            boolean[] freed = new boolean[16];
-            for (int sweep = 0; sweep < 300; sweep++) {
-                desert.sweep(1);
-                for (int i = 0; i < 16; i++) {
-                    int covered = 0;
-                    for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) if (desert.field.depth(24 + i % 4 * 64 + x, 24 + i / 4 * 64 + z) > 0) covered++;
-                    if (covered >= 65) buried[i] = true;
-                    if (buried[i] && covered <= 16) freed[i] = true;
-                }
-            }
-            int cycles = 0;
-            for (boolean free : freed) if (free) cycles++;
+            int cycles = buriedAndUncovered(desert, () -> desert.sweep(1));
             assertTrue(cycles >= 14, "at depth " + depth + " only " + cycles + " of 16 houses were buried and uncovered");
         }
+    }
+
+    /** The wind of a real world: 300 sweeps at 0.5 per day are about 600 days, in which it drifts and wobbles many times. */
+    @Test
+    void housesAreBuriedAndLaterUncoveredInTurningWind() {
+        for (int seed = 1; seed <= 3; seed++) {
+            Desert desert = new Desert(256, 0, seed).sand(3, (x, z) -> 0);
+            double[] day = new double[1];
+            int worldSeed = seed;
+            int cycles = buriedAndUncovered(desert, () -> {
+                // Steps of a quarter day, because the wind changes within two days.
+                for (double owed = 1; owed > 1e-9; day[0] += 0.25) {
+                    Wind wind = Wind.prevailing(worldSeed, day[0], 96, 30, 20, 0.6, 0.3);
+                    desert.solver = new DriftSolver(desert.field, desert.random, wind.dx(), wind.dz());
+                    double part = Math.min(owed, 0.5 * wind.strength() / 0.6 * 0.25);
+                    desert.poll(Math.round(part * 256 * 256));
+                    owed -= part;
+                }
+            });
+            assertTrue(day[0] > 580 && day[0] < 700, day[0] + " days passed");
+            assertEquals(3 * 256 * 256 - 16 * 81 * 3, desert.total(), "sand");
+            assertTrue(cycles >= 14, "with world seed " + seed + " only " + cycles + " of 16 houses were buried and uncovered");
+        }
+    }
+
+    /** Puts 16 houses into the desert and counts how many were buried and then uncovered within 300 sweeps. */
+    private static int buriedAndUncovered(Desert desert, Runnable oneSweep) {
+        for (int i = 0; i < 16; i++) {
+            for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) desert.field.set(24 + i % 4 * 64 + x, 24 + i / 4 * 64 + z, Ground.OPEN, 5, 0);
+        }
+        boolean[] buried = new boolean[16];
+        boolean[] freed = new boolean[16];
+        for (int sweep = 0; sweep < 300; sweep++) {
+            oneSweep.run();
+            for (int i = 0; i < 16; i++) {
+                int covered = 0;
+                for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) if (desert.field.depth(24 + i % 4 * 64 + x, 24 + i / 4 * 64 + z) > 0) covered++;
+                if (covered >= 65) buried[i] = true;
+                if (buried[i] && covered <= 16) freed[i] = true;
+            }
+        }
+        int cycles = 0;
+        for (boolean free : freed) if (free) cycles++;
+        return cycles;
     }
 
     @Test
@@ -263,12 +297,20 @@ class DriftSolverTest {
     }
 
     @Test
-    void everyBlockKeepsItsKind() {
-        Desert desert = new Desert(128, 0, 11).sand(3, (x, z) -> 0);
-        for (int x = 0; x < 64; x++) for (int z = 0; z < 128; z++) desert.field.setKinds(x, z, 0b101);
-        desert.sweep(60);
-        long marked = 0;
-        for (int x = 0; x < 128; x++) for (int z = 0; z < 128; z++) marked += Long.bitCount(desert.field.kinds(x, z));
-        assertEquals(2 * 64 * 128, marked);
+    void columnsRememberWhenAndHowDeepTheyMoved() {
+        ArrayField field = new ArrayField(0, 0, 20);
+        for (int x = 0; x < 20; x++) field.set(x, 10, Ground.OPEN, 0, 0);
+        field.set(2, 10, Ground.OPEN, 1, 1);
+        field.set(7, 10, Ground.PLANT, 0, 0);
+        field.now = 12.5;
+        field.lift(2, 10);
+        field.drop(2, 10);
+        assertEquals(Double.NaN, field.lastMoved(2, 10), "a block put back where it was has not moved");
+        assertTrue(new DriftSolver(field, new SplittableRandom(1), 1, 0).poll(2, 10));
+        assertEquals(12.5, field.lastMoved(2, 10));
+        assertEquals(12.5, field.lastMoved(7, 10));
+        assertEquals(Double.NaN, field.lastMoved(4, 10));
+        assertEquals(0, field.lowest(2, 10));
+        assertEquals(0, field.lowest(7, 10), "the block that landed lies above the lowest surface");
     }
 }

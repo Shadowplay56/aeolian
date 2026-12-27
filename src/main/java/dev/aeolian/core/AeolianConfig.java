@@ -25,6 +25,12 @@ public final class AeolianConfig {
         public final ModConfigSpec.DoubleValue dayNight;
         public final ModConfigSpec.DoubleValue coolingPer100Blocks;
         public final ModConfigSpec.IntValue villagerDigSeconds;
+        public final ModConfigSpec.DoubleValue bushesPerChunk;
+        public final ModConfigSpec.DoubleValue cactiPerChunk;
+        public final ModConfigSpec.DoubleValue badlandsBushesPerChunk;
+        public final ModConfigSpec.DoubleValue badlandsCactiPerChunk;
+        public final ModConfigSpec.IntValue plantStillDays;
+        public final ModConfigSpec.IntValue plantRegrowDays;
 
         private Preset(ModConfigSpec.Builder builder, String name) {
             builder.push(name);
@@ -38,6 +44,14 @@ public final class AeolianConfig {
             builder.pop();
             builder.push("villages");
             villagerDigSeconds = builder.comment("Seconds a villager needs to shovel one block of sand away from a blocked door.").defineInRange("digSeconds", 5, 1, 3600);
+            builder.pop();
+            builder.comment("Dead bushes and cacti come back on natural desert sand that lies still.").push("desertPlants");
+            bushesPerChunk = builder.comment("They stop at about this many dead bushes per desert chunk. The defaults are what new land has.").defineInRange("bushesPerChunk", 1.3, 0, 64);
+            cactiPerChunk = builder.defineInRange("cactiPerChunk", 0.2, 0, 64);
+            badlandsBushesPerChunk = builder.defineInRange("badlandsBushesPerChunk", 11.7, 0, 64);
+            badlandsCactiPerChunk = builder.defineInRange("badlandsCactiPerChunk", 0.06, 0, 64);
+            plantStillDays = builder.comment("They only grow where the sand has not moved for this many days.").defineInRange("stillDays", 8, 0, 1000);
+            plantRegrowDays = builder.comment("Days an empty chunk needs to regrow all of them.").defineInRange("regrowDays", 12, 1, 10000);
             builder.pop(2);
         }
     }
@@ -78,7 +92,7 @@ public final class AeolianConfig {
         WIND_STRENGTH = builder.comment("Average strength, 0 (calm) to 1 (storm).").defineInRange("strength", 0.6, 0, 1);
         WIND_STRENGTH_VARIATION = builder.defineInRange("strengthVariation", 0.3, 0, 1);
         DUNE_SWEEPS_PER_DAY = builder.comment("How fast dunes move: the chances per day each column of sand gets to move in average wind. Stronger wind moves more.")
-                .defineInRange("duneSweepsPerDay", 1.0, 0, 100);
+                .defineInRange("duneSweepsPerDay", 0.5, 0, 100);
         builder.pop();
 
         PRESET = builder.comment("Which set of balance numbers below is used.")

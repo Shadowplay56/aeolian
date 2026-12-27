@@ -2,14 +2,15 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Current milestone: 2 (dunes) is built and waits for the user's playtest and go/no-go. Next: 3 (early game).**
+**Milestone 2 (dunes) got its go. Now: the user's test with a dedicated server and two clients. Fix what it finds, then start milestone 3 (early game).**
 
 ## Commands
 
 - `./gradlew build` compiles, runs the unit tests and writes the jar to `build/libs`
 - `./gradlew test` unit tests only
 - `./gradlew runGameTestServer` in-game tests, then exits; fails if one fails
-- `./gradlew runClient` / `./gradlew runServer` play it (the server asks you to accept Mojang's EULA in `run/eula.txt` first)
+- `./gradlew runClient` plays it, in `run`. `./gradlew runClient2` is a second player (Dev2), in `run/client2`
+- `./gradlew runServer` is a dedicated server in `run/server`, on this PC only. It refuses to start until the user has accepted Mojang's EULA in `run/server/eula.txt`; never write that file for them. Its console takes no input, so use commands in the game and `/stop`
 
 ## How to work
 

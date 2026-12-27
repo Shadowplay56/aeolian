@@ -1,5 +1,5 @@
 {
-  "parent": "aeolian:early_game/furnace",
+  "parent": "aeolian:early_game/fire",
   "display": {
     "icon": {
       "id": "minecraft:charcoal"

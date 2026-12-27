@@ -15,24 +15,26 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.jspecify.annotations.Nullable;
 
 /** Step 9: a lit log in a stack. Covered on all sides it turns into charcoal, open to the air it burns away. */
-public final class SmoulderingLogBlock extends Block {
+public final class SmoulderingLogBlock extends RotatedPillarBlock {
     private static final IntegerProperty CHARRED = IntegerProperty.create("charred", 0, 7);
     private static final IntegerProperty BURNED = IntegerProperty.create("burned", 0, 3);
     private static final int TICKS = 40;
 
     SmoulderingLogBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(CHARRED, 0).setValue(BURNED, 0));
+        registerDefaultState(defaultBlockState().setValue(CHARRED, 0).setValue(BURNED, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
         builder.add(CHARRED, BURNED);
     }
 
@@ -50,7 +52,10 @@ public final class SmoulderingLogBlock extends Block {
             }
             if (stack.size() > most) return "aeolian.fire.stack_too_big";
         }
-        for (BlockPos pos : stack) level.setBlock(pos, EarlyGame.SMOULDERING_LOG.get().defaultBlockState(), UPDATE_ALL);
+        for (BlockPos pos : stack) {
+            Direction.Axis axis = level.getBlockState(pos).getOptionalValue(AXIS).orElse(Direction.Axis.Y);
+            level.setBlock(pos, EarlyGame.SMOULDERING_LOG.get().defaultBlockState().setValue(AXIS, axis), UPDATE_ALL);
+        }
         return null;
     }
 
@@ -80,7 +85,7 @@ public final class SmoulderingLogBlock extends Block {
             state = state.setValue(BURNED, 0);
             if (random.nextFloat() * preset.charSeconds.get() * 20 < 8 * TICKS) {
                 if (state.getValue(CHARRED) == 7) {
-                    level.setBlock(pos, EarlyGame.CHARCOAL_LOG.get().defaultBlockState(), UPDATE_ALL);
+                    level.setBlock(pos, EarlyGame.CHARCOAL_LOG.get().defaultBlockState().setValue(AXIS, state.getValue(AXIS)), UPDATE_ALL);
                     return;
                 }
                 state = state.cycle(CHARRED);

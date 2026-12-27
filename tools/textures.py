@@ -88,6 +88,24 @@ def furnace_top(name, content=None):
     return image.oval(COAL, 7.5, 7.5, 5, 5).oval(content or COAL, 7.5, 7.5, 3.6, 3.6)
 
 
+def burnt_log(name, bark, glow):
+    """Bark with upright furrows, and glowing cracks while it burns."""
+    image = Image(name, bark)
+    for x in range(0, 16, 3):
+        image.line(tuple(int(c * 0.6) for c in bark), x, 0, x + image.random.randrange(2), 15)
+    for _ in range(5 if glow else 0):
+        x, y = image.random.randrange(16), image.random.randrange(12)
+        image.line(EMBER, x, y, x + image.random.randrange(-1, 2), y + image.random.randrange(2, 5))
+    return image
+
+
+def burnt_end(name, bark, wood, glow):
+    image = Image(name, bark).rect(wood, 1, 1, 14, 14)
+    for inset in (3, 5, 7):
+        image.rect(tuple(int(c * 0.7) for c in wood), inset, inset, 15 - inset, 15 - inset).rect(wood, inset + 1, inset + 1, 14 - inset, 14 - inset)
+    return image.blobs(EMBER, 3, 1.4) if glow else image
+
+
 IMAGES = [
     Image("item/loose_rock").oval(STONE, 7.5, 9, 5.5, 4).oval((160, 160, 160), 6, 8, 2.5, 1.5),
     Image("item/flint_blade").line(FLINT, 5, 12, 10, 3, 3).line((104, 106, 116), 5, 11, 10, 3),
@@ -110,8 +128,8 @@ IMAGES = [
     furnace_top("block/primitive_furnace_top_empty"),
     furnace_top("block/primitive_furnace_top_solid", COPPER).dot(COAL, (6, 6), (9, 8), (7, 9), (8, 6)),
     furnace_top("block/primitive_furnace_top_molten", (255, 160, 60)),
-    Image("block/smouldering_log", (58, 46, 38)).blobs(EMBER, 5, 1.6),
-    Image("block/charcoal_log", COAL).blobs((66, 62, 60), 9),
+    burnt_log("block/smouldering_log", (74, 58, 44), True), burnt_end("block/smouldering_log_end", (74, 58, 44), (112, 88, 60), True),
+    burnt_log("block/charcoal_log", (48, 45, 44), False), burnt_end("block/charcoal_log_end", COAL, (62, 58, 56), False),
     Image("mob_effect/stomach_illness").oval((122, 143, 60), 7.5, 7.5, 6, 6).dot(COAL, (5, 6), (10, 6)).line(COAL, 5, 11, 7, 10).line(COAL, 8, 10, 10, 11),
 ]
 

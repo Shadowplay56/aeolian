@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "axis=x": {
+      "model": "aeolian:block/charcoal_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
       "model": "aeolian:block/charcoal_log"
+    },
+    "axis=z": {
+      "model": "aeolian:block/charcoal_log",
+      "x": 90
     }
   }
 }

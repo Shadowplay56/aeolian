@@ -240,6 +240,17 @@ public final class AeolianGameTests {
         level.setBlockAndUpdate(wall, Blocks.SANDSTONE.defaultBlockState());
         helper.assertFalse(PlacedBlocks.isBuilt(level, wall), "sandstone outside a structure should be natural");
 
+        insideStructure(helper, wall, () -> {
+            helper.assertTrue(PlacedBlocks.isBuilt(level, wall), "a block inside a structure piece should count as built");
+            helper.assertFalse(PlacedBlocks.isPlaced(level, wall), "but not as placed by a player");
+            helper.assertFalse(PlacedBlocks.isBuilt(level, wall.above()), "air is never built");
+        });
+        helper.succeed();
+    }
+
+    /** Runs this while the test world believes that a desert pyramid stands around the given block. */
+    public static void insideStructure(GameTestHelper helper, BlockPos wall, Runnable test) {
+        ServerLevel level = helper.getLevel();
         Structure pyramid = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValueOrThrow(BuiltinStructures.DESERT_PYRAMID);
         StructurePiece piece = new DesertPyramidPiece(RandomSource.create(0), wall.getX(), wall.getZ());
         piece.move(0, wall.getY() - piece.getBoundingBox().minY(), 0);
@@ -248,13 +259,10 @@ public final class AeolianGameTests {
         chunk.setStartForStructure(pyramid, new StructureStart(pyramid, chunkPos, 0, new PiecesContainer(List.of(piece))));
         chunk.addReferenceForStructure(pyramid, chunkPos.pack());
         try {
-            helper.assertTrue(PlacedBlocks.isBuilt(level, wall), "a block inside a structure piece should count as built");
-            helper.assertFalse(PlacedBlocks.isPlaced(level, wall), "but not as placed by a player");
-            helper.assertFalse(PlacedBlocks.isBuilt(level, wall.above()), "air is never built");
+            test.run();
         } finally {
             chunk.setStartForStructure(pyramid, StructureStart.INVALID_START);
         }
-        helper.succeed();
     }
 
     private static void chunkSaving(GameTestHelper helper) {

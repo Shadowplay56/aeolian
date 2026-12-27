@@ -89,6 +89,8 @@ public final class FireDrillItem extends Item {
         if (state.is(BlockTags.LOGS_THAT_BURN)) {
             String problem = SmoulderingLogBlock.light(level, pos);
             if (problem != null) return fail(player, problem);
+            // To light a log you must reach it, so there is always a gap to close.
+            player.sendSystemMessage(Component.translatable("aeolian.fire.cover_logs"));
         } else {
             level.setBlock(pos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
         }

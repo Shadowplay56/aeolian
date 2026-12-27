@@ -35,7 +35,6 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 @EventBusSubscriber(modid = Aeolian.MOD_ID)
 final class Gathering {
     static final ResourceKey<DamageType> PUNCHED_LOG = ResourceKey.create(Registries.DAMAGE_TYPE, Aeolian.id("punched_log"));
-    private static final String PUNCHES = Aeolian.MOD_ID + ":log_punches";
 
     private Gathering() {}
 
@@ -93,10 +92,25 @@ final class Gathering {
         if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START || !(event.getLevel() instanceof ServerLevel level)
                 || player.hasInfiniteMaterials() || !isTooHard(player, level.getBlockState(event.getPos()))) return;
         player.hurtServer(level, level.damageSources().source(PUNCHED_LOG), AeolianConfig.preset().punchDamage.get().floatValue());
+        hintOnSecondTry(player, "punched_log");
+    }
+
+    /** Whoever hits rock without a pickaxe is probably looking for a way to get one. */
+    @SubscribeEvent
+    static void onHitRock(PlayerInteractEvent.LeftClickBlock event) {
+        Player player = event.getEntity();
+        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && event.getLevel() instanceof ServerLevel level && EarlyGame.enabled()
+                && !player.hasInfiniteMaterials() && !event.getItemStack().is(ItemTags.PICKAXES) && level.getBlockState(event.getPos()).is(EarlyGame.CRACKS_WHEN_HOT)) {
+            hintOnSecondTry(player, "rock");
+        }
+    }
+
+    private static void hintOnSecondTry(Player player, String hint) {
         CompoundTag data = player.getPersistentData();
-        int punches = data.getIntOr(PUNCHES, 0) + 1;
-        data.putInt(PUNCHES, punches);
-        if (punches == 2) player.sendSystemMessage(Component.translatable("aeolian.hint.punched_log"));
+        String key = Aeolian.MOD_ID + ":tries_" + hint;
+        int tries = data.getIntOr(key, 0) + 1;
+        data.putInt(key, tries);
+        if (tries == 2) player.sendSystemMessage(Component.translatable("aeolian.hint." + hint));
     }
 
     /** The wooden pickaxe is a joke: it breaks on the first stone, and the stone doesn't. */
@@ -108,5 +122,6 @@ final class Gathering {
         event.setCanceled(true);
         player.onEquippedItemBroken(pickaxe.getItem(), EquipmentSlot.MAINHAND);
         pickaxe.shrink(1);
+        player.sendSystemMessage(Component.translatable("aeolian.hint.rock"));
     }
 }

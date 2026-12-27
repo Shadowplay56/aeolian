@@ -32,6 +32,7 @@
   "death.attack.aeolian.falling_tree": "%1$s was hit by a falling tree",
   "death.attack.aeolian.falling_tree.player": "%1$s was hit by a falling tree while fighting %2$s",
   "aeolian.hint.punched_log": "Bare hands won't bring a tree down. Look for sticks and flint on the ground and make an axe.",
+  "aeolian.hint.rock": "Rock is too hard for that, but fire cracks it. Light a primitive campfire right beside rock or copper ore, wait a minute until small flames lick over it, and pour water on it. Caves are full of open copper ore.",
   "aeolian.fire.fuel": "Fuel for %s minutes",
   "aeolian.fire.full": "It doesn't need more fuel yet",
   "aeolian.fire.unlit": "Light it with a fire drill",
@@ -65,11 +66,11 @@
   "advancements.aeolian.early_game.clean_water.title": "Safe to Drink",
   "advancements.aeolian.early_game.clean_water.description": "Boil river water in a clay pot above a campfire, or drop charcoal into it. Then fill a clay bucket.",
   "advancements.aeolian.early_game.fire_setting.title": "Hot and Cold",
-  "advancements.aeolian.early_game.fire_setting.description": "Let a campfire burn beside rock until the rock glows, then pour water on it",
+  "advancements.aeolian.early_game.fire_setting.description": "This is how you mine without a pickaxe. Light a primitive campfire right beside rock or copper ore. After a minute, small flames lick over the rock. Then pour water on it. Caves are full of open copper ore.",
   "advancements.aeolian.early_game.furnace.title": "Primitive Furnace",
   "advancements.aeolian.early_game.furnace.description": "Build a furnace from rubble and clay",
   "advancements.aeolian.early_game.charcoal.title": "Slow Burn",
-  "advancements.aeolian.early_game.charcoal.description": "Stack logs, cover them with dirt, light one and close the gap. Open logs burn away.",
+  "advancements.aeolian.early_game.charcoal.description": "Stack logs and cover every side with dirt or stone. Open one spot, light a log there with the fire drill and close the gap. Break the charred logs after about five minutes. Open logs burn away.",
   "advancements.aeolian.early_game.copper.title": "Molten",
   "advancements.aeolian.early_game.copper.description": "Melt copper in the primitive furnace and pour it into a pickaxe mould",
   "advancements.aeolian.early_game.copper_pickaxe.title": "Into the Rock",
@@ -82,5 +83,9 @@
   "aeolian.jei.fire_setting": "Light a primitive campfire that touches rock. When flames lick over the rock, pour a bucket of water on the rock or the fire. All rock touching the fire cracks: stone becomes rubble, copper ore becomes raw copper. Iron ore is too tough.",
   "aeolian.jei.water": "River water can make you ill. Pour it into a clay pot above a burning campfire and wait until it is clean, or drop charcoal into the pot. Rain that falls into the pot is safe. Snow blocks melt in a pot over a fire. Drink with an empty hand, or fill a clay bucket and drink while looking into the air.",
   "aeolian.jei.charcoal": "Stack logs, cover them on all sides with dirt or rock, open one spot, light a log with the fire drill and close the gap. Wait about five minutes. Logs open to the air burn away.",
-  "aeolian.jei.melting": "Right-click the furnace with charcoal or coal, then with raw copper. Light it with a fire drill. When three pieces have melted, right-click it with a pickaxe mould. When the fire is out, an empty hand takes out what is left."
+  "aeolian.jei.melting": "Right-click the furnace with charcoal or coal, then with raw copper. Light it with a fire drill. When three pieces have melted, right-click it with a pickaxe mould. When the fire is out, an empty hand takes out what is left.",
+  "aeolian.fire.cover_logs": "The logs smoulder. Close every gap with dirt or stone now, or they burn away and leave nothing.",
+  "aeolian.water.lucky": "This water was not clean. You were lucky this time.",
+  "aeolian.water.ill": "This water was not clean. It made you ill.",
+  "aeolian.village.worn": "It is worn out and useless"
 }

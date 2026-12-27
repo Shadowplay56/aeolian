@@ -88,10 +88,13 @@ public final class ThirstGameTests {
             Thirst.setWater(player, 5);
             Thirst.drink(player, 1, false);
             helper.assertValueEqual(Thirst.water(player), 5 + AeolianConfig.preset().waterPerDrink.get(), "water after one drink");
-            if (player.removeEffect(Thirst.STOMACH_ILLNESS)) ill++;
+            boolean wasIll = player.removeEffect(Thirst.STOMACH_ILLNESS);
+            if (wasIll) ill++;
+            helper.assertValueEqual(player.messages, java.util.List.of(wasIll ? "aeolian.water.ill" : "aeolian.water.lucky"), "what the player is told");
+            player.messages.clear();
             Thirst.setWater(player, 5);
             Thirst.drink(player, 1, true);
-            helper.assertFalse(player.hasEffect(Thirst.STOMACH_ILLNESS), "clean water is safe");
+            helper.assertFalse(player.hasEffect(Thirst.STOMACH_ILLNESS) || !player.messages.isEmpty(), "clean water is safe");
         }
         helper.assertTrue(ill > 320 && ill < 480, "about 400 of 1000 drinks should make ill, not " + ill);
         double healthy = Thirst.drain(player);

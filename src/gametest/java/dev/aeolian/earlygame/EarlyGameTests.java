@@ -4,6 +4,7 @@ import dev.aeolian.Aeolian;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.PlacedBlocks;
+import dev.aeolian.gametest.AeolianGameTests;
 import dev.aeolian.gametest.TestPlayer;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -60,6 +61,9 @@ public final class EarlyGameTests {
         TESTS.put("skipping_recipes_only_work_with_the_early_game_off", EarlyGameTests::replacedRecipes);
         TESTS.put("a_fire_drill_needs_tinder_fuel_and_dry_weather", EarlyGameTests::fireDrill);
         TESTS.put("a_campfire_burns_its_fuel_and_goes_out", EarlyGameTests::campfireFuel);
+        TESTS.put("the_game_says_how_to_get_through_rock", EarlyGameTests::rockHints);
+        TESTS.put("open_logs_warn_that_they_burn_away", EarlyGameTests::openStack);
+        TESTS.put("every_step_is_announced_before_it_is_needed", EarlyGameTests::advancements);
         TESTS.put("clay_is_fired_on_a_campfire", EarlyGameTests::pottery);
         TESTS.put("water_cracks_hot_rock", EarlyGameTests::fireSetting);
         TESTS.put("the_primitive_furnace_casts_a_pickaxe_head", EarlyGameTests::furnace);
@@ -67,6 +71,7 @@ public final class EarlyGameTests {
         TESTS.put("a_clay_bucket_carries_water_but_no_lava", EarlyGameTests::clayBucket);
         TESTS.put("a_clay_pot_makes_water_safe", EarlyGameTests::clayPot);
         TESTS.put("mobs_drop_no_iron_but_chests_may", EarlyGameTests::luckyFinds);
+        TESTS.put("village_finds_can_be_switched_off", EarlyGameTests::villageFinds);
         TESTS.put("every_square_of_desert_has_one_dead_tree", EarlyGameTests::deadTreeGrid);
         TESTS.put("everything_has_a_name_and_a_picture", EarlyGameTests::assets);
     }
@@ -174,7 +179,7 @@ public final class EarlyGameTests {
         }
         helper.assertTrue(log.getDestroyProgress(player.hold(EarlyGame.FLINT_AXE), level, pos) > 0, "a flint axe should cut a log");
         helper.assertValueEqual(player.damage, 0F, "damage so far");
-        player.hold(Items.AIR).gameMode.handleBlockBreakAction(pos, net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.NORTH, 300, 0);
+        player.hold(Items.AIR).punch(pos);
         helper.assertValueEqual(player.damage, 1F, "damage for punching a log");
         AeolianConfig.toggle(Part.EARLYGAME).set(false);
         try {
@@ -414,6 +419,55 @@ public final class EarlyGameTests {
         helper.succeed();
     }
 
+    private static void rockHints(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(SPOT);
+        ServerLevel level = helper.getLevel();
+        String hint = "aeolian.hint.rock";
+        for (Block rock : List.of(Blocks.COPPER_ORE, Blocks.STONE)) {
+            level.setBlockAndUpdate(pos, rock.defaultBlockState());
+            TestPlayer player = new TestPlayer(helper).hold(Items.AIR);
+            player.punch(pos);
+            helper.assertFalse(player.messages.contains(hint), "one punch may be an accident");
+            for (int i = 0; i < 5; i++) player.punch(pos);
+            helper.assertValueEqual(java.util.Collections.frequency(player.messages, hint), 1, "hints after punching " + rock);
+        }
+        TestPlayer player = new TestPlayer(helper).hold(Items.WOODEN_PICKAXE);
+        player.gameMode.destroyBlock(pos);
+        helper.assertTrue(player.messages.contains(hint), "a broken wooden pickaxe should come with a hint");
+        TestPlayer miner = new TestPlayer(helper).hold(Items.COPPER_PICKAXE);
+        for (int i = 0; i < 5; i++) miner.punch(pos);
+        helper.assertFalse(miner.messages.contains(hint), "whoever has a pickaxe needs no hint");
+        helper.succeed();
+    }
+
+    private static void openStack(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(3, 3, 3));
+        level.setBlockAndUpdate(pos, Blocks.OAK_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        PlacedBlocks.markAll(level, pos, pos);
+        TestPlayer player = new TestPlayer(helper).hold(EarlyGame.PLANT_FIBRE);
+        helper.assertTrue(FireDrillItem.light(level, pos, player), "a stacked log should catch fire");
+        helper.assertTrue(player.messages.contains("aeolian.fire.cover_logs"), "lighting logs should say that they need a cover");
+        helper.assertValueEqual(level.getBlockState(pos).getValue(BlockStateProperties.AXIS), Direction.Axis.X, "direction of the log");
+        level.removeBlock(pos, false);
+        helper.succeed();
+    }
+
+    /** The game shows an advancement only when one of the two before it is done. */
+    private static void advancements(GameTestHelper helper) {
+        var tree = helper.getLevel().getServer().getAdvancements().tree();
+        Set<String> done = Set.of("root", "blade", "knife", "rope", "axe", "logs", "fire");
+        Set<String> visible = new java.util.HashSet<>();
+        net.minecraft.server.advancements.AdvancementVisibilityEvaluator.evaluateVisibility(tree.get(Aeolian.id("early_game/root")),
+                node -> done.contains(name(node.holder().id())), (node, shown) -> { if (shown) visible.add(name(node.holder().id())); });
+        for (String step : List.of("pottery", "fire_setting", "charcoal")) helper.assertTrue(visible.contains(step), step + " should be shown after the first fire, not only " + visible);
+        helper.succeed();
+    }
+
+    private static String name(Identifier advancement) {
+        return advancement.getPath().substring(advancement.getPath().lastIndexOf('/') + 1);
+    }
+
     private static void clayBucket(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(SPOT);
@@ -499,6 +553,41 @@ public final class EarlyGameTests {
         } finally {
             AeolianConfig.toggle(Part.EARLYGAME).set(true);
         }
+        helper.succeed();
+    }
+
+    private static void villageFinds(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(SPOT);
+        // Not breakMany: that one breaks what stands there, and here it matters who put it there.
+        java.util.function.BiFunction<Block, Boolean, List<ItemStack>> take = (block, own) -> {
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            if (own) PlacedBlocks.markAll(level, pos, pos);
+            new TestPlayer(helper).hold(Items.COPPER_PICKAXE).gameMode.destroyBlock(pos);
+            return dropsNear(helper, pos, 1.5);
+        };
+        List<Block> skips = List.of(Blocks.OAK_PLANKS, Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.BLAST_FURNACE, Blocks.CAMPFIRE);
+        AeolianGameTests.insideStructure(helper, pos, () -> {
+            for (Block block : skips) helper.assertFalse(take.apply(block, false).isEmpty(), block + " from a village should drop something by default");
+            AeolianConfig.preset().villageFinds.set(false);
+            try {
+                for (Block block : skips) {
+                    helper.assertValueEqual(take.apply(block, false).size(), 0, "drops of a village's " + block);
+                    helper.assertFalse(take.apply(block, true).isEmpty(), "a player's own " + block + " in a village should drop");
+                }
+                helper.assertFalse(take.apply(Blocks.HAY_BLOCK, false).isEmpty(), "hay skips no step");
+                for (boolean own : new boolean[] {false, true}) {
+                    level.setBlockAndUpdate(pos, Blocks.CRAFTING_TABLE.defaultBlockState());
+                    if (own) PlacedBlocks.markAll(level, pos, pos);
+                    TestPlayer player = new TestPlayer(helper).hold(Items.AIR);
+                    player.click(pos);
+                    helper.assertValueEqual(player.messages.contains("aeolian.village.worn"), !own, "worn out message for own=" + own);
+                }
+            } finally {
+                AeolianConfig.preset().villageFinds.set(true);
+            }
+        });
+        level.removeBlock(pos, false);
         helper.succeed();
     }
 

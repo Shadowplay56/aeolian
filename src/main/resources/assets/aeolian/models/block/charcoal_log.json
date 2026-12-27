@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube_column",
   "textures": {
-    "all": "aeolian:block/charcoal_log"
+    "side": "aeolian:block/charcoal_log",
+    "end": "aeolian:block/charcoal_log_end"
   }
 }

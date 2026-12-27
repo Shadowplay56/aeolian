@@ -161,7 +161,7 @@ The original chain had loops (a knife needs a stick, an axe needs rope, rope nee
 - **Charcoal:** lighting one log lights the whole stack, up to 64 logs. Only logs a player placed can be lit. A log is covered when all six sides are solid and don't burn. Covered logs take about 5 minutes, open ones burn away in about 20 seconds.
 - **Water:** one drink is 6 of 20 points. Drink with an empty hand from water or a pot, or from a bottle or clay bucket. A stomach illness lasts a minute and drains water 5 times faster. A clay pot boils in 30 seconds over a fire; charcoal cleans it at once. Bottles remember whether their water was clean.
 - **Replaced recipes** (stone pickaxe, copper pickaxe, furnace) match nothing while the module is on. The config is loaded after the recipes, so they can't be removed.
-- **Mobs never drop anything that skips a step**, such as iron from zombies and golems. Weapons a mob carries still drop. `luckyFinds = false` takes the same things out of loot chests and trades.
+- **Mobs never drop anything that skips a step**, such as iron from zombies and golems. Weapons a mob carries still drop. `luckyFinds = false` takes the same things out of loot chests and trades. `villageFinds = false` does it for the blocks of villages and other structures.
 
 ## 7. Animals and wool
 
@@ -232,13 +232,18 @@ Found while building milestone 3:
 
 | # | Change | Why |
 |---|---|---|
-| 19 | Villages may be taken apart by hand | The progression test found it: planks, crafting tables, campfires, and furnaces with a copper pickaxe. Allowed, because it is the same kind of luck as a loot chest. |
-| 20 | Until milestone 7, a village furnace or blast furnace can smelt iron | A copper pickaxe still gets raw iron from ore. Step 11 replaces that with crumbs, which closes the gap. |
+| 19 | Villages may be taken apart by hand | The progression test found it: planks, crafting tables, campfires, and furnaces with a copper pickaxe. Accepted by the user for the normal preset. With `villageFinds = false`, blocks that came with a structure drop none of these, and its crafting tables, furnaces and campfires are "worn out". A player's own blocks in a village still work. |
+| 20 | Until milestone 7, a village furnace or blast furnace can smelt iron | A copper pickaxe still gets raw iron from ore. Row 23 closes the gap. |
 | 21 | Mobs drop no iron | Zombies, husks and golems would skip step 11. |
 | 22 | Trunks that stand side by side count as one | From the blocks alone, two trees next to each other look the same as one thick trunk. Corner to corner they are told apart. |
 
-Known limits:
+Decided by the user after the milestone 3 playtest (2026-12-27): villages are fine as they are but need an option (row 19), no iron from mobs is fine, and a found furnace must not skip the iron steps.
 
-- With `luckyFinds = false`, furnaces and workbenches in villages can still be used and taken.
+| # | Change | Why |
+|---|---|---|
+| 23 | **Proposed for milestone 7:** no furnace of any kind smelts iron unless bellows stand beside it, and bellows need a wrought iron ingot | Crumbs alone don't close the gap, because 9 of them are a lump that a found furnace could smelt. This is one rule for all furnaces, so nobody has to know where a furnace came from. A found furnace is still good for food, glass, stone and charcoal. The first ingots always come from the primitive furnace and the hammer, and step 13 already needs bellows. |
+| 24 | The game says how to get through rock | The user got to the clay bucket and the mould, then looked for a pickaxe in a village. Fire-setting was only described in an advancement and in JEI. Now the hint comes when the wooden pickaxe breaks or on the second punch against rock. In the playtest world, 57% of the chunks have copper ore open to the air, nearly all of it in caves, so the hint says that too. |
+| 25 | Lighting logs says that they need a cover, and the charcoal step shows right after the first fire | The user lit a stack, left it open and lost it. The advancement stood behind the furnace, and the game only shows two steps ahead. |
+| 26 | Untreated water always says so, also when it does no harm | At 40% most drinks have no effect, which looked like a bug. |
 - Buried and toppled dry grass doesn't come back. Nothing in the early game needs it.
 - A cactus keeps the sand below it, so it can end up on a small pillar.

@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -158,8 +159,10 @@ public final class Thirst {
         AeolianConfig.Preset preset = AeolianConfig.preset();
         setWater(player, water(player) + drinks * preset.waterPerDrink.get());
         player.level().playSound(null, player.blockPosition(), SoundEvents.GENERIC_DRINK.value(), SoundSource.PLAYERS, 0.6F, 1);
-        if (!clean && player.getRandom().nextDouble() < preset.illnessChance.get()) {
-            player.addEffect(new MobEffectInstance(STOMACH_ILLNESS, preset.illnessSeconds.get() * 20));
+        if (!clean) {
+            boolean ill = player.getRandom().nextDouble() < preset.illnessChance.get();
+            if (ill) player.addEffect(new MobEffectInstance(STOMACH_ILLNESS, preset.illnessSeconds.get() * 20));
+            player.sendOverlayMessage(Component.translatable(ill ? "aeolian.water.ill" : "aeolian.water.lucky"));
         }
         return true;
     }

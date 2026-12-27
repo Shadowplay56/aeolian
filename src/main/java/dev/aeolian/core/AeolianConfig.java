@@ -37,6 +37,7 @@ public final class AeolianConfig {
         public final ModConfigSpec.IntValue bladesPerFlint;
         public final ModConfigSpec.DoubleValue punchDamage;
         public final ModConfigSpec.BooleanValue luckyFinds;
+        public final ModConfigSpec.BooleanValue villageFinds;
         public final ModConfigSpec.IntValue deadTreeSpacing;
         public final ModConfigSpec.IntValue maxTreeLogs;
         public final ModConfigSpec.DoubleValue treeDamage;
@@ -94,6 +95,7 @@ public final class AeolianConfig {
             bladesPerFlint = builder.defineInRange("bladesPerFlint", 2, 1, 64);
             punchDamage = builder.comment("Damage for punching a log without an axe. 1 is half a heart.").defineInRange("punchDamage", 1.0, 0, 100);
             luckyFinds = builder.comment("Loot chests and villagers may hand out things that skip steps, such as iron tools.").define("luckyFinds", true);
+            villageFinds = builder.comment("Blocks that came with a village or another structure may be taken and used even if they skip steps, such as planks, crafting tables and furnaces.").define("villageFinds", true);
             deadTreeSpacing = builder.comment("Deserts get one dead tree per square of this many chunks. Only for new land.").defineInRange("deadTreeSpacing", 7, 1, 64);
             builder.pop();
 

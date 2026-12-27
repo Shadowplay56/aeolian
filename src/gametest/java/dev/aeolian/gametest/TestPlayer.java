@@ -1,10 +1,15 @@
 package dev.aeolian.gametest;
 
 import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -16,9 +21,11 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
-/** A survival player who goes through the same code as a real one, but only notes damage. */
+/** A survival player who goes through the same code as a real one, but only notes damage and messages. */
 public final class TestPlayer extends FakePlayer {
     public float damage;
+    /** The translation keys of all messages so far. */
+    public final List<String> messages = new ArrayList<>();
 
     public TestPlayer(GameTestHelper helper) {
         super(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester"));
@@ -30,6 +37,15 @@ public final class TestPlayer extends FakePlayer {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         damage += amount;
         return true;
+    }
+
+    @Override
+    public void sendSystemMessage(Component message, boolean overlay) {
+        if (message.getContents() instanceof TranslatableContents text) messages.add(text.getKey());
+    }
+
+    public void punch(BlockPos pos) {
+        gameMode.handleBlockBreakAction(pos, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.NORTH, 300, 0);
     }
 
     public TestPlayer hold(ItemLike item, int count) {

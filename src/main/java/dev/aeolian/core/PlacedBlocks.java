@@ -82,6 +82,11 @@ public final class PlacedBlocks {
                 && level.structureManager().getStructureWithPieceAt(pos, structure -> true).isValid();
     }
 
+    /** Whether whatever stands or stood here came with a generated structure. */
+    public static boolean isGenerated(ServerLevel level, BlockPos pos) {
+        return !isMarked(level, pos) && level.structureManager().getStructureWithPieceAt(pos, structure -> true).isValid();
+    }
+
     public static boolean isPlaced(ServerLevel level, BlockPos pos) {
         return isMarked(level, pos) && !level.getBlockState(pos).isAir();
     }

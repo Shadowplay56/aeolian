@@ -1,5 +1,5 @@
 {
-  "parent": "aeolian:early_game/charcoal",
+  "parent": "aeolian:early_game/furnace",
   "display": {
     "icon": {
       "id": "aeolian:copper_pickaxe_head"

@@ -1,0 +1,71 @@
+package dev.aeolian.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Test;
+
+class WorkSchedulerTest {
+    private final AtomicLong clock = new AtomicLong();
+    private final WorkScheduler scheduler = new WorkScheduler(clock::get);
+
+    /** Work that needs {@code steps} slices of 1 ms each. */
+    private WorkScheduler.Work work(int steps, AtomicInteger done) {
+        int[] left = {steps};
+        return () -> {
+            clock.addAndGet(1_000_000);
+            done.incrementAndGet();
+            return --left[0] == 0;
+        };
+    }
+
+    @Test
+    void overBudgetWorkIsDelayedNotDropped() {
+        AtomicInteger done = new AtomicInteger();
+        for (int i = 0; i < 10; i++) scheduler.submit(i, work(4, done));
+        int ticks = 0;
+        while (scheduler.stats().pending() > 0) {
+            scheduler.tick(3_000_000);
+            ticks++;
+        }
+        assertEquals(40, done.get());
+        assertEquals(14, ticks); // 40 ms of work at 3 ms per tick
+        assertEquals(3, scheduler.stats().maxMs(), 1e-9);
+    }
+
+    @Test
+    void sameKeyIsMergedWhileWaitingButRunsAgainLater() {
+        AtomicInteger done = new AtomicInteger();
+        scheduler.submit("chunk", work(1, done));
+        scheduler.submit("chunk", work(1, done));
+        scheduler.tick(9_000_000);
+        assertEquals(1, done.get());
+        scheduler.submit("chunk", work(1, done));
+        scheduler.tick(9_000_000);
+        assertEquals(2, done.get());
+    }
+
+    @Test
+    void workMayQueueMoreWorkUnderItsOwnKey() {
+        AtomicInteger done = new AtomicInteger();
+        scheduler.submit("a", () -> {
+            scheduler.submit("a", work(1, done));
+            return true;
+        });
+        scheduler.tick(9_000_000);
+        assertEquals(1, done.get());
+        assertEquals(0, scheduler.stats().pending());
+    }
+
+    @Test
+    void statsForgetTicksOlderThanAMinute() {
+        scheduler.submit("slow", work(1, new AtomicInteger()));
+        scheduler.tick(1);
+        assertEquals(1, scheduler.stats().maxMs(), 1e-9);
+        for (int i = 0; i < 1200; i++) scheduler.tick(1);
+        assertEquals(0, scheduler.stats().maxMs(), 1e-9);
+        assertTrue(scheduler.stats().ticks() == 1200);
+    }
+}

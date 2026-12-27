@@ -1,0 +1,197 @@
+# Aeolian: design
+
+The agreed rules of the mod. When a rule changes, change it here in place and add a line to section 11.
+Rules marked **(changed)** differ from the first version of the spec.
+
+Aeolian (mod id `aeolian`, package `dev.aeolian`, all easy to rename) combines three things: wind that really moves sand, snow and leaves; seasons that physically change the world; and a slow, tactile early game in the spirit of Better Than Wolves.
+
+Design rule for every decision: **few simple rules, visible consequences.** The player should be able to see why something happened and what would have prevented it.
+
+## 1. How to work
+
+See `CLAUDE.md`.
+
+## 2. Platform
+
+- **Minecraft 26.1.2, NeoForge, Java 25, Gradle 9.1+, ModDevGradle.** Exact versions are in `gradle.properties` and `build.gradle`.
+- Your memory of modding APIs is probably from older versions. Minecraft 26.1 ships unobfuscated, so **check names and signatures in the actual game and NeoForge sources before using them.** Known changes: `GuiGraphics` is now `GuiGraphicsExtractor`, `ItemStackTemplate` is used in recipes and data, `ChunkPos.containing(pos)` replaces the constructor.
+- Must work on a dedicated server with several players. All simulation is server-side; the client only gets visuals.
+- Prefer NeoForge events, data components, data attachments, tags, data maps and datagen. Use mixins only when there is no hook, and list each one with its reason in `docs/MIXINS.md`.
+- No required dependencies on other mods. Reuse vanilla content where it exists, e.g. copper tools, leaf litter, mud, campfires, snow layers.
+
+**Code and assets.** Write everything from scratch. Do not copy from Serene Seasons or Tough As Nails (all rights reserved), or from GPL/LGPL mods such as Panda's Falling Trees and FallingTree. Better Than Wolves CE is CC BY 4.0 but may contain Mojang-derived code, so use it only for design ideas and credit it. Generate simple 16x16 placeholder textures with a script and list them in `docs/ASSETS.md` so I can replace them.
+
+## 3. Architecture
+
+One jar with independent modules: `wind`, `seasons`, `snow`, `fire`, `water`, `earlygame`, `animals`, `caves`, `body` (thirst, temperature). Each has an on/off switch in the server config and must fail safely when another is off. Shared core:
+
+- **Climate service.** One function, `temperature(pos, time)`, from biome + season + altitude + time of day, in degrees Celsius; water freezes at 0, which is where vanilla biomes switch from rain to snow. Snow, ice, leaf colour, crops and the player all read this. Nothing keeps its own idea of "is it winter".
+- **Wind service.** One prevailing direction and strength per dimension. The direction may wobble by about ±20° and drift slowly over a season. It must not jump randomly, or dunes never migrate.
+- **Drift solver.** One heightfield algorithm (section 4) for sand, snow and leaves with different parameters. It is **pure Java without Minecraft imports**, so it can be unit-tested headlessly at high speed.
+- **Work scheduler.** All world changes go through one queue with a time budget per tick (default 3 ms total, configurable). When over budget, work is delayed, never dropped.
+- **Placed-block tracking (changed).** A per-chunk record of every player-placed block, one bit per block, stored only for 16x16x16 sections that contain any. Generated structure pieces (villages etc.) also count as built, not natural. The mark follows a block that falls or is pushed by a piston. Saplings are not marked, so a planted tree is a natural tree. Blocks placed before the mod was installed, by commands or by dispensers are unknown, so the README recommends new worlds.
+- **Balance numbers (new).** Every balance number (drop chances, drain rates, damage, collapse odds, warning times, yields) lives in the one server config, in a named preset (`preset = "normal"`, values under `[presets.normal]`). Never hardcode one. Only `normal` is built; a harsher preset may come later. Loot tables read their chances from the config. Recipe costs (3 fibres = 1 rope) stay in the recipe files, because recipes can't read a config.
+- **Time.** Work follows the day counter. Aeolian keeps its own calendar that follows the game clock but never runs back when the time is set back. If players sleep, queue the skipped work over the next minutes. Store each chunk's last-simulated time. Seasonal state (snow depth, ice, leaves) is computed directly on load; dunes simply freeze while unloaded.
+- **Scope.** Overworld only by default. The Nether and End keep only thirst.
+
+Debug commands, needed from milestone 1: `/aeolian wind set|get`, `season set`, `simulate <sweeps>` (fast-forward the loaded area), `debug heightmap|temperature|stability|air`, `perf`.
+
+## 4. Drift solver: sand
+
+This is the Werner (1995) dune cellular automaton. Work on columns; `H` = surface height in blocks, `h` = movable sand on top of a solid base.
+
+```
+one poll:
+  pick a random column; skip if h == 0 or it is in shadow
+  take 1 sand; if a neighbour is now more than 1 block higher, its sand slides in (repeat)
+  loop:
+    move 5 columns downwind; if the path rises by more than 2 blocks, stop at the foot
+    if in shadow            -> drop here, always
+    else if sand below      -> drop with probability 0.6
+    else (bare ground)      -> drop with probability 0.4
+  add 1 sand; while a neighbour is more than 1 block lower, slide down the steepest side
+
+in shadow = some column k steps upwind (k = 1..48) is at least max(1, 0.268 * k) blocks higher   // 15 degrees
+one sweep = as many polls as there are columns (256 per chunk)
+```
+
+I prototyped this on a 256x256 wrap-around grid with a constant wind along one axis. Use the results as test targets with generous tolerance. For our tests a **bump** is a connected area (4 neighbours) at least 1 block above the average surface; counted that way the numbers differ, but the trend is the same. **Whole sand blocks**, average depth 3:
+
+| Sweeps | Separate bumps | Tallest point | Bare ground |
+|---|---|---|---|
+| 2 | 334 | 7 | 0% |
+| 10 | 161 | 6 | 0% |
+| 25 | 63 | 8 | 9% |
+| 50 | 32 | 11 | 23% |
+| 100 | 13 | 12 | 40% |
+| 200 | 7 | 14 | 49% |
+
+- Dunes crept about 2 blocks per sweep when young and 0.5 to 1 when mature.
+- In a second run, 16 test houses (9x9, 5 high) were placed in the dune field. All 16 were buried and later uncovered within 300 sweeps, at average sand depths of 1.5 and 3.
+- Default speed: **1 sweep per Minecraft day**, configurable. Milestone 2 compares 0.5 and 1. That is only 256 polls per chunk per day, so the costs to watch are block updates, lighting and chunk re-meshing.
+- Start with whole blocks. Sand layers look smoother but needed several times more sweeps to form dunes, so treat them as optional later polish.
+- The original idea was "almost 500 bumps on day 100, 20 on day 500". The merging is real, but the counts depend on area and speed. Test the trend, not those exact numbers.
+- Diagonal wind: a prototype at 20 and 45 degrees gave the same trend and no visible grid pattern. Still, get one axis right first, then add other directions and check for grid artefacts.
+
+**Rules in the real world**
+- Move sand directly between columns. Never spawn falling-block entities for it, and suppress the falling check.
+- Total sand is conserved.
+- **The sand loops (changed).** Each row of a dune field along the wind is a loop: sand that would leave at the downwind end (into an unloaded chunk or onto ground that is not part of the dune field) re-enters at the upwind end of the same row and keeps hopping under the normal drop rules. Only the sand wraps, never terrain height or wind shadow. A loop stays inside one contiguous loaded area, so two players far apart have separate loops. Without this, the upwind side runs empty and a huge ridge builds up at the other end.
+- **Only desert and badlands sand moves by default (changed)**, chosen by a biome tag, so beaches don't blow away.
+- Only natural sand moves. Player-placed sand stays. Red sand works the same and keeps its colour.
+- Never replace a non-replaceable block, a block entity or a fluid source. Never place sand into a player, villager or animal; skip that move.
+- **(changed)** Sand never lands by a hop on grass, plants or water, so the desert does not spread over the map. The foot of a dune may slide onto them; that sand keeps moving with the dune. Keep the sandstone base; bare patches between dunes are intended.
+- Sand never breaks roofs, otherwise nothing could be uncovered later. It piles against walls and doors but does not fill closed rooms.
+- Villagers trapped by sand slowly dig out their own door. Players can use fences and walls as sand traps.
+
+## 5. Seasons, snow, leaves, water, fire
+
+**Calendar.** Four seasons of 24 days (configurable). New worlds start in early spring so nobody spawns into winter.
+
+**Autumn from the top down.** Leaf colour depends on local temperature, not the date, so mountain tops turn first and the line moves downhill. Leaves then fall: natural leaf blocks become a "bare branches" block that remembers its original type and regrows in spring. Player-placed leaves and unknown modded leaves are left alone. Fallen leaves drift with the solver and pile up behind walls. A pile at least one block deep cancels fall damage.
+
+**Winter**
+- Crops and saplings stop unless they are warm (greenhouse: glass roof plus a heat source). So food must be storable: add drying racks, smoking, and a snow-packed cellar.
+- Snow stacks in vanilla layers and continues as snow blocks. Wind scours the windward side of houses and builds drifts on the lee side.
+- **Roofs.** 8 layers break a flat roof block that is more than 3 blocks from a wall or support beam. Creaking and dust warn from layer 6. Stairs and slabs used as a slope shed snow at 3 layers onto the ground below the eaves, including in front of the door.
+- Generated villages count as maintained while villagers live there: they clear snow at 5 layers. Without this rule every village would be wrecked in the first winter.
+- **Blizzards** double hunger drain and make cold damage twice as fast. Warm clothing (wool, leather, fur) helps. Torches and other heat sources keep nearby snow away, so a line of torches marks a safe path.
+- **Ice** grows from the shore inward, thickness 1 to 4. Sprinting, jumping or riding on thickness 1 cracks it, with sound and visible cracks first. Thickness 3+ carries everything and works as a boat highway.
+
+**Snow on slopes (changed).** In the drift solver, snow slides because of its own depth, not because the ground is steep: compare snow depths, not surface heights. It only ever slides to a neighbour whose surface is lower, never uphill. That lets a steep slope hold the 10 layers an avalanche needs.
+
+**Avalanches.** "Two layers higher than the neighbour slides" would prevent snow from ever building up on a mountain, so use two states:
+- *Settled:* snow on a slope holds and can grow deep.
+- *Triggered:* when settled snow is at least 10 layers deep, a snowball that adds a layer, an explosion, or a player sprinting on it may release it. From there the two-layer rule runs as a cascade downhill, picks up more snow, pushes and buries entities, and stops on flat ground. Give an audible crack and about 2 seconds of warning. Cap the number of columns per event.
+- Throwing a snowball at a surface adds one snow layer.
+
+**Thaw.** Minecraft's sun travels straight overhead from east to west, so there is no naturally shaded north side. Define sun exposure by sampling the heightmap towards the morning, noon and evening sun. Exposed snow melts first, shaded snow last. Each melted layer becomes meltwater, stored as a finite **puddle** amount per column that flows downhill, soaks away and evaporates. It never creates water source blocks. Deep puddles drown crops and turn paths muddy. Ditches and rivers drain them.
+
+**Summer.** Natural ponds below about 60 surface blocks dry up layer by layer and refill with rain. In biomes without rain (desert, savanna, badlands) they refill in autumn **(changed)**. Remove a whole layer at once, or vanilla water refills itself. Grass yellows with dryness. Lightning can ignite dry grass; fire spreads mainly downwind and stops at water, bare ground, sand and wet areas. Cap the burning area, respect the fire game rule, make it configurable. Burnt ground gives saplings and crops triple growth speed for one season.
+
+**Rain**
+- Rain leaves puddles.
+- **(changed)** Player-placed dirt turns to mud and slumps after a full day of rain in total. Exposure adds up across showers and dries off slowly in dry weather, so showers far apart don't add up. (A single vanilla shower lasts half a day to a day, and sleeping ends it.) A roof overhang protects it. Natural terrain is never affected.
+- Wood exposed to rain gets wet and does not burn. It dries under a roof in half a day, faster near a fire. Logs cut under a tree canopy are dry, so a rainy start is not a dead end.
+
+## 6. Early game: a progression that cannot deadlock
+
+The original chain had loops (a knife needs a stick, an axe needs rope, rope needs a knife). This order resolves them. **Nothing may need an item from a later step.** Steps 1 to 3 work in the 2x2 inventory grid.
+
+| Step | Get | How |
+|---|---|---|
+| 1 | Sticks | By hand from leaves (about 20%), dead bushes, and sticks lying on the ground |
+| 1 | Flint | Dig gravel by hand (about 30%), or pick up loose flint. Loose flint, sticks and loose rocks **(changed)** generate in every biome including desert and snow |
+| 1 | 2 blades | Right-click flint on stone or a loose rock |
+| 2 | Flint knife | Blade + stick |
+| 2 | Plant fibre, rope | Knife on grass, ferns, vines or dead bushes; 3 fibres = 1 rope |
+| 3 | Flint axe | Second blade + stick + rope |
+| 4 | Logs, planks, crafting table | Axe. Deserts have rare dead trees, at least one within about 150 blocks of any desert position **(changed)**. Trees fall over in the direction away from the player and hurt what they hit |
+| 5 | Fire | Fire drill (2 sticks + rope) on dry tinder. Primitive campfire = logs + sticks, **no coal needed** |
+| 6 | Clay pot, clay bucket, pickaxe mould | Shape clay by hand, fire it next to a campfire. The clay bucket carries water and replaces the iron bucket until later |
+| 7 | Rubble, copper ore | Fire-setting: a campfire against rock heats it; pouring water cracks it and drops rubble. Works on copper ore too |
+| 8 | Primitive furnace | Rubble + clay |
+| 9 | Charcoal | Stack logs, cover with dirt, light it, wait. Uncovered stacks burn away |
+| 10 | Copper pickaxe | Melt copper in the furnace, pour it into the mould, head + stick + rope |
+| 11 | Iron | Copper pickaxe on iron ore drops crumbs. 9 crumbs = 1 lump. The primitive furnace with charcoal only softens it into a glowing red clump; hammer it on a stone block (rubble hammer, several hits before it cools) = 1 wrought iron ingot |
+| 12 | Shears, cleaver | 2 ingots each |
+| 13 | Regular furnace, steel-age tools | Bellows + brick furnace; from here vanilla recipes take over |
+
+- Punching a log costs half a heart and does nothing. Show a hint after the second time.
+- The wooden pickaxe still exists as a joke: it breaks on the first stone and the stone is unharmed. Remove the stone pickaxe recipe. **(changed)** Also replace the vanilla furnace recipe (cobblestone from a copper pickaxe would skip steps 11 and 13) and the vanilla copper pickaxe recipe (it skips the mould).
+- Tree detection only fells natural trees (logs connected to natural leaves), never log houses. Limit the size and spread giant trees over several ticks.
+- Loot chests and villagers may let a lucky player skip steps. Accept that, but make it configurable.
+- Ship an advancement tree that teaches this order, plus JEI support. EMI has no build for 26.1.2.
+
+**Thirst.** River and lake water is unsafe: it quenches, but has a 40% chance of a stomach illness. Boil it in a clay pot over a campfire. Any fuel works; charcoal lasts longest and can also be used in a filter. Rainwater is safe, snow has to be melted. Use one compact HUD bar and slow drain (about one full bar per 1.5 days, faster in heat).
+
+## 7. Animals and wool
+
+- Large animals leave a **carcass**, not steak. Carry it on your back (slower, no sprinting) or drag it with a rope. It spoils after 2 days, longer in the cold. Wolves smell it.
+- Hang it on a hook (rope + stick, later iron) under a beam. With a grate below you get clean drops; without one the floor is stained until washed by water or rain. Gore is a client option with a neutral-colour alternative.
+- The flint knife yields about 40% of the meat and no hide. The cleaver yields everything. So early players can eat before they have iron.
+- Hides from cows, goats, sheep and similar become rugs, warm clothing and a waterskin. Small animals such as chickens and rabbits drop items normally.
+- **Bed:** shear → dirty wool → wash in water → comb (sticks + flint) → spin on a hand spindle → yarn → bedding. Before that, a straw mat skips the night but does not set the spawn point.
+- Heavy armour makes you sink: a weight value per item by tag. Iron sinks, leather floats, taking off the chestplate is enough to surface.
+
+## 8. Caves
+
+- Natural caves are stable until disturbed. Check stability **only** when a block is broken or something explodes, never globally. **(changed)** Only two things can fall: ceiling that lost its support through that break, and, when a ceiling block is broken in a natural span that was already unsupported, a small local area (default cap 25 blocks) with the usual warning. Mining walls or floor of a large cavern is safe unless it removes support.
+- A stone-like ceiling needs a wall or a support beam within 4 blocks. An unsupported span may collapse, with probability rising with span and depth. Dust, pebbles and cracking come about 1.5 seconds before the fall. Cap the collapse size (default 200 blocks) and never drop player-placed blocks.
+- Support beam: vertical posts plus a horizontal beam, built from logs. Holding one shows the area it secures.
+- **Bad air** collects in dead-end tunnels and pockets below Y 0. Calculate it on a coarse 4x4x4 grid around players, not per block. Openings to large caves or the surface and simple ventilation shafts clear it. Effects build up slowly: dimmed view, slowness, then damage.
+- Warnings: a parrot on the shoulder or in a cage passes out well before you do. Since parrots are rare, a candle that flickers and goes out works as a cheap early version, and a chicken in a cage also works. The parrot recovers in fresh air.
+
+## 9. Milestones
+
+See `docs/PROGRESS.md`.
+
+## 10. Tests and definition of done
+
+- **Solver unit tests:** sand conserved exactly; no slope steeper than allowed; bump count falls by at least 80% between sweeps 10 and 100; dunes move downwind; a test house is buried and later uncovered. Fixed seeds. Also: the sand loop on hilly ground and with two separate loaded areas; snow never slides uphill; a steep slope can hold 10 layers.
+- **Progression test:** walk the recipe and drop graph from an empty inventory and prove that every item in section 6 is reachable without a loop, separately for forest, desert, snowy plains and savanna. The desert may use rivers for water and clay. It also lists every vanilla recipe or drop that skips a step, and fails on any that is not deliberately allowed. Loot chests and villager trades are exempt.
+- **Game tests:** flat roof breaks at 8 layers and a supported one does not; steep roof sheds; torch keeps snow away; avalanche ends; collapse respects its cap; log house is not felled; fire stops at water; dirt under a roof stays dry; each module can be switched off.
+- **Performance:** a dedicated server with simulation distance 10 and 4 separate players averages at most 3 ms per tick for Aeolian, with no spike above 15 ms. Report real numbers from `/aeolian perf`.
+- **Persistence:** save, stop and reload in the middle of an avalanche, thaw and dune move without lost or duplicated blocks.
+- State plainly which checks you ran and which only I can do in-game. Never report something as tested if you only compiled it.
+
+## 11. Changes to the first spec
+
+Agreed on 2026-12-27, before milestone 1.
+
+| # | Change | Why |
+|---|---|---|
+| 1 | Sand loops inside each loaded area | Prototype, 336x336 loaded, depth 3, 200 sweeps, moves into unloaded chunks cancelled: the upwind 144 blocks were bare and a 34-block ridge stood at the other end. With the loop, sand stayed spread out for 300 sweeps on flat and hilly ground and in two separate areas, and none was lost. |
+| 2 | Only desert and badlands sand moves | Beaches are natural sand too. |
+| 3 | All placed blocks and structure pieces are tracked | Log houses, roofs and collapses need it; otherwise snow would break natural overhangs. |
+| 4 | Snow compares depth, never slides uphill | Comparing surface height keeps every steep slope bare. Not prototyped yet. |
+| 5 | Collapses need lost support, plus a small local fall | Every large cavern already fails the 4-block rule, so mining one ore would bring it down. |
+| 6 | Dead trees in deserts, loose rocks everywhere | Vanilla deserts have no trees, and blades need stone. |
+| 7 | Vanilla furnace and copper pickaxe recipes replaced | Both skip steps. |
+| 8 | Rain exposure adds up and dries off | "A full rainy day" almost never happens in one go. |
+| 9 | Balance numbers in config presets | Requested on 2026-12-27. |
+
+Open questions for later milestones:
+
+- **Milestone 2:** a structure piece's box can also contain natural sand and air. Drifted sand inside it must stay movable, or villages would never be uncovered.
+- **Milestone 2:** a row ends at the first column that is not dune ground. Check that a single cactus or bush does not cut a dune field in two.

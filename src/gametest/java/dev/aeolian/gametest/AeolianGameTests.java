@@ -1,0 +1,327 @@
+package dev.aeolian.gametest;
+
+import dev.aeolian.Aeolian;
+import dev.aeolian.core.AeolianConfig;
+import dev.aeolian.core.AeolianConfig.Part;
+import dev.aeolian.core.AeolianServer;
+import dev.aeolian.core.ChunkData;
+import dev.aeolian.core.Climate;
+import dev.aeolian.core.PlacedBlocks;
+import dev.aeolian.core.Season;
+import dev.aeolian.core.Wind;
+import dev.aeolian.core.WorldState;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.storage.SerializableChunkData;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+@EventBusSubscriber(modid = Aeolian.MOD_ID)
+public final class AeolianGameTests {
+    private static final Map<String, Consumer<GameTestHelper>> TESTS = new LinkedHashMap<>();
+
+    static {
+        TESTS.put("calendar_follows_clock_and_never_runs_back", AeolianGameTests::calendar);
+        TESTS.put("temperature_reacts_to_season_height_and_hour", AeolianGameTests::temperature);
+        TESTS.put("wind_and_seasons_can_be_switched_off", AeolianGameTests::switches);
+        TESTS.put("only_player_placed_blocks_are_tracked", AeolianGameTests::placedBlocks);
+        TESTS.put("falling_block_keeps_its_mark", AeolianGameTests::fallingBlock);
+        TESTS.put("piston_moves_the_mark", AeolianGameTests::pistons);
+        TESTS.put("structure_pieces_count_as_built", AeolianGameTests::structures);
+        TESTS.put("chunk_data_survives_saving", AeolianGameTests::chunkSaving);
+        TESTS.put("chunks_catch_up_on_a_new_day", AeolianGameTests::newDay);
+        TESTS.put("commands_answer", AeolianGameTests::commands);
+    }
+
+    private AeolianGameTests() {}
+
+    @SubscribeEvent
+    static void registerFunctions(RegisterEvent event) {
+        event.register(Registries.TEST_FUNCTION, helper -> TESTS.forEach((name, test) -> helper.register(Aeolian.id(name), test)));
+    }
+
+    @SubscribeEvent
+    static void registerTests(RegisterGameTestsEvent event) {
+        var environment = event.registerEnvironment(Aeolian.id("default"));
+        for (String name : TESTS.keySet()) {
+            event.registerTest(Aeolian.id(name), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, Aeolian.id(name)),
+                    new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 100, 0, true)));
+        }
+    }
+
+    private static void calendar(GameTestHelper helper) {
+        WorldState state = new WorldState();
+        state.followClock(50 * 24000 + 6000); // Aeolian added to an old world: it still starts on day one of spring
+        helper.assertValueEqual(state.season(), Season.SPRING, "season of a new calendar");
+        helper.assertValueEqual(state.calendarDay(), 0.25, "calendar day at noon");
+        state.followClock(75 * 24000);
+        helper.assertValueEqual(state.season(), Season.SUMMER, "season 25 days later");
+        state.followClock(0);
+        helper.assertValueEqual(state.days(), 25L, "days after /time set 0");
+        state.followClock(24000);
+        helper.assertValueEqual(state.days(), 26L, "days one day after that");
+
+        state.setSeason(Season.WINTER, 3);
+        state.fixWind(helper.getLevel(), new Wind(90, 0.5));
+        var saved = WorldState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        WorldState loaded = WorldState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        helper.assertValueEqual(loaded.season(), Season.WINTER, "season after reload");
+        helper.assertValueEqual(Season.dayOfSeason(loaded.calendarDay(), 24), 3, "day of season after reload");
+        helper.assertValueEqual(loaded.wind(helper.getLevel()), new Wind(90, 0.5), "wind after reload");
+        helper.succeed();
+    }
+
+    private static void temperature(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        helper.setBiome(Biomes.PLAINS);
+        BlockPos ground = helper.absolutePos(BlockPos.ZERO).atY(level.getSeaLevel());
+        BlockPos here = helper.absolutePos(BlockPos.ZERO);
+        double summer = Climate.temperature(level, here, 36).total();
+        double winter = Climate.temperature(level, here, 84).total();
+        helper.assertTrue(winter < 0 && summer > 20, "plains should freeze in winter and be warm in summer, got " + winter + " and " + summer);
+        helper.assertTrue(Climate.temperature(level, here, 0).total() > 0, "a new world must not start frozen");
+        helper.assertTrue(Climate.temperature(level, here, 36.25).total() > Climate.temperature(level, here, 36.75).total(), "noon must be warmer than midnight");
+        helper.assertTrue(Climate.temperature(level, ground.above(100), 36).altitude() < Climate.temperature(level, ground, 36).altitude(), "high ground must be colder");
+        helper.succeed();
+    }
+
+    private static void switches(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = helper.absolutePos(BlockPos.ZERO);
+        WorldState state = new WorldState();
+        helper.assertTrue(state.wind(level).strength() > 0, "wind should blow by default");
+        helper.assertTrue(Climate.temperature(level, here, 84).season() < 0, "winter should be cold by default");
+        for (Part part : Part.values()) {
+            AeolianConfig.toggle(part).set(false);
+            try {
+                if (part == Part.WIND) helper.assertValueEqual(state.wind(level), Wind.CALM, "wind when switched off");
+                if (part == Part.SEASONS) helper.assertValueEqual(Climate.temperature(level, here, 84).season(), 0.0, "season effect when switched off");
+                Climate.temperature(level, here, 84);
+                state.wind(level);
+            } finally {
+                AeolianConfig.toggle(part).set(true);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Places a block the way a player does, so all placement events fire. */
+    private static void place(GameTestHelper helper, Item item, BlockPos pos) {
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        helper.placeAt(player, player.getMainHandItem(), pos.below(), Direction.UP);
+        helper.assertBlockPresent(Block.byItem(item), pos);
+    }
+
+    private static void placedBlocks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos natural = new BlockPos(1, 1, 1);
+        BlockPos placed = new BlockPos(3, 2, 3);
+        helper.setBlock(natural, Blocks.SAND);
+        helper.setBlock(placed.below(), Blocks.STONE);
+        place(helper, Items.SAND, placed);
+        helper.assertTrue(PlacedBlocks.isBuilt(level, helper.absolutePos(placed)), "sand placed by a player should be tracked");
+        helper.assertFalse(PlacedBlocks.isBuilt(level, helper.absolutePos(natural)), "natural sand should not be tracked");
+        helper.assertFalse(PlacedBlocks.isBuilt(level, helper.absolutePos(placed.below())), "a neighbour should not be tracked");
+
+        BlockPos sapling = new BlockPos(5, 2, 5);
+        helper.setBlock(sapling.below(), Blocks.DIRT);
+        place(helper, Items.OAK_SAPLING, sapling);
+        helper.assertFalse(PlacedBlocks.isBuilt(level, helper.absolutePos(sapling)), "a planted tree should stay natural");
+
+        FakePlayerFactory.getMinecraft(level).gameMode.destroyBlock(helper.absolutePos(placed));
+        helper.setBlock(placed, Blocks.SAND);
+        helper.assertFalse(PlacedBlocks.isBuilt(level, helper.absolutePos(placed)), "breaking a block should forget it");
+        helper.succeed();
+    }
+
+    private static void fallingBlock(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos start = new BlockPos(2, 5, 2);
+        BlockPos end = new BlockPos(2, 1, 2);
+        helper.setBlock(end.below(), Blocks.STONE);
+        place(helper, Items.SAND, start);
+        helper.assertTrue(PlacedBlocks.isBuilt(level, helper.absolutePos(start)), "placed sand should be tracked before it falls");
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.SAND, end);
+            helper.assertTrue(PlacedBlocks.isBuilt(level, helper.absolutePos(end)), "sand should still be tracked where it landed");
+            helper.setBlock(start, Blocks.STONE);
+            helper.assertFalse(PlacedBlocks.isBuilt(level, helper.absolutePos(start)), "the old spot should be forgotten");
+        });
+    }
+
+    private static void pistons(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos piston = new BlockPos(1, 2, 2);
+        BlockPos near = piston.east();
+        BlockPos far = near.east();
+        helper.setBlock(near.below(), Blocks.STONE);
+        helper.setBlock(piston, Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
+        place(helper, Items.OAK_PLANKS, near);
+        helper.assertTrue(PlacedBlocks.isBuilt(level, helper.absolutePos(near)), "planks should be tracked");
+        helper.setBlock(piston.below(), Blocks.REDSTONE_BLOCK);
+        helper.runAfterDelay(10, () -> {
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, far);
+            helper.assertTrue(PlacedBlocks.isBuilt(level, helper.absolutePos(far)), "pushed planks should still be tracked");
+            helper.setBlock(piston.below(), Blocks.AIR);
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, near);
+            helper.assertTrue(PlacedBlocks.isBuilt(level, helper.absolutePos(near)), "pulled planks should still be tracked");
+            helper.setBlock(far, Blocks.STONE);
+            helper.assertFalse(PlacedBlocks.isBuilt(level, helper.absolutePos(far)), "the spot they left should be forgotten");
+            helper.succeed();
+        });
+    }
+
+    private static void structures(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos wall = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlockAndUpdate(wall, Blocks.SANDSTONE.defaultBlockState());
+        helper.assertFalse(PlacedBlocks.isBuilt(level, wall), "sandstone outside a structure should be natural");
+
+        Structure pyramid = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValueOrThrow(BuiltinStructures.DESERT_PYRAMID);
+        StructurePiece piece = new DesertPyramidPiece(RandomSource.create(0), wall.getX(), wall.getZ());
+        piece.move(0, wall.getY() - piece.getBoundingBox().minY(), 0);
+        LevelChunk chunk = level.getChunkAt(wall);
+        ChunkPos chunkPos = chunk.getPos();
+        chunk.setStartForStructure(pyramid, new StructureStart(pyramid, chunkPos, 0, new PiecesContainer(List.of(piece))));
+        chunk.addReferenceForStructure(pyramid, chunkPos.pack());
+        try {
+            helper.assertTrue(PlacedBlocks.isBuilt(level, wall), "a block inside a structure piece should count as built");
+            helper.assertFalse(PlacedBlocks.isPlaced(level, wall), "but not as placed by a player");
+            helper.assertFalse(PlacedBlocks.isBuilt(level, wall.above()), "air is never built");
+        } finally {
+            chunk.setStartForStructure(pyramid, StructureStart.INVALID_START);
+        }
+        helper.succeed();
+    }
+
+    private static void chunkSaving(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos placed = new BlockPos(2, 2, 2);
+        helper.setBlock(placed.below(), Blocks.STONE);
+        place(helper, Items.DIRT, placed);
+        LevelChunk chunk = level.getChunkAt(helper.absolutePos(placed));
+        long lastDay = chunk.setData(ChunkData.LAST_DAY, 17L);
+        CompoundTag saved = SerializableChunkData.copyOf(level, chunk).write();
+        chunk.setData(ChunkData.LAST_DAY, lastDay); // other tests share this chunk
+
+        ProtoChunk read = SerializableChunkData.parse(level, PalettedContainerFactory.create(level.registryAccess()), saved)
+                .read(level, level.getPoiManager(), level.getChunkSource().chunkMap.storageInfo(), chunk.getPos());
+        LevelChunk loaded = ((ImposterProtoChunk) read).getWrapped();
+        helper.assertValueEqual(loaded.getData(ChunkData.LAST_DAY), 17L, "last simulated day after reload");
+        var before = saved.getCompoundOrEmpty("neoforge:attachments").get("aeolian:placed");
+        var after = SerializableChunkData.copyOf(level, loaded).write().getCompoundOrEmpty("neoforge:attachments").get("aeolian:placed");
+        helper.assertTrue(before != null, "placed blocks should be saved");
+        helper.assertValueEqual(after, before, "placed blocks after reload");
+        helper.succeed();
+    }
+
+    private static void newDay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        WorldState state = WorldState.get(level.getServer());
+        LevelChunk chunk = level.getChunkAt(helper.absolutePos(BlockPos.ZERO));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(chunk.getData(ChunkData.LAST_DAY), state.days(), "chunk day"))
+                .thenExecute(() -> level.getServer().clockManager().addTicks(level.dimensionType().defaultClock().orElseThrow(), 3 * 24000))
+                .thenIdle(1)
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(state.days() >= 3, "three days should have passed");
+                    helper.assertValueEqual(chunk.getData(ChunkData.LAST_DAY), state.days(), "chunk day after three more days");
+                    helper.assertValueEqual(AeolianServer.scheduler().stats().pending(), 0, "waiting jobs");
+                })
+                .thenSucceed();
+    }
+
+    private static void commands(GameTestHelper helper) {
+        List<String> answers = new ArrayList<>();
+        CommandSource listener = new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                answers.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        ServerLevel level = helper.getLevel();
+        BlockPos here = helper.absolutePos(BlockPos.ZERO);
+        CommandSourceStack source = level.getServer().createCommandSourceStack().withSource(listener).withLevel(level).withPosition(here.getCenter());
+        Map<String, String> expected = new LinkedHashMap<>();
+        expected.put("wind set 270 0.8", "Wind blows to the east (270 degrees), strength 0.80, fixed by command");
+        expected.put("wind set natural", "Wind blows to the ");
+        expected.put("wind get", "Wind blows to the ");
+        expected.put("season set winter 5", "winter, day 5 of 24");
+        expected.put("season set spring", "spring, day 1 of 24");
+        expected.put("season get", "spring, day 1 of 24");
+        expected.put("simulate 10", "Moving sand arrives with milestone 2.");
+        expected.put("debug heightmap", "Surface from y ");
+        expected.put("debug temperature", " degrees C = biome ");
+        expected.put("debug built ~ ~-1 ~", " is natural");
+        expected.put("debug stability", "Cave stability arrives with milestone 8.");
+        expected.put("debug air", "Bad air arrives with milestone 8.");
+        expected.put("perf", "Aeolian: average ");
+        expected.forEach((command, answer) -> {
+            answers.clear();
+            level.getServer().getCommands().performPrefixedCommand(source, "aeolian " + command);
+            Aeolian.LOGGER.info("/aeolian {} -> {}", command, answers);
+            helper.assertTrue(answers.size() == 1 && answers.getFirst().contains(answer), "/aeolian " + command + " answered " + answers);
+        });
+        helper.succeed();
+    }
+}

@@ -1,0 +1,26 @@
+package dev.aeolian;
+
+import com.mojang.logging.LogUtils;
+import dev.aeolian.core.AeolianConfig;
+import dev.aeolian.core.ChunkData;
+import net.minecraft.resources.Identifier;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import org.slf4j.Logger;
+
+@Mod(Aeolian.MOD_ID)
+public final class Aeolian {
+    public static final String MOD_ID = "aeolian";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public Aeolian(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, AeolianConfig.SPEC);
+        ChunkData.TYPES.register(modBus);
+    }
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+}

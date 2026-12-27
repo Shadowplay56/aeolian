@@ -1,0 +1,100 @@
+package dev.aeolian.core;
+
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** The one server config. Every balance number belongs in a {@link Preset}, never in code. */
+public final class AeolianConfig {
+    /** The independent parts of the mod. Each can be switched off, and the others must cope with that. */
+    public enum Part { WIND, SEASONS, SNOW, FIRE, WATER, EARLYGAME, ANIMALS, CAVES, BODY }
+
+    /** One difficulty. A harsher one is a second instance with other defaults. */
+    public static final class Preset {
+        public final ModConfigSpec.DoubleValue spring;
+        public final ModConfigSpec.DoubleValue summer;
+        public final ModConfigSpec.DoubleValue autumn;
+        public final ModConfigSpec.DoubleValue winter;
+        public final ModConfigSpec.DoubleValue dayNight;
+        public final ModConfigSpec.DoubleValue coolingPer100Blocks;
+
+        private Preset(ModConfigSpec.Builder builder, String name) {
+            builder.push(name);
+            builder.comment("Degrees Celsius added in the middle of each season; in between, the value changes smoothly.").push("temperature");
+            spring = builder.defineInRange("spring", 0.0, -100, 100);
+            summer = builder.defineInRange("summer", 10.0, -100, 100);
+            autumn = builder.defineInRange("autumn", 0.0, -100, 100);
+            winter = builder.defineInRange("winter", -24.0, -100, 100);
+            dayNight = builder.comment("Noon is this much warmer than the day's average, midnight this much colder.").defineInRange("dayNight", 4.0, 0, 50);
+            coolingPer100Blocks = builder.comment("Every 100 blocks above sea level are this much colder.").defineInRange("coolingPer100Blocks", 8.0, 0, 100);
+            builder.pop(2);
+        }
+    }
+
+    public static final ModConfigSpec SPEC;
+
+    private static final Map<Part, ModConfigSpec.BooleanValue> PARTS = new EnumMap<>(Part.class);
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> DIMENSIONS;
+    private static final ModConfigSpec.ConfigValue<String> PRESET;
+    private static final Map<String, Preset> PRESETS = new HashMap<>();
+
+    public static final ModConfigSpec.DoubleValue TICK_BUDGET_MS;
+    public static final ModConfigSpec.IntValue DAYS_PER_SEASON;
+    public static final ModConfigSpec.DoubleValue WIND_DRIFT;
+    public static final ModConfigSpec.DoubleValue WIND_WOBBLE;
+    public static final ModConfigSpec.DoubleValue WIND_STRENGTH;
+    public static final ModConfigSpec.DoubleValue WIND_STRENGTH_VARIATION;
+
+    static {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        DIMENSIONS = builder.comment("Dimensions with wind, seasons and moving sand.")
+                .defineListAllowEmpty("dimensions", List.of("minecraft:overworld"), () -> "minecraft:overworld",
+                        entry -> entry instanceof String name && Identifier.tryParse(name) != null);
+        TICK_BUDGET_MS = builder.comment("Most milliseconds per tick for all of Aeolian's world changes together. Work that doesn't fit waits.")
+                .defineInRange("tickBudgetMs", 3.0, 0.1, 50);
+        DAYS_PER_SEASON = builder.defineInRange("daysPerSeason", 24, 1, 1000);
+
+        builder.comment("Switch whole parts of the mod on or off.").push("modules");
+        for (Part part : Part.values()) {
+            PARTS.put(part, builder.define(part.name().toLowerCase(Locale.ROOT), true));
+        }
+        builder.pop();
+
+        builder.push("wind");
+        WIND_DRIFT = builder.comment("Degrees the prevailing wind drifts to either side over a year.").defineInRange("driftDegrees", 30.0, 0, 180);
+        WIND_WOBBLE = builder.comment("Degrees it wobbles to either side within a few days.").defineInRange("wobbleDegrees", 20.0, 0, 90);
+        WIND_STRENGTH = builder.comment("Average strength, 0 (calm) to 1 (storm).").defineInRange("strength", 0.6, 0, 1);
+        WIND_STRENGTH_VARIATION = builder.defineInRange("strengthVariation", 0.3, 0, 1);
+        builder.pop();
+
+        PRESET = builder.comment("Which set of balance numbers below is used.")
+                .define("preset", "normal", name -> name instanceof String && PRESETS.containsKey(name));
+        builder.push("presets");
+        PRESETS.put("normal", new Preset(builder, "normal"));
+        builder.pop();
+        SPEC = builder.build();
+    }
+
+    private AeolianConfig() {}
+
+    public static boolean enabled(Part part) {
+        return PARTS.get(part).get();
+    }
+
+    public static ModConfigSpec.BooleanValue toggle(Part part) {
+        return PARTS.get(part);
+    }
+
+    public static boolean simulates(Level level) {
+        return DIMENSIONS.get().contains(level.dimension().identifier().toString());
+    }
+
+    public static Preset preset() {
+        return PRESETS.get(PRESET.get());
+    }
+}

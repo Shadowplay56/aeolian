@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "category": "equipment",
+  "input": "minecraft:leather_helmet",
+  "material": "#minecraft:wool",
+  "result": {
+    "id": "minecraft:leather_helmet",
+    "components": {
+      "aeolian:lined": {}
+    }
+  }
+}

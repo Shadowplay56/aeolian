@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -129,8 +130,10 @@ public final class PlacedBlocks {
         List<BlockSnapshot> snapshots = event instanceof BlockEvent.EntityMultiPlaceEvent multi
                 ? multi.getReplacedBlockSnapshots() : List.of(event.getBlockSnapshot());
         for (BlockSnapshot snapshot : snapshots) {
-            // A tree grown from a planted sapling is a natural tree.
-            if (!level.getBlockState(snapshot.getPos()).is(BlockTags.SAPLINGS)) mark(level, snapshot.getPos(), true);
+            // A tree grown from a planted sapling is a natural tree, and one more layer on natural snow is still natural snow.
+            boolean natural = level.getBlockState(snapshot.getPos()).is(BlockTags.SAPLINGS)
+                    || snapshot.getState().is(Blocks.SNOW) && level.getBlockState(snapshot.getPos()).is(Blocks.SNOW) && !isMarked(level, snapshot.getPos());
+            if (!natural) mark(level, snapshot.getPos(), true);
         }
     }
 

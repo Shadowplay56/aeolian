@@ -8,8 +8,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -21,8 +21,6 @@ import org.jspecify.annotations.Nullable;
  * for each slice of work.
  */
 final class LeafField implements DriftField {
-    /** Tells clients, but doesn't wake neighbours. */
-    static final int SILENT = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
     private static final int DEEPEST = 3 * LeafPileBlock.FULL;
 
     private static final class Column {
@@ -71,11 +69,11 @@ final class LeafField implements DriftField {
                 layers += pile.getValue(LeafPileBlock.LAYERS);
                 placed |= PlacedBlocks.isPlaced(level, cursor);
             }
-            return new Column(x, z, placed ? Ground.CLOSED : Ground.OPEN, y, layers);
+            return new Column(x, z, placed || chunk.getBlockState(cursor).is(BlockTags.SNOW) ? Ground.CLOSED : Ground.OPEN, y, layers);
         }
         boolean free = here.isAir() || here.is(Blocks.LEAF_LITTER);
         BlockState below = chunk.getBlockState(cursor.set(x, y - 1, z));
-        return new Column(x, z, free && below.isFaceSturdy(level, cursor, Direction.UP) ? Ground.OPEN : Ground.CLOSED, y, 0);
+        return new Column(x, z, free && !below.is(BlockTags.SNOW) && below.isFaceSturdy(level, cursor, Direction.UP) ? Ground.OPEN : Ground.CLOSED, y, 0);
     }
 
     @Override
@@ -90,14 +88,10 @@ final class LeafField implements DriftField {
     }
 
     /** Layers of leaves that nobody placed by hand. */
-    int layers(int x, int z) {
+    @Override
+    public int depth(int x, int z) {
         Column column = column(x, z);
         return column.ground == Ground.OPEN ? column.layers : 0;
-    }
-
-    @Override
-    public boolean isLoose(int x, int z) {
-        return layers(x, z) > 0;
     }
 
     @Override
@@ -134,7 +128,7 @@ final class LeafField implements DriftField {
             BlockState there = level.getBlockState(pos);
             if (!there.isAir() && !there.is(Blocks.LEAF_LITTER)) return false;
         }
-        level.setBlock(pos, left == 0 ? Blocks.AIR.defaultBlockState() : Seasons.LEAF_PILE.get().defaultBlockState().setValue(LeafPileBlock.LAYERS, left), SILENT);
+        level.setBlock(pos, left == 0 ? Blocks.AIR.defaultBlockState() : Seasons.LEAF_PILE.get().defaultBlockState().setValue(LeafPileBlock.LAYERS, left), AeolianServer.SILENT);
         PlacedBlocks.clear(level, pos);
         AeolianServer.scheduler().countChanges(1);
         return true;

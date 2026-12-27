@@ -2,6 +2,7 @@ package dev.aeolian.gametest;
 
 import dev.aeolian.Aeolian;
 import dev.aeolian.body.ThirstGameTests;
+import dev.aeolian.body.WarmthGameTests;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.AeolianServer;
@@ -15,7 +16,9 @@ import dev.aeolian.core.WorldState;
 import dev.aeolian.earlygame.EarlyGameTests;
 import dev.aeolian.earlygame.FellingGameTests;
 import dev.aeolian.earlygame.ProgressionGameTests;
+import dev.aeolian.food.FoodGameTests;
 import dev.aeolian.seasons.SeasonGameTests;
+import dev.aeolian.snow.SnowGameTests;
 import dev.aeolian.wind.DuneGameTests;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -30,6 +33,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -65,6 +69,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 @EventBusSubscriber(modid = Aeolian.MOD_ID)
@@ -89,9 +94,18 @@ public final class AeolianGameTests {
         TESTS.putAll(ProgressionGameTests.TESTS);
         TESTS.putAll(ThirstGameTests.TESTS);
         TESTS.putAll(SeasonGameTests.TESTS);
+        TESTS.putAll(SnowGameTests.TESTS);
+        TESTS.putAll(WarmthGameTests.TESTS);
+        TESTS.putAll(FoodGameTests.TESTS);
     }
 
     private AeolianGameTests() {}
+
+    /** The world of the tests freezes in many places, and snow on top of everything would get in their way. Tests of snow bring their own. */
+    @SubscribeEvent
+    static void onStarted(ServerStartedEvent event) {
+        if (event.getServer() instanceof GameTestServer) AeolianConfig.toggle(Part.SNOW).set(false);
+    }
 
     @SubscribeEvent
     static void registerFunctions(RegisterEvent event) {
@@ -154,6 +168,7 @@ public final class AeolianGameTests {
         helper.assertTrue(state.wind(level).strength() > 0, "wind should blow by default");
         helper.assertTrue(Climate.temperature(level, here, 84).season() < 0, "winter should be cold by default");
         for (Part part : Part.values()) {
+            boolean usual = AeolianConfig.enabled(part);
             AeolianConfig.toggle(part).set(false);
             try {
                 if (part == Part.WIND) helper.assertValueEqual(state.wind(level), Wind.CALM, "wind when switched off");
@@ -161,7 +176,7 @@ public final class AeolianGameTests {
                 Climate.temperature(level, here, 84);
                 state.wind(level);
             } finally {
-                AeolianConfig.toggle(part).set(true);
+                AeolianConfig.toggle(part).set(usual);
             }
         }
         helper.succeed();
@@ -250,20 +265,24 @@ public final class AeolianGameTests {
         helper.succeed();
     }
 
-    /** Runs this while the test world believes that a desert pyramid stands around the given block. */
     public static void insideStructure(GameTestHelper helper, BlockPos wall, Runnable test) {
+        insideStructure(helper, wall, BuiltinStructures.DESERT_PYRAMID, test);
+    }
+
+    /** Runs this while the test world believes that this structure, with the size of a desert pyramid, stands around the given block. */
+    public static void insideStructure(GameTestHelper helper, BlockPos wall, ResourceKey<Structure> kind, Runnable test) {
         ServerLevel level = helper.getLevel();
-        Structure pyramid = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValueOrThrow(BuiltinStructures.DESERT_PYRAMID);
+        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValueOrThrow(kind);
         StructurePiece piece = new DesertPyramidPiece(RandomSource.create(0), wall.getX(), wall.getZ());
         piece.move(0, wall.getY() - piece.getBoundingBox().minY(), 0);
         LevelChunk chunk = level.getChunkAt(wall);
         ChunkPos chunkPos = chunk.getPos();
-        chunk.setStartForStructure(pyramid, new StructureStart(pyramid, chunkPos, 0, new PiecesContainer(List.of(piece))));
-        chunk.addReferenceForStructure(pyramid, chunkPos.pack());
+        chunk.setStartForStructure(structure, new StructureStart(structure, chunkPos, 0, new PiecesContainer(List.of(piece))));
+        chunk.addReferenceForStructure(structure, chunkPos.pack());
         try {
             test.run();
         } finally {
-            chunk.setStartForStructure(pyramid, StructureStart.INVALID_START);
+            chunk.setStartForStructure(structure, StructureStart.INVALID_START);
         }
     }
 
@@ -384,12 +403,13 @@ public final class AeolianGameTests {
     }
 
     private static void changedSettings(GameTestHelper helper) {
-        helper.assertValueEqual(AeolianConfig.changedSettings(), List.of(), "changed settings in a fresh config");
+        String snow = "modules.snow = false (default true)"; // see onStarted
+        helper.assertValueEqual(AeolianConfig.changedSettings(), List.of(snow), "changed settings in a fresh config");
         AeolianConfig.DAYS_PER_SEASON.set(30);
         AeolianConfig.preset().winter.set(-40.0);
         try {
             helper.assertValueEqual(List.copyOf(new TreeSet<>(AeolianConfig.changedSettings())),
-                    List.of("daysPerSeason = 30 (default 24)", "presets.normal.temperature.winter = -40.0 (default -24.0)"), "changed settings");
+                    List.of("daysPerSeason = 30 (default 24)", snow, "presets.normal.temperature.winter = -40.0 (default -24.0)"), "changed settings");
         } finally {
             AeolianConfig.DAYS_PER_SEASON.set(24);
             AeolianConfig.preset().winter.set(-24.0);

@@ -11,10 +11,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.aeolian.Aeolian;
 import dev.aeolian.body.Thirst;
+import dev.aeolian.body.Warmth;
 import dev.aeolian.drift.DriftField;
 import dev.aeolian.seasons.LeafYear;
 import dev.aeolian.seasons.Leaves;
 import dev.aeolian.seasons.Seasons;
+import dev.aeolian.snow.Snow;
 import dev.aeolian.wind.Dunes;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -29,6 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -140,7 +143,9 @@ public final class AeolianCommands {
         if (!AeolianConfig.simulates(source.getLevel())) return say(source, "%s", sum);
         LeafYear leaves = Seasons.leafYear(WorldState.get(source.getServer()).calendarDay());
         double place = t.biome() + t.altitude();
-        return say(source, "%s. Leaves of oaks and birches: %.0f%% coloured, %.0f%% fallen", sum, 100 * leaves.turned(place), 100 * leaves.bare(place));
+        if (source.getEntity() instanceof ServerPlayer player) sum += String.format(Locale.ROOT, ", feels like %.1f to you", Warmth.felt(player));
+        return say(source, "%s. Leaves of oaks and birches: %.0f%% coloured, %.0f%% fallen. Snow here: %d layers", sum, 100 * leaves.turned(place), 100 * leaves.bare(place),
+                Snow.depth(source.getLevel(), pos));
     }
 
     private static int showBuilt(CommandSourceStack source, BlockPos pos) {
@@ -177,6 +182,8 @@ public final class AeolianCommands {
         ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
         int leaves = Leaves.simulate(level, center, SIMULATE_LEAF_CHUNKS, sweeps);
         if (leaves > 0) say(source, "Fallen leaves moved %d times within %d chunks", leaves, SIMULATE_LEAF_CHUNKS);
+        int snow = Snow.simulate(level, center, SIMULATE_LEAF_CHUNKS, sweeps);
+        if (snow > 0) say(source, "Snow moved %d times within %d chunks", snow, SIMULATE_LEAF_CHUNKS);
         if (AeolianConfig.DUNE_SWEEPS_PER_DAY.get() == 0) {
             source.sendFailure(Component.literal("Dunes stand still: duneSweepsPerDay is 0."));
             return 0;

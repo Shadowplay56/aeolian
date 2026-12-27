@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
@@ -53,7 +52,7 @@ public final class Growth {
         int reach = AeolianConfig.preset().heatReach.get();
         for (BlockPos near : BlockPos.withinManhattan(pos, reach, reach, reach)) {
             BlockState state = level.getBlockState(near);
-            if (state.is(Seasons.HEAT_SOURCES) && state.getOptionalValue(BlockStateProperties.LIT).orElse(true)) return true;
+            if (Seasons.isBurning(state, Seasons.HEAT_SOURCES)) return true;
         }
         return false;
     }

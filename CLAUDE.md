@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 to 3 are done and tested by the user. Milestone 4 (seasons and leaves) is built and waits for the user's playtest.**
+**Milestones 1 to 4 are done and tested by the user. Milestone 5 (snow, cold, food) is built and waits for the user's playtest.**
 
 ## Commands
 
@@ -29,9 +29,9 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 - Temperature only from `Climate`, wind only from `WorldState.wind`, "is this a build?" only from `PlacedBlocks.isBuilt`. Code that puts a natural block somewhere calls `PlacedBlocks.clear`.
 - Every balance number goes into `AeolianConfig.Preset`. Never hardcode one.
 - `Season`, `LeafYear`, `Wind` and `WorkScheduler` have no Minecraft imports, so plain unit tests can run them. The drift solver has its own source set, `src/drift`, without Minecraft on its classpath; `SandField` connects it to the world.
-- Wind moves sand one block at a time from one column to another. Whatever changes the ground must keep that exact, so run the dune game tests after touching `SandField` or `PlacedBlocks`. `LeafField` does the same for fallen leaves, in layers.
-- Game tests share one calendar, and the game brings chunks up to its day at any time. A test that needs another day does everything within one tick, see `SeasonGameTests`.
+- Wind moves sand one block at a time from one column to another. Whatever changes the ground must keep that exact, so run the dune game tests after touching `SandField` or `PlacedBlocks`. `LeafField` does the same for fallen leaves and `SnowField` for snow, both in layers.
+- Game tests share one calendar, and the game brings chunks up to its day at any time. A test that needs another day does everything within one tick, see `SeasonGameTests`. The snow module is off on the test server, because the plates lie high and would snow in. `SnowGameTests` calls `Snow.Visit` itself.
 - A new vanilla-style way to get something must pass `ProgressionGameTests`. New hand work in the world gets a rule there and its own test in `EarlyGameTests`.
 - What only a client can do goes into `dev.aeolian.client`. JEI is optional: only `dev.aeolian.compat` may use its classes.
-- Mixins only when there is no hook; list each with its reason in `docs/MIXINS.md` (none so far). `docs/ASSETS.md` lists the placeholder textures; `python tools/textures.py` draws them.
+- Mixins only when there is no hook; list each with its reason in `docs/MIXINS.md`. `docs/ASSETS.md` lists the placeholder textures; `python tools/textures.py` draws them.
 - Write everything from scratch. No code or assets from Serene Seasons, Tough As Nails, GPL/LGPL mods or Better Than Wolves.

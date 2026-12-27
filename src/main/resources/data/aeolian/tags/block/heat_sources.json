@@ -1,15 +1,7 @@
 {
   "values": [
-    "#minecraft:campfires",
-    "#minecraft:fire",
-    "minecraft:lava",
-    "minecraft:lava_cauldron",
-    "minecraft:magma_block",
+    "#aeolian:warming",
     "minecraft:torch",
-    "minecraft:wall_torch",
-    "minecraft:furnace",
-    "minecraft:smoker",
-    "minecraft:blast_furnace",
-    "aeolian:primitive_furnace"
+    "minecraft:wall_torch"
   ]
 }

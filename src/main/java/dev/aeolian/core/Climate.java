@@ -1,8 +1,10 @@
 package dev.aeolian.core;
 
 import dev.aeolian.core.AeolianConfig.Part;
+import dev.aeolian.seasons.Seasons;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
 /** The only source of temperature. Snow, ice, leaves, crops and players all read this. Water freezes at 0. */
@@ -21,11 +23,23 @@ public final class Climate {
     }
 
     /** @param calendarDay see {@link WorldState#calendarDay()} */
-    public static Temperature temperature(ServerLevel level, BlockPos pos, double calendarDay) {
+    public static Temperature temperature(Level level, BlockPos pos, double calendarDay) {
         double biome = biome(level.getBiome(pos).value().getBaseTemperature());
         if (!AeolianConfig.simulates(level)) return new Temperature(biome, 0, 0, 0);
-        double timeOfDay = AeolianConfig.preset().dayNight.get() * Math.sin(2 * Math.PI * calendarDay);
-        return new Temperature(biome, season(calendarDay), altitude(pos.getY(), level.getSeaLevel()), timeOfDay);
+        return new Temperature(biome, season(calendarDay), altitude(pos.getY(), level.getSeaLevel()), timeOfDay(calendarDay));
+    }
+
+    /** What the hour adds: warm at noon, cold at midnight. */
+    public static double timeOfDay(double calendarDay) {
+        return AeolianConfig.preset().dayNight.get() * Math.sin(2 * Math.PI * calendarDay);
+    }
+
+    /** Turns the game's rain into snow and back, by the temperature right now. Works for clients too. Deserts stay dry. */
+    public static Biome.Precipitation precipitation(Level level, BlockPos pos, Biome.Precipitation usual) {
+        if (usual == Biome.Precipitation.NONE || !AeolianConfig.enabled(Part.SNOW) || !AeolianConfig.simulates(level)) return usual;
+        Double day = level instanceof ServerLevel server ? (Double) WorldState.get(server.getServer()).calendarDay() : Seasons.calendarDay(level);
+        if (day == null) return usual;
+        return temperature(level, pos, day).total() < 0 ? Biome.Precipitation.SNOW : Biome.Precipitation.RAIN;
     }
 
     /** What the season adds, the same everywhere. */

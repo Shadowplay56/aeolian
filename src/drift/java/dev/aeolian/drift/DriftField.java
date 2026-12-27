@@ -26,8 +26,12 @@ public interface DriftField {
     /** Height of the surface, or {@link #UNKNOWN}. For water this is the water level, not the bottom. */
     int surface(int x, int z);
 
-    /** Whether the top block is loose, so it can slide, and blow away unless a plant holds it. */
-    boolean isLoose(int x, int z);
+    /** How much loose material lies here. It can slide, and blow away unless a plant holds it. */
+    int depth(int x, int z);
+
+    default boolean isLoose(int x, int z) {
+        return depth(x, z) > 0;
+    }
 
     /** Takes one loose block off this column. The solver always calls {@link #drop} next. */
     void lift(int x, int z);

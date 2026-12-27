@@ -2,10 +2,13 @@ package dev.aeolian;
 
 import com.mojang.logging.LogUtils;
 import dev.aeolian.body.Thirst;
+import dev.aeolian.body.Warmth;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.ChunkData;
 import dev.aeolian.earlygame.EarlyGame;
+import dev.aeolian.food.Food;
 import dev.aeolian.seasons.Seasons;
+import dev.aeolian.snow.Snow;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -24,6 +27,9 @@ public final class Aeolian {
         EarlyGame.register(modBus);
         Thirst.register(modBus);
         Seasons.register(modBus);
+        Snow.register(modBus);
+        Warmth.register(modBus);
+        Food.register(modBus);
     }
 
     public static Identifier id(String path) {

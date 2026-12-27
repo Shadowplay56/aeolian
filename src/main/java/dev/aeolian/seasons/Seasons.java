@@ -13,6 +13,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -64,6 +66,11 @@ public final class Seasons {
     /** The day the players see, or null in a dimension without seasons. */
     public static @Nullable Double calendarDay(Level level) {
         return level.getExistingDataOrNull(CALENDAR);
+    }
+
+    /** Whether this is one of these fires or furnaces, and lit. */
+    public static boolean isBurning(BlockState state, TagKey<Block> fires) {
+        return state.is(fires) && state.getOptionalValue(BlockStateProperties.LIT).orElse(true);
     }
 
     /** What leaves do on this day. Without seasons it is always summer for them. */

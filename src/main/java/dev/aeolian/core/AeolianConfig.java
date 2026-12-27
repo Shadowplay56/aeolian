@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /** The one server config. Every balance number belongs in a {@link Preset}, never in code. */
 public final class AeolianConfig {
     /** The independent parts of the mod. Each can be switched off, and the others must cope with that. */
-    public enum Part { WIND, SEASONS, SNOW, FIRE, WATER, EARLYGAME, ANIMALS, CAVES, BODY }
+    public enum Part { WIND, SEASONS, SNOW, FIRE, WATER, EARLYGAME, ANIMALS, CAVES, BODY, FOOD }
 
     /** One difficulty. A harsher one is a second instance with other defaults. */
     public static final class Preset {
@@ -33,6 +33,45 @@ public final class AeolianConfig {
         public final ModConfigSpec.DoubleValue pileHalfLife;
         public final ModConfigSpec.DoubleValue plantsGrow;
         public final ModConfigSpec.IntValue heatReach;
+        public final ModConfigSpec.DoubleValue snowPerDay;
+        public final ModConfigSpec.DoubleValue snowyShare;
+        public final ModConfigSpec.DoubleValue snowSettleDays;
+        public final ModConfigSpec.DoubleValue snowMelt;
+        public final ModConfigSpec.IntValue snowLight;
+        public final ModConfigSpec.IntValue packedLayers;
+        public final ModConfigSpec.IntValue roofReach;
+        public final ModConfigSpec.IntValue roofCreak;
+        public final ModConfigSpec.IntValue roofBreak;
+        public final ModConfigSpec.DoubleValue roofSeconds;
+        public final ModConfigSpec.IntValue roofShed;
+        public final ModConfigSpec.DoubleValue iceFrost;
+        public final ModConfigSpec.DoubleValue iceShoreLead;
+        public final ModConfigSpec.IntValue iceReach;
+        public final ModConfigSpec.DoubleValue iceThaw;
+        public final ModConfigSpec.DoubleValue iceBreakSeconds;
+        public final ModConfigSpec.DoubleValue blizzardWind;
+        public final ModConfigSpec.DoubleValue blizzardHunger;
+        public final ModConfigSpec.DoubleValue blizzardCold;
+        public final ModConfigSpec.DoubleValue coldStart;
+        public final ModConfigSpec.DoubleValue coldMinutes;
+        public final ModConfigSpec.DoubleValue warmUpSeconds;
+        public final ModConfigSpec.DoubleValue coldDamage;
+        public final ModConfigSpec.IntValue coldDamageSeconds;
+        public final ModConfigSpec.DoubleValue clothingWarmth;
+        public final ModConfigSpec.DoubleValue liningWarmth;
+        public final ModConfigSpec.DoubleValue shelterWarmth;
+        public final ModConfigSpec.DoubleValue wetCold;
+        public final ModConfigSpec.IntValue fireReach;
+        public final ModConfigSpec.IntValue rawDays;
+        public final ModConfigSpec.IntValue cookedDays;
+        public final ModConfigSpec.IntValue cropDays;
+        public final ModConfigSpec.DoubleValue coolBelow;
+        public final ModConfigSpec.DoubleValue coolFactor;
+        public final ModConfigSpec.IntValue cellarSides;
+        public final ModConfigSpec.DoubleValue dryDays;
+        public final ModConfigSpec.DoubleValue dryAbove;
+        public final ModConfigSpec.DoubleValue smokeDays;
+        public final ModConfigSpec.IntValue villagerSnowLayers;
         public final ModConfigSpec.IntValue villagerDigSeconds;
         public final ModConfigSpec.DoubleValue bushesPerChunk;
         public final ModConfigSpec.DoubleValue cactiPerChunk;
@@ -98,7 +137,58 @@ public final class AeolianConfig {
             plantsGrow = builder.comment("Crops and saplings don't grow below this many degrees Celsius, except in a greenhouse: below glass and near something warm.").defineInRange("growAbove", 5.0, -100, 100);
             heatReach = builder.comment("Something warm heats the plants this many blocks around it.").defineInRange("heatReach", 5, 0, 16);
             builder.pop();
+            builder.comment("Snow comes in layers, eight to a block.").push("snow");
+            snowPerDay = builder.comment("Layers that fall during a whole day of snowfall.").defineInRange("layersPerDay", 12.0, 0, 1000);
+            snowyShare = builder.comment("While nobody is near, it is taken to snow for this part of the time that it freezes.").defineInRange("awayShare", 0.1, 0, 1);
+            snowSettleDays = builder.comment("Snow packs down to about a third within this many days, so it never grows without end.").defineInRange("settleDays", 12.0, 0.1, 10000);
+            snowMelt = builder.comment("Layers that melt per day and degree above freezing.").defineInRange("meltPerDegree", 2.0, 0, 1000);
+            snowLight = builder.comment("Lamps and fires keep snow away where they give at least this much light. A torch has 14, one less with each block.").defineInRange("freeAtLight", 10, 1, 16);
+            packedLayers = builder.comment("The lowest layers are packed hard. The wind only takes what lies above them.").defineInRange("packedLayers", 3, 0, 32);
+            builder.pop();
+            builder.push("roofs");
+            roofReach = builder.comment("A flat roof carries any amount of snow up to this many blocks from a wall or post.").defineInRange("reach", 3, 0, 16);
+            roofCreak = builder.comment("Farther away it creaks from this many layers on").defineInRange("creakAt", 6, 1, 32);
+            roofBreak = builder.comment("and breaks at this many,").defineInRange("breakAt", 8, 1, 32);
+            roofSeconds = builder.comment("this many seconds after a loud warning.").defineInRange("warningSeconds", 4.0, 0, 3600);
+            roofShed = builder.comment("Stairs and slabs let snow slide off in portions of this many layers.").defineInRange("shedLayers", 3, 1, 32);
+            builder.pop();
+            builder.comment("Ice has a thickness from 1 to 4. 1 breaks when someone runs or jumps on it, 2 breaks under riders and boats, 3 carries everything.").push("ice");
+            iceFrost = builder.comment("One more step of thickness for this many degrees of frost, added up over the days.").defineInRange("frostPerStep", 8.0, 0.1, 1000);
+            iceShoreLead = builder.comment("Each block away from the shore needs this much more frost.").defineInRange("frostPerBlock", 2.0, 0, 1000);
+            iceReach = builder.comment("Farther from the shore than this, only seas that are cold all year freeze.").defineInRange("reach", 12, 1, 32);
+            iceThaw = builder.comment("Warm days undo the frost this many times faster.").defineInRange("thawFactor", 4.0, 0.01, 100);
+            iceBreakSeconds = builder.comment("Seconds from the first crack until thin ice gives way.").defineInRange("crackSeconds", 0.5, 0.05, 60);
+            builder.pop();
+            builder.comment("A snowfall in strong wind is a blizzard.").push("blizzard");
+            blizzardWind = builder.comment("From this strength of the wind on, 0 to 1.").defineInRange("wind", 0.75, 0, 1);
+            blizzardHunger = builder.comment("Out in a blizzard you get hungry this many times faster,").defineInRange("hunger", 2.0, 1, 100);
+            blizzardCold = builder.comment("and cold and its damage come this many times faster.").defineInRange("cold", 2.0, 1, 100);
+            builder.pop();
+            builder.comment("How players feel the cold, in degrees Celsius.").push("cold");
+            coldStart = builder.comment("Without warm clothing you cool down below this.").defineInRange("coldBelow", -5.0, -100, 100);
+            coldMinutes = builder.comment("Minutes until you freeze when it is 10 degrees colder than that. Twice the difference, half the time.").defineInRange("minutesAt10Below", 5.0, 0.01, 1000);
+            warmUpSeconds = builder.comment("Seconds to warm up again completely beside a fire. It takes three times as long where it is just warm enough.").defineInRange("warmUpSeconds", 20.0, 0.1, 3600);
+            coldDamage = builder.comment("Damage each time when you are frozen.").defineInRange("damage", 1.0, 0, 100);
+            coldDamageSeconds = builder.defineInRange("damageSeconds", 4, 1, 3600);
+            clothingWarmth = builder.comment("Degrees that each piece of warm clothing keeps out,").defineInRange("perClothing", 4.0, 0, 100);
+            liningWarmth = builder.comment("and how many more if it is lined with wool.").defineInRange("perLining", 3.0, 0, 100);
+            shelterWarmth = builder.comment("Degrees it is warmer where no daylight gets in. Open walls and doors count for less.").defineInRange("shelter", 15.0, 0, 100);
+            wetCold = builder.comment("Degrees it feels colder in water or rain.").defineInRange("wet", 10.0, 0, 100);
+            fireReach = builder.comment("A fire, lit furnace or lava keeps you warm this many blocks around it.").defineInRange("fireReach", 4, 0, 16);
+            builder.pop();
+            builder.push("food");
+            rawDays = builder.comment("Days until raw meat and fish spoil,").defineInRange("rawDays", 3, 1, 10000);
+            cookedDays = builder.comment("cooked food, bread, pie, berries and melons,").defineInRange("cookedDays", 8, 1, 10000);
+            cropDays = builder.comment("and roots and apples. Everything else keeps.").defineInRange("cropDays", 24, 1, 10000);
+            coolBelow = builder.comment("Containers count as cool below this many degrees Celsius on average of a day, or when packed in snow under a roof.").defineInRange("coolBelow", 5.0, -100, 100);
+            coolFactor = builder.comment("Food in cool containers ages at this speed.").defineInRange("coolFactor", 0.2, 0, 1);
+            cellarSides = builder.comment("Sides of a container that must touch snow or ice.").defineInRange("cellarSides", 3, 1, 6);
+            dryDays = builder.comment("Days food needs on a drying rack in dry weather,").defineInRange("dryDays", 1.5, 0.001, 1000);
+            dryAbove = builder.comment("which must be at least this warm,").defineInRange("dryAbove", 5.0, -100, 100);
+            smokeDays = builder.comment("and days it needs over a campfire in any weather.").defineInRange("smokeDays", 0.5, 0.001, 1000);
+            builder.pop();
             builder.push("villages");
+            villagerSnowLayers = builder.comment("Where villagers live, they clear snow from their village once it is this many layers deep.").defineInRange("clearSnowAt", 5, 1, 32);
             villagerDigSeconds = builder.comment("Seconds a villager needs to shovel one block of sand away from a blocked door.").defineInRange("digSeconds", 5, 1, 3600);
             builder.pop();
             builder.comment("Dead bushes and cacti come back on natural desert sand that lies still.").push("desertPlants");
@@ -173,6 +263,7 @@ public final class AeolianConfig {
     public static final ModConfigSpec.DoubleValue WIND_STRENGTH_VARIATION;
     public static final ModConfigSpec.DoubleValue DUNE_SWEEPS_PER_DAY;
     public static final ModConfigSpec.DoubleValue LEAF_SWEEPS_PER_DAY;
+    public static final ModConfigSpec.DoubleValue SNOW_SWEEPS_PER_DAY;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -197,6 +288,7 @@ public final class AeolianConfig {
         DUNE_SWEEPS_PER_DAY = builder.comment("How fast dunes move: the chances per day each column of sand gets to move in average wind. Stronger wind moves more.")
                 .defineInRange("duneSweepsPerDay", 0.5, 0, 100);
         LEAF_SWEEPS_PER_DAY = builder.comment("The same for fallen leaves.").defineInRange("leafSweepsPerDay", 3.0, 0, 100);
+        SNOW_SWEEPS_PER_DAY = builder.comment("The same for snow while it freezes.").defineInRange("snowSweepsPerDay", 3.0, 0, 100);
         builder.pop();
 
         PRESET = builder.comment("Which set of balance numbers below is used.")

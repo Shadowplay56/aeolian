@@ -1,0 +1,34 @@
+{
+  "parent": "aeolian:early_game/axe",
+  "display": {
+    "icon": {
+      "id": "minecraft:leather_chestplate"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.warm_clothing.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.warm_clothing.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#aeolian:warm_clothing",
+            "components": {
+              "aeolian:lined": {}
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

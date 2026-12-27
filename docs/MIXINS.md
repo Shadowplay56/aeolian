@@ -1,0 +1,11 @@
+# Mixins
+
+Only where NeoForge has no hook. All are in `dev.aeolian.mixin`. None replaces a whole method.
+
+| Mixin | What it does | Why there is no other way |
+|---|---|---|
+| `LevelMixin` | `Level.precipitationAt` answers by season | The game asks the biome, whose temperature never changes. Everything that wants to know whether it rains or snows somewhere goes through this method. |
+| `ServerLevelMixin` | `ServerLevel.tickPrecipitation` places no snow and ice of its own while the snow module is on, and fills cauldrons by season | It only knows the biome and one layer of snow. The game rule for the depth of snow stops snow, but not ice. |
+| `WeatherEffectRendererMixin` (client) | Draws rain or snow by season | The renderer asks the biome directly. |
+| `SpreadingSnowyBlockMixin` | Grass survives below more than one layer of snow | The game turns it to dirt. After one winter no meadow would be left. |
+| `FoodDataAccessor` | Reads a player's exhaustion | A blizzard doubles what the player uses up, and the game has no getter for it. |

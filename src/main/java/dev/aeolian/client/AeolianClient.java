@@ -2,21 +2,28 @@ package dev.aeolian.client;
 
 import dev.aeolian.Aeolian;
 import dev.aeolian.body.Thirst;
+import dev.aeolian.body.Warmth;
 import dev.aeolian.earlygame.EarlyGame;
+import dev.aeolian.food.Food;
+import dev.aeolian.seasons.Seasons;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.PlayerHeartTypeEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -33,6 +40,7 @@ final class AeolianClient {
     @SubscribeEvent
     static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EarlyGame.FALLING_TREE.get(), FallingTreeRenderer::new);
+        event.registerBlockEntityRenderer(Food.DRYING_RACK_ENTITY.get(), DryingRackRenderer::new);
     }
 
     @SubscribeEvent
@@ -77,11 +85,22 @@ final class AeolianClient {
         return true;
     }
 
+    /** Blue hearts once the cold does damage. */
+    @SubscribeEvent
+    static void onHearts(PlayerHeartTypeEvent event) {
+        if (event.getType() == Gui.HeartType.NORMAL && event.getEntity().getTicksFrozen() >= Warmth.FROST_TICKS) event.setType(Gui.HeartType.FROZEN);
+    }
+
     @SubscribeEvent
     static void onTooltip(ItemTooltipEvent event) {
-        PotionContents potion = event.getItemStack().get(DataComponents.POTION_CONTENTS);
+        ItemStack stack = event.getItemStack();
+        PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
         if (potion != null && potion.is(Potions.WATER)) {
-            event.getToolTip().add(Component.translatable(event.getItemStack().has(EarlyGame.CLEAN_WATER.get()) ? "aeolian.water.clean" : "aeolian.water.dirty"));
+            event.getToolTip().add(Component.translatable(stack.has(EarlyGame.CLEAN_WATER.get()) ? "aeolian.water.clean" : "aeolian.water.dirty"));
         }
+        if (stack.is(Warmth.WARM_CLOTHING)) event.getToolTip().add(Component.translatable(stack.has(Warmth.LINED.get()) ? "aeolian.clothing.lined" : "aeolian.clothing.warm").withStyle(ChatFormatting.GRAY));
+        Double day = event.getEntity() == null ? null : Seasons.calendarDay(event.getEntity().level());
+        int days = day == null ? -1 : Food.daysLeft(stack, day);
+        if (days >= 0) event.getToolTip().add(Component.translatable("aeolian.food.days", days).withStyle(days <= 1 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
     }
 }

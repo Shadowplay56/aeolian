@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "category": "equipment",
+  "input": "minecraft:leather_boots",
+  "material": "#minecraft:wool",
+  "result": {
+    "id": "minecraft:leather_boots",
+    "components": {
+      "aeolian:lined": {}
+    }
+  }
+}

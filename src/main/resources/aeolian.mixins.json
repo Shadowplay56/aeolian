@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.aeolian.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "FoodDataAccessor",
+    "LevelMixin",
+    "ServerLevelMixin",
+    "SpreadingSnowyBlockMixin"
+  ],
+  "client": [
+    "WeatherEffectRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

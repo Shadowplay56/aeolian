@@ -21,6 +21,7 @@ class Image:
         self.pixels = {(x, y): fill for x in range(16) for y in range(16)} if fill else {}
         self.solid = bool(fill)
         self.gaps = (0, 0, 0)
+        self.alpha = {}
 
     def dot(self, color, *points):
         for x, y in points:
@@ -57,7 +58,7 @@ class Image:
                     continue
                 rim = not self.solid and any((x + dx, y + dy) not in self.pixels for dx, dy in ((1, 0), (0, 1)))
                 shade = (0.68 if rim else 1) * self.random.uniform(0.9, 1.08)
-                rows += bytes(min(255, int(c * shade)) for c in color) + b"\xff"
+                rows += bytes(min(255, int(c * shade)) for c in color) + bytes((self.alpha.get(color, 255),))
 
         def chunk(kind, data):
             return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
@@ -141,6 +142,31 @@ def fallen_leaves(name):
     return image
 
 
+def strips(name, meat, dark):
+    """Three pieces side by side with a grain."""
+    image = Image(name)
+    for i, (x, top, bottom) in enumerate(((2, 3, 12), (6, 2, 13), (11, 4, 12))):
+        image.rect(meat, x, top, x + 2, bottom).line(dark, x + 1, top + 1 + i, x + 1, bottom - 1)
+    return image
+
+
+def fish(name, body, dark):
+    image = Image(name).oval(body, 8.5, 7.5, 5.5, 3).line(body, 1, 4, 4, 7, 2).line(body, 1, 11, 4, 8, 2)
+    return image.dot(COAL, (12, 7)).line(dark, 5, 6, 5, 9).line(dark, 7, 6, 7, 9).line(dark, 9, 6, 9, 9)
+
+
+def thin_ice(name, alpha, cracked):
+    """Clear ice lets the dark water through. Cracks are white and run from the middle to all edges."""
+    clear, streak, crack = (150, 184, 226), (178, 206, 240), (236, 244, 255)
+    image = Image(name, clear).line(streak, 2, 5, 6, 1).line(streak, 9, 14, 14, 9).line(streak, 3, 12, 5, 10)
+    image.alpha = {clear: alpha, streak: alpha + 40, crack: 235}
+    if cracked:
+        for x, y in ((0, 3), (6, 0), (15, 2), (15, 9), (11, 15), (3, 15), (0, 10)):
+            bend = ((x + 7) // 2 + image.random.randrange(-1, 2), (y + 7) // 2 + image.random.randrange(-1, 2))
+            image.line(crack, 7, 7, *bend).line(crack, *bend, x, y)
+    return image
+
+
 IMAGES = [
     Image("item/loose_rock").oval(STONE, 7.5, 9, 5.5, 4).oval((160, 160, 160), 6, 8, 2.5, 1.5),
     Image("item/flint_blade").line(FLINT, 5, 12, 10, 3, 3).line((104, 106, 116), 5, 11, 10, 3),
@@ -167,6 +193,11 @@ IMAGES = [
     burnt_log("block/charcoal_log", (48, 45, 44), False), burnt_end("block/charcoal_log_end", COAL, (62, 58, 56), False),
     branches("block/bare_branches_oak", (118, 96, 64)), branches("block/bare_branches_birch", (206, 204, 194)), branches("block/bare_branches_dark_oak", (78, 58, 38)),
     branches("block/bare_branches_pale_oak", (158, 150, 146)), branches("block/bare_branches_cherry", (92, 58, 66)), fallen_leaves("block/leaf_pile"),
+    strips("item/dried_meat", (142, 66, 48), (98, 42, 34)), strips("item/smoked_meat", (104, 54, 36), (62, 32, 26)),
+    fish("item/dried_fish", (196, 172, 132), (150, 124, 90)), fish("item/smoked_fish", (150, 98, 52), (104, 64, 34)),
+    Image("item/dried_fruit").oval((150, 52, 44), 5, 6, 3, 2.4).oval((186, 122, 48), 10.5, 7, 3, 2.4).oval((112, 44, 62), 7, 11, 3.2, 2.4),
+    Image("item/spoiled_food").oval((112, 116, 62), 7.5, 9, 5.5, 4).oval((84, 92, 50), 6, 8, 2, 1.6).oval((148, 158, 96), 10, 10, 1.6, 1.4).line((132, 146, 84), 5, 1, 4, 3).line((132, 146, 84), 9, 1, 10, 3),
+    thin_ice("block/thin_ice_1", 110, False), thin_ice("block/thin_ice_1_cracked", 110, True), thin_ice("block/thin_ice_2", 165, False), thin_ice("block/thin_ice_2_cracked", 165, True),
     Image("mob_effect/stomach_illness").oval((122, 143, 60), 7.5, 7.5, 6, 6).dot(COAL, (5, 6), (10, 6)).line(COAL, 5, 11, 7, 10).line(COAL, 8, 10, 10, 11),
 ]
 

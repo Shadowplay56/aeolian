@@ -339,4 +339,103 @@ class DriftSolverTest {
         double usual = 2.0 * 6 * 48;
         assertTrue(behind > 3 * usual, "behind the wall there are " + behind + " layers, before the wind " + usual);
     }
+
+    /** A field of snow, in layers. */
+    private static ArrayField snow(int size, IntBinaryOperator ground, IntBinaryOperator depth) {
+        ArrayField field = new ArrayField(0, 0, size);
+        for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+            field.set(x, z, Ground.OPEN, ground.applyAsInt(x, z) + depth.applyAsInt(x, z), depth.applyAsInt(x, z));
+        }
+        return field;
+    }
+
+    private static long total(ArrayField field) {
+        long sum = 0;
+        for (int x = 0; x < field.size; x++) for (int z = 0; z < field.size; z++) sum += field.depth(x, z);
+        return sum;
+    }
+
+    /** The slope goes up one block per column: 45 degrees. */
+    @Test
+    void aSteepSlopeHoldsTenLayersOfSnow() {
+        ArrayField slope = snow(48, (x, z) -> 8 * x, (x, z) -> 10);
+        SplittableRandom random = new SplittableRandom(7);
+        DriftSolver calm = new DriftSolver(slope, random, 1, 0, DriftSolver.Material.SNOW);
+        for (int i = 0; i < 48 * 48; i++) assertTrue(calm.add(random.nextInt(48), random.nextInt(48)));
+        long shallow = 0;
+        for (int x = 0; x < 48; x++) for (int z = 0; z < 48; z++) if (slope.depth(x, z) < 8) shallow++;
+        assertEquals(11L * 48 * 48, total(slope), "layers");
+        assertEquals(0, shallow, "columns that lost their snow on a slope of 45 degrees");
+    }
+
+    /** Every single slide is checked, on hills, with snow of very uneven depth. */
+    @Test
+    void snowNeverSlidesUphill() {
+        SplittableRandom random = new SplittableRandom(3);
+        int size = 64;
+        int[] slides = new int[1];
+        int[] top = new int[1];
+        ArrayField hills = new ArrayField(0, 0, size) {
+            private int from;
+
+            @Override
+            public void lift(int x, int z) {
+                // First comes the shovelful, which has to end up no higher than where it was put. Everything after it slides.
+                if (top[0] == Integer.MIN_VALUE) {
+                    slides[0]++;
+                    from = surface(x, z);
+                }
+                super.lift(x, z);
+            }
+
+            @Override
+            public boolean drop(int x, int z) {
+                int most = top[0] == Integer.MIN_VALUE ? from : top[0];
+                top[0] = Integer.MIN_VALUE;
+                assertTrue(surface(x, z) + 1 <= most, "snow went up from " + most + " to " + (surface(x, z) + 1));
+                return super.drop(x, z);
+            }
+        };
+        for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+            int depth = random.nextInt(4) == 0 ? 20 : 2;
+            hills.set(x, z, Ground.OPEN, 8 * hills(x, z) + depth, depth);
+        }
+        long before = total(hills);
+        DriftSolver solver = new DriftSolver(hills, random, 1, 0, DriftSolver.Material.SNOW);
+        // Shovelfuls from all over the place heaped up in one spot, so that snow slides at both ends.
+        for (int i = 0; i < 20 * size * size; i++) {
+            int toX = 20 + random.nextInt(8);
+            int toZ = 20 + random.nextInt(8);
+            top[0] = hills.surface(toX, toZ) + 1;
+            solver.shovel(random.nextInt(size), random.nextInt(size), toX, toZ);
+        }
+        assertEquals(before, total(hills), "layers");
+        assertTrue(slides[0] > 1000, "only " + slides[0] + " slides, so this proves nothing");
+    }
+
+    /** A house of 9 by 9 blocks and 4 blocks high on a snowfield. */
+    @Test
+    void windClearsTheFrontOfAHouseAndPilesSnowBehindIt() {
+        int size = 96;
+        ArrayField field = snow(size, (x, z) -> 0, (x, z) -> 6);
+        for (int x = 40; x < 49; x++) for (int z = 40; z < 49; z++) field.set(x, z, Ground.OPEN, 32 + 6, 6);
+        long before = total(field);
+        SplittableRandom random = new SplittableRandom(5);
+        DriftSolver solver = new DriftSolver(field, random, 1, 0, DriftSolver.Material.SNOW);
+        for (long i = 20L * size * size; i > 0; i--) solver.poll(random.nextInt(size), random.nextInt(size));
+        assertEquals(before, total(field), "layers");
+        double front = 0;
+        double behind = 0;
+        double roof = 0;
+        for (int z = 41; z < 48; z++) {
+            for (int x = 1; x <= 6; x++) {
+                front += field.depth(40 - x, z) / 42.0;
+                behind += field.depth(48 + x, z) / 42.0;
+            }
+            for (int x = 40; x < 49; x++) roof += field.depth(x, z) / 63.0;
+        }
+        assertTrue(behind > 12, "behind the house there are only " + behind + " layers");
+        assertTrue(front < 5, "in front of the house there are still " + front + " layers");
+        assertTrue(roof < 6, "wind should not load the roof, but there are " + roof + " layers");
+    }
 }

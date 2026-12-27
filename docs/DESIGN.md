@@ -114,6 +114,21 @@ I prototyped this on a 256x256 wrap-around grid with a constant wind along one a
 - **Blizzards** double hunger drain and make cold damage twice as fast. Warm clothing (wool, leather, fur) helps. Torches and other heat sources keep nearby snow away, so a line of torches marks a safe path.
 - **Ice** grows from the shore inward, thickness 1 to 4. Sprinting, jumping or riding on thickness 1 cracks it, with sound and visible cracks first. Thickness 3+ carries everything and works as a boat highway.
 
+**How snow, ice, cold and food work in detail (new, milestone 5).** All numbers are defaults from the config.
+
+- **Rain or snow** follows the temperature of the place, season and hour. In plains it freezes from about winter day 4 to 21, in forests from day 2 to 23. In deserts, savannas and badlands nothing falls.
+- **Snow on the ground.** A whole day of snowfall brings 12 layers. Snow packs down to about a third within 12 days, so it never grows without end. 2 layers melt per day and degree above freezing. Plants below come back when it melts, and grass stays green.
+- **A chunk nobody visited** gets the snow that this winter would have left there, as if it had snowed a tenth of the time.
+- **Drifts.** The wind moves snow like sand, 3 chances per day for each column, and compares depth instead of height. The lowest 3 layers are packed and stay. A column holds at most 32 layers, 4 blocks. Snow that a player placed on something built stays.
+- **Light** of 10 or more keeps the ground free, so a torch clears about 4 blocks around it.
+- **Roofs.** A flat roof block more than 3 blocks from a wall or post creaks from 6 layers and breaks at 8, 4 seconds after a loud warning. It takes along all weak blocks around it that creak too. Stairs and slabs let snow slide off to the ground below the eaves. No roof breaks while nobody is near: it waits at 7 layers.
+- **Ice** has a thickness from 1 to 4. The more frost adds up over the days, the thicker it gets, and each block from the shore needs more. In plains, the shore carries everything from winter day 10 and the middle of a lake from day 13; both are open again by the first days of spring. More than 12 blocks from the shore only seas that are cold all year freeze, so wide rivers keep a channel. Thickness 1 breaks under runners and jumpers, 2 under riders and boats. Cracks run ahead first, half a second before it gives way.
+- **Blizzard:** snowfall while the wind is at 0.75 or more. You see about 26 blocks far and hear it howl. It counts only outside.
+- **Cold.** Below -5 °C you cool down, in 5 minutes at -15 °C and twice as fast at -25 °C. It shows as the game's own frost. When frozen, you lose half a heart every 4 seconds. Each piece of leather keeps out 4 degrees, 3 more if lined with wool (craft it together with wool). Shelter gives up to 15 degrees, being wet takes 10. A fire within 4 blocks warms you up in 20 seconds. Nobody freezes on peaceful.
+- **Food** shows the days it has left. Raw meat and fish keep for 3 days, cooked food, bread, pie, berries and melons for 8, roots and apples for 24. Everything else keeps, also soup and dried and smoked food. What spoils becomes spoiled food, which is good for the composter.
+- **Cool storage.** Food in containers ages at a fifth of the speed when the day's average there is below 5 °C, or when at least 3 sides of the container touch snow or ice and it stands under a roof. That is the snow cellar.
+- **Drying rack:** 4 pieces, 1.5 dry days at 5 °C or more. Over a lit campfire it takes half a day in any weather and gives smoked food, but only while somebody is near.
+
 **Snow on slopes (changed).** In the drift solver, snow slides because of its own depth, not because the ground is steep: compare snow depths, not surface heights. It only ever slides to a neighbour whose surface is lower, never uphill. That lets a steep slope hold the 10 layers an avalanche needs.
 
 **Avalanches.** "Two layers higher than the neighbour slides" would prevent snow from ever building up on a mountain, so use two states:
@@ -266,3 +281,16 @@ Found while building milestone 4:
 | 27 | Drying racks, smoking and the snow cellar move to milestone 5 | Food never spoils in this game, so storing it would be work without a purpose. It needs spoilage first, and the cellar needs snow. Both fit together with the first real winter. |
 | 28 | Trees in cold places are used to the cold | With the same thresholds everywhere, taiga and mountain trees would be bare for most of the year or never get leaves. |
 | 29 | What players start runs before everything else in the queue | A cut tree waited behind hundreds of chunks after the season was set, so it stayed standing. |
+
+Found while building milestone 5:
+
+| # | Change | Why |
+|---|---|---|
+| 30 | Five mixins | The game decides about rain, snow and ice from the biome alone, and there is no hook to change that. Each is listed with its reason in `docs/MIXINS.md`. |
+| 31 | The lowest 3 layers of snow are packed | Otherwise the wind blows open ground bare, down to the grass. |
+| 32 | A breaking roof takes the creaking blocks around it along | The wind leaves roofs uneven. In the client, a single block fell out of an overloaded roof and the rest stayed. |
+| 33 | Roofs don't break while nobody is near | You would come home to a ruin without ever having heard the warning. |
+| 34 | Stairs and slabs shed snow at any depth | The game can't put a snow layer on them, so there is nothing to count up to 3. Every slope drops portions of 3 layers instead. |
+| 35 | Food carries the day it spoils, on a grid of a sixth of its shelf life | With exact times, no two pieces of meat would stack. When stacks are put together, the date is the average, rounded down. |
+| 36 | Food in furnaces and in loot chests nobody opened doesn't age | Nobody could have done anything about it. |
+| 37 | Smoking needs somebody near | The campfire burns without fuel, so an unattended smokehouse would be free. |

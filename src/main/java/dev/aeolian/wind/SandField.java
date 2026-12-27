@@ -17,7 +17,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -29,9 +28,6 @@ import org.jspecify.annotations.Nullable;
 
 /** The real world as the drift solver sees it. Remembers what it read until {@link #forget}, so call that once per tick. */
 final class SandField implements DriftField {
-    /** Tells clients, but wakes neither neighbours nor the block itself, so nothing starts to fall. */
-    private static final int SILENT = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
-
     private static final int EDGE_WIDTH = 8;
     private static final Heightmap.Types SURFACE = Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
 
@@ -126,13 +122,9 @@ final class SandField implements DriftField {
         return plant ? Ground.PLANT : Ground.OPEN;
     }
 
-    @Override
-    public boolean isLoose(int x, int z) {
-        return depth(x, z) > 0;
-    }
-
     /** How many blocks of sand the wind may take from this column. Sand right above a cave stays, or the cave would open and swallow the dune. */
-    int depth(int x, int z) {
+    @Override
+    public int depth(int x, int z) {
         Column column = column(x, z);
         if (column.depth < 0) column.depth = readDepth(column);
         return column.depth;
@@ -217,7 +209,7 @@ final class SandField implements DriftField {
                 BlockState sand = sandAt(top);
                 for (int y = result.lowest(x, z); y < Math.max(before, after); y++) {
                     BlockPos pos = new BlockPos(x, y, z);
-                    level.setBlock(pos, y < after ? sand : Blocks.AIR.defaultBlockState(), SILENT);
+                    level.setBlock(pos, y < after ? sand : Blocks.AIR.defaultBlockState(), AeolianServer.SILENT);
                     PlacedBlocks.clear(level, pos);
                 }
                 changed(top, result.lastMoved(x, z));
@@ -228,14 +220,14 @@ final class SandField implements DriftField {
     private void take(BlockPos pos) {
         countIfKept(pos, -1);
         clearPlant(pos.above());
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), SILENT);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), AeolianServer.SILENT);
         changed(pos, dunes.windDay());
     }
 
     private void put(BlockPos pos) {
         clearPlant(pos);
         countIfKept(pos, 1);
-        level.setBlock(pos, sandAt(pos), SILENT);
+        level.setBlock(pos, sandAt(pos), AeolianServer.SILENT);
         PlacedBlocks.clear(level, pos);
         changed(pos, dunes.windDay());
     }
@@ -253,7 +245,7 @@ final class SandField implements DriftField {
     /** Puts a plant here unless someone stands there. */
     boolean place(BlockPos pos, BlockState plant) {
         if (isOccupied(pos)) return false;
-        level.setBlock(pos, plant, SILENT);
+        level.setBlock(pos, plant, AeolianServer.SILENT);
         PlacedBlocks.clear(level, pos);
         columns.remove(ChunkPos.pack(pos.getX(), pos.getZ()));
         return true;
@@ -266,8 +258,8 @@ final class SandField implements DriftField {
     private void clearPlant(BlockPos pos) {
         BlockState plant = level.getBlockState(pos);
         if (plant.isAir()) return;
-        if (plant.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), SILENT);
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), SILENT);
+        if (plant.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), AeolianServer.SILENT);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), AeolianServer.SILENT);
     }
 
     /** Must run while the world still matches the count: before a block is taken or put. */

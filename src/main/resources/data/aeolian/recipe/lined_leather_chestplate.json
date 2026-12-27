@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_transmute",
+  "category": "equipment",
+  "input": "minecraft:leather_chestplate",
+  "material": "#minecraft:wool",
+  "result": {
+    "id": "minecraft:leather_chestplate",
+    "components": {
+      "aeolian:lined": {}
+    }
+  }
+}

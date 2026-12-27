@@ -8,6 +8,9 @@ description='''
 Wind that moves sand, snow and leaves, seasons that change the world, and a slow, tactile early game.
 '''
 
+[[mixins]]
+config="${mod_id}.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"

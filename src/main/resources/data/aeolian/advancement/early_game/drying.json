@@ -1,0 +1,37 @@
+{
+  "parent": "aeolian:early_game/rope",
+  "display": {
+    "icon": {
+      "id": "aeolian:drying_rack"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.drying.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.drying.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "aeolian:dried_meat",
+              "aeolian:dried_fish",
+              "aeolian:dried_fruit",
+              "aeolian:smoked_meat",
+              "aeolian:smoked_fish"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

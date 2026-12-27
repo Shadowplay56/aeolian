@@ -7,6 +7,7 @@ import dev.aeolian.core.AeolianConfig.Part;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -125,7 +126,7 @@ public final class EarlyGame {
         RECIPES.register("vanilla_only", () -> VanillaOnlyRecipe.SERIALIZER);
         LOOT_MODIFIERS.register("step_skips", () -> LuckyFinds.CODEC);
         TABS.register("aeolian", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.aeolian")).icon(() -> FLINT_AXE.toStack())
-                .displayItems((parameters, output) -> ITEMS.getEntries().forEach(item -> output.accept(item.get()))).build());
+                .displayItems((parameters, output) -> BuiltInRegistries.ITEM.stream().filter(item -> item.builtInRegistryHolder().key().identifier().getNamespace().equals(Aeolian.MOD_ID)).forEach(output::accept)).build());
     }
 
     /** Keeps loose items and dead trees out of new land while the early game is switched off. */

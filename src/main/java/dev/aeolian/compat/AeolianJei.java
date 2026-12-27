@@ -4,6 +4,7 @@ import dev.aeolian.Aeolian;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.earlygame.EarlyGame;
+import dev.aeolian.food.Food;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -22,6 +23,11 @@ public final class AeolianJei implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration jei) {
+        if (AeolianConfig.enabled(Part.FOOD)) {
+            page(jei, "drying", Food.DRYING_RACK_ITEM, Food.DRIED_MEAT, Food.DRIED_FISH, Food.DRIED_FRUIT, Food.SMOKED_MEAT, Food.SMOKED_FISH);
+            page(jei, "spoiling", Food.SPOILED_FOOD, Items.CHEST, Items.BARREL);
+        }
+        if (AeolianConfig.enabled(Part.BODY)) page(jei, "clothing", Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS);
         if (!AeolianConfig.enabled(Part.EARLYGAME)) return;
         page(jei, "sticks", Items.STICK);
         page(jei, "flint", Items.FLINT);

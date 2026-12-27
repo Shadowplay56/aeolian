@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "cracked=false,thickness=1": {
+      "model": "aeolian:block/thin_ice_1"
+    },
+    "cracked=true,thickness=1": {
+      "model": "aeolian:block/thin_ice_1_cracked"
+    },
+    "cracked=false,thickness=2": {
+      "model": "aeolian:block/thin_ice_2"
+    },
+    "cracked=true,thickness=2": {
+      "model": "aeolian:block/thin_ice_2_cracked"
+    }
+  }
+}

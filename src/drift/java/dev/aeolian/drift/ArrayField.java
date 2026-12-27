@@ -3,10 +3,14 @@ package dev.aeolian.drift;
 import java.util.Arrays;
 
 /** A square piece of ground in plain arrays: for tests, and for fast-forwarding a copy of the world. */
-public final class ArrayField implements DriftField {
+public class ArrayField implements DriftField {
     public final int size;
     /** The time, in any unit. Whoever runs the solver moves it on. */
     public double now;
+    /** No column holds more loose material than this. */
+    public int deepest = Integer.MAX_VALUE;
+    /** The lowest part of each column that doesn't move. */
+    public int packed;
     private final int originX;
     private final int originZ;
     private final Ground[] ground;
@@ -69,14 +73,14 @@ public final class ArrayField implements DriftField {
     }
 
     @Override
-    public boolean isLoose(int x, int z) {
+    public int depth(int x, int z) {
         int i = index(x, z);
-        return i >= 0 && depth[i] > 0;
+        return i < 0 ? 0 : depth[i];
     }
 
-    /** How many loose blocks lie on this column. */
-    public int depth(int x, int z) {
-        return depth[index(x, z)];
+    @Override
+    public boolean isLoose(int x, int z) {
+        return depth(x, z) > packed;
     }
 
     @Override
@@ -94,6 +98,7 @@ public final class ArrayField implements DriftField {
         if (i == liftedFrom) {
             ground[i] = liftedGround;
         } else {
+            if (depth[i] >= deepest) return false;
             if (ground[i] == Ground.PLANT) ground[i] = Ground.OPEN;
             lowest[liftedFrom] = Math.min(lowest[liftedFrom], surface[liftedFrom]);
             lastMoved[liftedFrom] = now;

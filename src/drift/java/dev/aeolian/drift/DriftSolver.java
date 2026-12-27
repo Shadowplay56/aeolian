@@ -19,17 +19,21 @@ public final class DriftSolver {
      * @param hop columns per hop. Rows end at a gap wider than this; smaller patches of grass or water are blown across
      * @param maxRise the highest step it is blown up
      * @param maxStep steeper steps slide
+     * @param byDepth it slides because it lies deeper than next door, not because the ground is steep, and only ever downhill.
+     *        So a steep slope holds an even cover, however thick
      * @param shelter only what is at least this much higher shelters the ground behind it
      * @param shadowReach columns the wind shadow can reach
      * @param shadowSlope how much the wind shadow sinks per column
      * @param dropOnLoose the chance to come to rest on the same material, and
      * @param dropOnBare on bare ground
      */
-    public record Material(int hop, int maxRise, int maxStep, int shelter, int shadowReach, double shadowSlope, double dropOnLoose, double dropOnBare) {
+    public record Material(int hop, int maxRise, int maxStep, boolean byDepth, int shelter, int shadowReach, double shadowSlope, double dropOnLoose, double dropOnBare) {
         /** In whole blocks. */
-        public static final Material SAND = new Material(5, 2, 1, 1, 48, SHADOW_SLOPE, 0.6, 0.4);
+        public static final Material SAND = new Material(5, 2, 1, false, 1, 48, SHADOW_SLOPE, 0.6, 0.4);
         /** In layers, eight to a block. Leaves fly further than sand, over houses too, and lie flatter. Single steps don't shelter them, or hilly ground would hold them all and none would reach a wall. */
-        public static final Material LEAVES = new Material(8, 32, 3, 9, 24, 8 * SHADOW_SLOPE, 0.3, 0.15);
+        public static final Material LEAVES = new Material(8, 32, 3, false, 9, 24, 8 * SHADOW_SLOPE, 0.3, 0.15);
+        /** In layers. Snow flies over houses too, but every step in the ground catches some. */
+        public static final Material SNOW = new Material(6, 40, 4, true, 3, 32, 8 * SHADOW_SLOPE, 0.4, 0.2);
     }
 
     /** Far more hops than any block needs; only guards against an endless loop. */
@@ -162,7 +166,6 @@ public final class DriftSolver {
     /** Drops the lifted block here, or lets it slide down the steepest side first. */
     private boolean settle(int cx, int cz) {
         while (true) {
-            int height = field.surface(cx, cz) + 1;
             int steepest = -1;
             int drop = material.maxStep;
             int first = random.nextInt(4);
@@ -170,7 +173,7 @@ public final class DriftSolver {
                 int side = (first + i) & 3;
                 DriftField.Ground ground = field.ground(cx + SIDE_X[side], cz + SIDE_Z[side]);
                 if (ground == DriftField.Ground.UNLOADED || ground == DriftField.Ground.CLOSED) continue;
-                int down = height - field.surface(cx + SIDE_X[side], cz + SIDE_Z[side]);
+                int down = step(cx, cz, 1, cx + SIDE_X[side], cz + SIDE_Z[side]);
                 if (down > drop) {
                     drop = down;
                     steepest = side;
@@ -185,7 +188,6 @@ public final class DriftSolver {
     /** Lets loose neighbours slide into a column that just got lower. */
     private void fill(int cx, int cz) {
         while (true) {
-            int height = field.surface(cx, cz);
             int steepest = -1;
             int rise = material.maxStep;
             int first = random.nextInt(4);
@@ -194,7 +196,7 @@ public final class DriftSolver {
                 int nx = cx + SIDE_X[side];
                 int nz = cz + SIDE_Z[side];
                 if (!field.isLoose(nx, nz)) continue;
-                int up = field.surface(nx, nz) - height;
+                int up = step(nx, nz, 0, cx, cz);
                 if (up > rise) {
                     rise = up;
                     steepest = side;
@@ -211,6 +213,13 @@ public final class DriftSolver {
             cx = nx;
             cz = nz;
         }
+    }
+
+    /** How far the material here stands above that next door. */
+    private int step(int hx, int hz, int added, int lx, int lz) {
+        int down = field.surface(hx, hz) - field.surface(lx, lz);
+        if (!material.byDepth) return down + added;
+        return down > 0 ? field.depth(hx, hz) + added - field.depth(lx, lz) : 0;
     }
 
     private int cellX() {

@@ -67,15 +67,17 @@ public final class SeasonGameTests {
         TESTS.put(name, helper -> FellingGameTests.onPlate(helper, test));
     }
 
-    /** Brings all chunks of a plate to this day at once. */
+    /** Brings the leaves in all chunks of a plate to this day at once. */
     private static void visit(ServerLevel level, BlockPos foot, double day) {
         eachChunk(foot, pos -> {
-            Leaves.Visit visit = new Leaves.Visit(level, pos.pack(), day);
+            LevelChunk chunk = level.getChunk(pos.x(), pos.z());
+            Leaves.Visit visit = new Leaves.Visit(level, chunk, Math.min(day, chunk.getData(ChunkData.LAST_DAY)), day);
             while (!visit.step()) {}
+            chunk.setData(ChunkData.LAST_DAY, day);
         });
     }
 
-    private static void eachChunk(BlockPos foot, Consumer<ChunkPos> action) {
+    public static void eachChunk(BlockPos foot, Consumer<ChunkPos> action) {
         ChunkPos middle = ChunkPos.containing(foot);
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) action.accept(new ChunkPos(middle.x() + x, middle.z() + z));
     }

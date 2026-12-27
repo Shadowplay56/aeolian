@@ -3,7 +3,6 @@ package dev.aeolian.seasons;
 import dev.aeolian.Aeolian;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianServer;
-import dev.aeolian.core.ChunkData;
 import dev.aeolian.core.Climate;
 import dev.aeolian.core.WorkScheduler;
 import dev.aeolian.core.Wind;
@@ -45,46 +44,44 @@ public final class Leaves {
     /** Brings the leaves of one chunk up to date, a slice at a time. */
     public static final class Visit implements WorkScheduler.Work {
         private final ServerLevel level;
-        private final long chunkPos;
+        private final LevelChunk chunk;
+        private final double days;
         private final double day;
         private final LeafYear year;
         private boolean started;
         private int section;
         private int block;
         private boolean piles;
-        private double days;
         private int polls = -1;
 
-        public Visit(ServerLevel level, long chunkPos, double day) {
+        /** @param from the day up to which the chunk is already up to date */
+        public Visit(ServerLevel level, LevelChunk chunk, double from, double day) {
             this.level = level;
-            this.chunkPos = chunkPos;
+            this.chunk = chunk;
+            this.days = day - from;
             this.day = day;
             this.year = Seasons.leafYear(day);
         }
 
         @Override
         public boolean step() {
-            LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(chunkPos), ChunkPos.getZ(chunkPos));
-            if (chunk == null) return true;
             if (!started) {
                 started = true;
-                days = Math.max(0, day - chunk.getData(ChunkData.LAST_DAY));
-                rot(chunk);
-                chunk.setData(ChunkData.LAST_DAY, day);
+                rot();
                 return false;
             }
-            while (section < chunk.getSectionsCount()) if (update(chunk)) return false;
-            return drift(chunk);
+            while (section < chunk.getSectionsCount()) if (update()) return false;
+            return drift();
         }
 
-        private void rot(LevelChunk chunk) {
+        private void rot() {
             LeafField field = new LeafField(level);
             double[] seasons = seasonsSince();
             double halfLife = AeolianConfig.preset().pileHalfLife.get();
             for (int i = 0; i < 256; i++) {
                 int x = chunk.getPos().getBlockX(i & 15);
                 int z = chunk.getPos().getBlockZ(i >> 4);
-                int layers = field.layers(x, z);
+                int layers = field.depth(x, z);
                 if (layers == 0) continue;
                 piles = true;
                 int y = field.surface(x, z) / LeafPileBlock.FULL;
@@ -109,7 +106,7 @@ public final class Leaves {
         }
 
         /** Works on one section. Returns false if there was nothing to look at. */
-        private boolean update(LevelChunk chunk) {
+        private boolean update() {
             LevelChunkSection blocks = chunk.getSection(section);
             int minY = chunk.getSectionYFromSectionIndex(section) << 4;
             if (block == 0 && (blocks.hasOnlyAir() || !needsWork(blocks, minY))) {
@@ -132,7 +129,7 @@ public final class Leaves {
                 double share = year.bare(Climate.place(level, blocks.getNoiseBiome(x >> 2, y >> 2, z >> 2).value(), minY + y));
                 BlockPos pos = chunk.getPos().getBlockAt(x, minY + y, z);
                 if (isGone(pos, share) == bare) continue;
-                level.setBlock(pos, bare ? BareBranchesBlock.leavesOf(state) : BareBranchesBlock.from(state, tree), LeafField.SILENT);
+                level.setBlock(pos, bare ? BareBranchesBlock.leavesOf(state) : BareBranchesBlock.from(state, tree), AeolianServer.SILENT);
                 AeolianServer.scheduler().countChanges(1);
                 changes++;
                 // In spring, what is still missing fell months ago.
@@ -172,7 +169,7 @@ public final class Leaves {
             }
         }
 
-        private boolean drift(LevelChunk chunk) {
+        private boolean drift() {
             WorldState state = WorldState.get(level.getServer());
             Wind wind = state.wind(level);
             if (polls < 0) {

@@ -22,15 +22,21 @@
   - A giant jungle tree: longest Aeolian tick 6.6 ms
   - [x] User playtest (2026-12-27): axe after 2 minutes, fire after 5. Log house and rain rule fine
     - Stuck at the copper pickaxe and at charcoal, because the game didn't say how. Hints added, see section 11 of the design, rows 24 to 26
-    - Not tested yet: copper pickaxe, charcoal and its reload, desert start, two players
+    - Copper pickaxe and primitive furnace reached (user, 2026-12-27)
+    - Not reported yet: desert start, two players
 - [x] **4. Seasons and leaves:** autumn colours from the mountain tops down, bare branches, drifting leaf piles, plants stop in the cold, greenhouses.
   - Tested in the game: leaves of all five trees fall and come back in the same places, placed and evergreen leaves stay, bare trees can be felled, drifting loses no layer, players' piles stay, a full block of leaves breaks a fall, cold stops crops, saplings and bone meal, a greenhouse lets them grow
   - Looked at in the client: a year on a forested mountain, forest and house with leaves in the lee, all new blocks
   - Measured with render distance 16 in a forest (about 1,100 chunks): an ordinary autumn day costs 0.18 ms per tick, longest 5.3 ms. After `/aeolian season set` everything is up to date within 3 to 8 seconds
   - Drying racks, smoking and the snow cellar moved to milestone 5, see section 11 of the design, row 27
-  - [ ] User playtest
-- [ ] **5. Snow:** stacking, drifts, roofs, ice, blizzards, body temperature and warm clothing. Also food that spoils, with drying racks, smoking and a snow cellar.
+  - [x] User playtest (2026-12-27): everything on the list works
+- [x] **5. Snow:** stacking, drifts, roofs, ice, blizzards, body temperature and warm clothing. Also food that spoils, with drying racks, smoking and a snow cellar.
   - Unit tests: snow never slides uphill, a steep slope can hold 10 layers
+  - Tested in the game: snow buries plants and gives them back, drifting loses no layer, flat roofs break unless they are supported, steep roofs shed, torches keep snow away, villagers shovel, ice grows from the shore, thin ice breaks under runners and riders, rain turns to snow, cold and blizzards hurt, clothing and shelter help, food spoils, stacks and keeps longer in a snow cellar, racks dry and smoke
+  - Looked at in the client: winter landscape and thaw, drifts, a blizzard, a flat roof that broke and a steep one that didn't, river and sea ice, thin ice with cracks, frost, drying racks, all new items and their hints. Also started without JEI
+  - Measured in a forest with render distance 16 (1,369 chunks): an ordinary winter day costs 0.75 ms per tick, longest 3.7 ms. A blizzard costs 1.4 to 1.6 ms, longest 8.2 ms, with about 200,000 blocks changed per minute. After `/aeolian season set` everything is up to date within 10 to 50 seconds. In the first seconds after the start of the game, such a jump had single ticks of 27 to 41 ms
+  - Not measured: a dedicated server with 4 players
+  - [ ] User playtest
 - [ ] **6. Avalanches, thaw, puddles.**
 - [ ] **7. Iron, animals, wool, armour weight.**
 - [ ] **8. Caves:** collapse, beams, bad air. `/aeolian debug stability` and `air`

@@ -11,9 +11,9 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 public final class ChunkData {
     public static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Aeolian.MOD_ID);
 
-    /** The {@link WorldState#days()} up to which this chunk has been simulated. */
-    public static final Supplier<AttachmentType<Long>> LAST_DAY = TYPES.register("last_day",
-            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG.fieldOf("day")).build());
+    /** The {@link WorldState#calendarDay()} up to which this chunk follows the seasons. */
+    public static final Supplier<AttachmentType<Double>> LAST_DAY = TYPES.register("last_day",
+            () -> AttachmentType.builder(() -> 0.0).serialize(Codec.DOUBLE.fieldOf("day")).build());
 
     public static final Supplier<AttachmentType<PlacedBlocks.Marks>> PLACED = TYPES.register("placed",
             () -> AttachmentType.builder(PlacedBlocks.Marks::new).serialize(PlacedBlocks.Marks.CODEC, marks -> !marks.isEmpty()).build());

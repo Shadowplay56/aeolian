@@ -95,8 +95,19 @@ I prototyped this on a 256x256 wrap-around grid with a constant wind along one a
 
 **Autumn from the top down.** Leaf colour depends on local temperature, not the date, so mountain tops turn first and the line moves downhill. Leaves then fall: natural leaf blocks become a "bare branches" block that remembers its original type and regrows in spring. Player-placed leaves and unknown modded leaves are left alone. Fallen leaves drift with the solver and pile up behind walls. A pile at least one block deep cancels fall damage.
 
+**How leaves and growth work in detail (new, milestone 4).** All numbers are defaults from the config.
+
+- **One curve per place.** Leaves follow the average temperature of a day, so without day and night. In autumn they change colour from 15 to 9 °C and fall from 9 to 3 °C, in spring they come out from 1 to 6 °C. Trees in cold places are used to the cold: there everything happens at lower temperatures, so every tree has a green summer. Where winters are too mild, as in savannas and deserts, leaves stay on.
+- **When:** plains turn from about autumn day 14 and are bare from winter day 2, forests start 4 days earlier, a forest 100 blocks higher up starts at the end of summer. A new world starts while the trees come out; forests are full after about 5 days.
+- **Which leaf is gone** depends only on its position and that curve. So a chunk nobody visited for a year needs no history, and the same leaf comes back in the same place.
+- **Trees:** oak, birch, dark oak, pale oak, cherry. Conifers and tropical trees stay green, azaleas too. Pale oak and cherry leaves have no colour of their own in the game, so they fall without turning.
+- **Bare branches** still count as leaves: they decay, burn, and fall with the tree.
+- **Colour** is drawn by the client from the calendar. No block changes for it, and it blends between biomes.
+- **Fallen leaves** come in layers like snow, 8 to a block, but you walk through them. Every second leaf block leaves a layer behind. The wind gets 3 chances per day to move each column. Leaves only lie on solid ground without plants. Only what is higher than one block shelters them, so they gather behind walls and not behind every step in the ground. They fly over obstacles up to 4 blocks high. Half of them rot within 20 days above freezing. Piles a player placed stay. They are tinder, and they burn.
+- **Growth** stops below 5 °C, by the current temperature, so also in cold nights. That goes for bone meal too. A greenhouse needs glass as the first thing overhead (tinted glass is too dark) and something warm within 5 blocks: a torch, fire, lit furnace, lava or magma.
+
 **Winter**
-- Crops and saplings stop unless they are warm (greenhouse: glass roof plus a heat source). So food must be storable: add drying racks, smoking, and a snow-packed cellar.
+- Crops and saplings stop unless they are warm (greenhouse: glass roof plus a heat source). So food must be storable: add drying racks, smoking, and a snow-packed cellar. **(moved to milestone 5, see row 27)**
 - Snow stacks in vanilla layers and continues as snow blocks. Wind scours the windward side of houses and builds drifts on the lee side.
 - **Roofs.** 8 layers break a flat roof block that is more than 3 blocks from a wall or support beam. Creaking and dust warn from layer 6. Stairs and slabs used as a slope shed snow at 3 layers onto the ground below the eaves, including in front of the door.
 - Generated villages count as maintained while villagers live there: they clear snow at 5 layers. Without this rule every village would be wrecked in the first winter.
@@ -247,3 +258,11 @@ Decided by the user after the milestone 3 playtest (2026-12-27): villages are fi
 | 26 | Untreated water always says so, also when it does no harm | At 40% most drinks have no effect, which looked like a bug. |
 - Buried and toppled dry grass doesn't come back. Nothing in the early game needs it.
 - A cactus keeps the sand below it, so it can end up on a small pillar.
+
+Found while building milestone 4:
+
+| # | Change | Why |
+|---|---|---|
+| 27 | Drying racks, smoking and the snow cellar move to milestone 5 | Food never spoils in this game, so storing it would be work without a purpose. It needs spoilage first, and the cellar needs snow. Both fit together with the first real winter. |
+| 28 | Trees in cold places are used to the cold | With the same thresholds everywhere, taiga and mountain trees would be bare for most of the year or never get leaves. |
+| 29 | What players start runs before everything else in the queue | A cut tree waited behind hundreds of chunks after the season was set, so it stayed standing. |

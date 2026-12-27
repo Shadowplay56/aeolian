@@ -52,7 +52,7 @@ final class Felling {
                 || !log.is(BlockTags.LOGS) || !player.getMainHandItem().is(ItemTags.AXES) || PlacedBlocks.isBuilt(level, event.getPos())) return;
         BlockPos pos = event.getPos().immutable();
         // The log is still there now. The queue runs at the end of this tick, when it is gone.
-        AeolianServer.scheduler().submit(new Cut(level.dimension(), pos), () -> {
+        AeolianServer.scheduler().submitUrgent(new Cut(level.dimension(), pos), () -> {
             if (!level.getBlockState(pos).is(log.getBlock())) fell(level, pos, log.getBlock(), player);
             return true;
         });

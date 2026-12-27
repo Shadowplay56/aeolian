@@ -105,8 +105,8 @@ public final class FallingTree extends Entity implements IEntityWithComplexSpawn
     public void tick() {
         lastAngle = angle;
         if (level() instanceof ServerLevel level) {
-            if (landed) AeolianServer.scheduler().submit(getUUID(), () -> dropItems(level));
-            else if (!isFalling()) AeolianServer.scheduler().submit(getUUID(), () -> takeBlocks(level));
+            if (landed) AeolianServer.scheduler().submitUrgent(getUUID(), () -> dropItems(level));
+            else if (!isFalling()) AeolianServer.scheduler().submitUrgent(getUUID(), () -> takeBlocks(level));
         }
         if (!isFalling() || landed) return;
         speed += GRAVITY * Math.sin(angle + 0.06);

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "tree=oak": {
+      "model": "aeolian:block/bare_branches_oak"
+    },
+    "tree=birch": {
+      "model": "aeolian:block/bare_branches_birch"
+    },
+    "tree=dark_oak": {
+      "model": "aeolian:block/bare_branches_dark_oak"
+    },
+    "tree=pale_oak": {
+      "model": "aeolian:block/bare_branches_pale_oak"
+    },
+    "tree=cherry": {
+      "model": "aeolian:block/bare_branches_cherry"
+    }
+  }
+}

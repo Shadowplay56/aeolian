@@ -106,7 +106,7 @@ public final class Dunes {
             if (!AeolianConfig.enabled(Part.WIND) || !AeolianConfig.simulates(level)) continue;
             int tick = event.getServer().getTickCount();
             // Queueing is a job too, so /aeolian perf includes what it costs.
-            AeolianServer.scheduler().submit(dunes, () -> {
+            AeolianServer.scheduler().submitUrgent(dunes, () -> {
                 dunes.queueWork(tick);
                 return true;
             });

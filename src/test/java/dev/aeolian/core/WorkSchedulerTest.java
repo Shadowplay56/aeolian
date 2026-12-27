@@ -60,6 +60,18 @@ class WorkSchedulerTest {
     }
 
     @Test
+    void playersDontWaitBehindTheWorld() {
+        AtomicInteger world = new AtomicInteger();
+        AtomicInteger player = new AtomicInteger();
+        for (int i = 0; i < 100; i++) scheduler.submit(i, work(4, world));
+        scheduler.tick(3_000_000);
+        scheduler.submitUrgent("tree", work(2, player));
+        scheduler.tick(3_000_000);
+        assertEquals(2, player.get());
+        assertEquals(4, world.get(), "the rest of the tick belongs to the world");
+    }
+
+    @Test
     void statsForgetTicksOlderThanAMinute() {
         scheduler.submit("slow", work(1, new AtomicInteger()));
         scheduler.tick(1);

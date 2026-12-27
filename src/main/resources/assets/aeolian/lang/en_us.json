@@ -87,5 +87,8 @@
   "aeolian.fire.cover_logs": "The logs smoulder. Close every gap with dirt or stone now, or they burn away and leave nothing.",
   "aeolian.water.lucky": "This water was not clean. You were lucky this time.",
   "aeolian.water.ill": "This water was not clean. It made you ill.",
-  "aeolian.village.worn": "It is worn out and useless"
+  "aeolian.village.worn": "It is worn out and useless",
+  "block.aeolian.bare_branches": "Bare Branches",
+  "block.aeolian.leaf_pile": "Fallen Leaves",
+  "aeolian.growth.too_cold": "Too cold to grow. Plants need warm weather, or glass overhead and a fire close by."
 }

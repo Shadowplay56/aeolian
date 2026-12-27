@@ -15,6 +15,7 @@ import dev.aeolian.core.WorldState;
 import dev.aeolian.earlygame.EarlyGameTests;
 import dev.aeolian.earlygame.FellingGameTests;
 import dev.aeolian.earlygame.ProgressionGameTests;
+import dev.aeolian.seasons.SeasonGameTests;
 import dev.aeolian.wind.DuneGameTests;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -87,6 +88,7 @@ public final class AeolianGameTests {
         TESTS.putAll(FellingGameTests.TESTS);
         TESTS.putAll(ProgressionGameTests.TESTS);
         TESTS.putAll(ThirstGameTests.TESTS);
+        TESTS.putAll(SeasonGameTests.TESTS);
     }
 
     private AeolianGameTests() {}
@@ -271,7 +273,8 @@ public final class AeolianGameTests {
         helper.setBlock(placed.below(), Blocks.STONE);
         place(helper, Items.DIRT, placed);
         LevelChunk chunk = level.getChunkAt(helper.absolutePos(placed));
-        long lastDay = chunk.setData(ChunkData.LAST_DAY, 17L);
+        double lastDay = chunk.getData(ChunkData.LAST_DAY); // 0 before its first visit
+        chunk.setData(ChunkData.LAST_DAY, 17.5);
         chunk.setData(ChunkData.SAND_DEBT, 123.5);
         DriftedSand.add(chunk, 3, 5, 200);
         chunk.getData(ChunkData.SAND_AGE).moved(3, 5, 40);
@@ -286,7 +289,7 @@ public final class AeolianGameTests {
         ProtoChunk read = SerializableChunkData.parse(level, PalettedContainerFactory.create(level.registryAccess()), saved)
                 .read(level, level.getPoiManager(), level.getChunkSource().chunkMap.storageInfo(), chunk.getPos());
         LevelChunk loaded = ((ImposterProtoChunk) read).getWrapped();
-        helper.assertValueEqual(loaded.getData(ChunkData.LAST_DAY), 17L, "last simulated day after reload");
+        helper.assertValueEqual(loaded.getData(ChunkData.LAST_DAY), 17.5, "last simulated day after reload");
         helper.assertValueEqual(loaded.getData(ChunkData.SAND_DEBT), 123.5, "work the wind still owes after reload");
         helper.assertValueEqual(DriftedSand.get(loaded, 3, 5), 200, "blown sand after reload");
         helper.assertValueEqual(loaded.getData(ChunkData.SAND_AGE).stillDays(3, 5, 50), 10.0, "days since the sand moved after reload");
@@ -303,13 +306,15 @@ public final class AeolianGameTests {
         ServerLevel level = helper.getLevel();
         WorldState state = WorldState.get(level.getServer());
         LevelChunk chunk = level.getChunkAt(helper.absolutePos(BlockPos.ZERO));
+        double[] before = new double[1];
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertValueEqual(chunk.getData(ChunkData.LAST_DAY), state.days(), "chunk day"))
+                .thenWaitUntil(() -> helper.assertTrue(chunk.getData(ChunkData.LAST_DAY) > 0, "waiting for the first visit"))
+                .thenExecute(() -> before[0] = state.calendarDay())
                 .thenExecute(() -> level.getServer().clockManager().addTicks(level.dimensionType().defaultClock().orElseThrow(), 3 * 24000))
                 .thenIdle(1)
                 .thenWaitUntil(() -> {
-                    helper.assertTrue(state.days() >= 3, "three days should have passed");
-                    helper.assertValueEqual(chunk.getData(ChunkData.LAST_DAY), state.days(), "chunk day after three more days");
+                    helper.assertTrue(chunk.getData(ChunkData.LAST_DAY) >= before[0] + 3, "the chunk should be three days further");
+                    SeasonGameTests.assertCalendarShown(helper);
                     helper.assertValueEqual(AeolianServer.scheduler().stats().pending(), 0, "waiting jobs");
                 })
                 .thenSucceed();

@@ -1,6 +1,9 @@
 package dev.aeolian.core;
 
 import dev.aeolian.Aeolian;
+import dev.aeolian.seasons.Leaves;
+import dev.aeolian.seasons.Seasons;
+import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
@@ -10,9 +13,7 @@ import java.util.Map;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.ChunkEvent;
@@ -26,12 +27,16 @@ import org.jspecify.annotations.Nullable;
 public final class AeolianServer {
     private record ChunkKey(ResourceKey<Level> dimension, long pos) {}
 
+    /** Each chunk is brought up to date this often, and all of them when the calendar jumps by more than a night's sleep. */
+    private static final int VISIT_TICKS = 1024;
+    private static final double JUMP = 0.75;
+
     private static @Nullable AeolianServer current;
 
     private final MinecraftServer server;
     private final WorkScheduler scheduler = new WorkScheduler(System::nanoTime);
     private final Map<ResourceKey<Level>, LongSet> loadedChunks = new HashMap<>();
-    private long lastDay = -1;
+    private double lastDay = Double.NEGATIVE_INFINITY;
 
     private AeolianServer(MinecraftServer server) {
         this.server = server;
@@ -84,27 +89,33 @@ public final class AeolianServer {
     private void tick() {
         WorldState state = WorldState.get(server);
         state.followClock(server.overworld().getOverworldClockTime());
-        if (state.days() != lastDay) {
-            lastDay = state.days();
-            scheduler.submit("new day", () -> {
-                loadedChunks.forEach((dimension, chunks) -> chunks.forEach((long pos) -> queueChunk(dimension, pos)));
-                return true;
-            });
-        }
+        double day = state.calendarDay();
+        boolean jumped = Math.abs(day - lastDay) > JUMP;
+        lastDay = day;
+        int tick = server.getTickCount();
+        // Queueing is a job too, so /aeolian perf includes what it costs.
+        scheduler.submitUrgent(jumped ? "jump" : "visits", () -> {
+            loadedChunks.forEach((dimension, chunks) -> chunks.forEach((long pos) -> {
+                if (jumped || (HashCommon.mix(pos) + tick) % VISIT_TICKS == 0) queueChunk(dimension, pos);
+            }));
+            return true;
+        });
+        for (ServerLevel level : server.getAllLevels()) if (AeolianConfig.simulates(level)) Seasons.showCalendar(level);
         scheduler.tick((long) (AeolianConfig.TICK_BUDGET_MS.get() * 1_000_000));
     }
 
     private void queueChunk(ResourceKey<Level> dimension, long pos) {
-        scheduler.submit(new ChunkKey(dimension, pos), () -> simulateChunk(dimension, pos));
-    }
+        scheduler.submit(new ChunkKey(dimension, pos), new WorkScheduler.Work() {
+            private Leaves.@Nullable Visit visit;
 
-    /** Brings one chunk up to today. The days it owes are stored in the chunk, so skipping an unloaded one loses nothing. */
-    private boolean simulateChunk(ResourceKey<Level> dimension, long pos) {
-        ServerLevel level = server.getLevel(dimension);
-        LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(ChunkPos.getX(pos), ChunkPos.getZ(pos));
-        if (chunk == null) return true;
-        // Seasonal state will catch up on the days since LAST_DAY here. Dunes keep their own account, they freeze while unloaded.
-        chunk.setData(ChunkData.LAST_DAY, WorldState.get(server).days());
-        return true;
+            @Override
+            public boolean step() {
+                ServerLevel level = server.getLevel(dimension);
+                if (level == null) return true;
+                // It may have waited for a while, so it asks for the day now.
+                if (visit == null) visit = new Leaves.Visit(level, pos, WorldState.get(server).calendarDay());
+                return visit.step();
+            }
+        });
     }
 }

@@ -10,16 +10,28 @@ import java.util.random.RandomGenerator;
  * and keeps hopping. Only blocks wrap; heights and wind shadow never do.
  */
 public final class DriftSolver {
-    private static final int HOP = 5;
-    /** Rows end at a gap wider than one hop. Smaller patches of grass or water are blown across. */
-    private static final int MAX_GAP = HOP;
-    private static final int MAX_RISE = 2;
-    private static final int MAX_STEP = 1;
-    private static final int SHADOW_REACH = 48;
     /** Tangent of 15 degrees. */
     private static final double SHADOW_SLOPE = 0.268;
-    private static final double DROP_ON_LOOSE = 0.6;
-    private static final double DROP_ON_BARE = 0.4;
+
+    /**
+     * What is blown about. Heights are in whatever unit the field uses.
+     *
+     * @param hop columns per hop. Rows end at a gap wider than this; smaller patches of grass or water are blown across
+     * @param maxRise the highest step it is blown up
+     * @param maxStep steeper steps slide
+     * @param shelter only what is at least this much higher shelters the ground behind it
+     * @param shadowReach columns the wind shadow can reach
+     * @param shadowSlope how much the wind shadow sinks per column
+     * @param dropOnLoose the chance to come to rest on the same material, and
+     * @param dropOnBare on bare ground
+     */
+    public record Material(int hop, int maxRise, int maxStep, int shelter, int shadowReach, double shadowSlope, double dropOnLoose, double dropOnBare) {
+        /** In whole blocks. */
+        public static final Material SAND = new Material(5, 2, 1, 1, 48, SHADOW_SLOPE, 0.6, 0.4);
+        /** In layers, eight to a block. Leaves fly further than sand, over houses too, and lie flatter. Single steps don't shelter them, or hilly ground would hold them all and none would reach a wall. */
+        public static final Material LEAVES = new Material(8, 32, 3, 9, 24, 8 * SHADOW_SLOPE, 0.3, 0.15);
+    }
+
     /** Far more hops than any block needs; only guards against an endless loop. */
     private static final int MAX_HOPS = 400;
     private static final int[] SIDE_X = {1, 0, -1, 0};
@@ -29,16 +41,22 @@ public final class DriftSolver {
     private final RandomGenerator random;
     private final double windX;
     private final double windZ;
+    private final Material material;
     /** Where the block in the air is. */
     private double x;
     private double z;
 
     /** @param windX and windZ are the direction the wind blows to, with length 1 */
     public DriftSolver(DriftField field, RandomGenerator random, double windX, double windZ) {
+        this(field, random, windX, windZ, Material.SAND);
+    }
+
+    public DriftSolver(DriftField field, RandomGenerator random, double windX, double windZ, Material material) {
         this.field = field;
         this.random = random;
         this.windX = windX;
         this.windZ = windZ;
+        this.material = material;
     }
 
     /** Gives the wind one chance to move the top block of this column. Returns whether anything moved. */
@@ -67,6 +85,11 @@ public final class DriftSolver {
         return true;
     }
 
+    /** Adds one new block here, or lets it slide down the sides. Returns false if there is no place for it. */
+    public boolean add(int toX, int toZ) {
+        return canLand(field.ground(toX, toZ)) && settle(toX, toZ);
+    }
+
     /** Hops until the block comes down. Returns false if there is nowhere to go. */
     private boolean fly() {
         for (int hop = 0; hop < MAX_HOPS; hop++) {
@@ -74,7 +97,7 @@ public final class DriftSolver {
             int cx = cellX();
             int cz = cellZ();
             if (field.ground(cx, cz) == DriftField.Ground.PLANT || inShadow(cx, cz)
-                    || random.nextDouble() < (field.isLoose(cx, cz) ? DROP_ON_LOOSE : DROP_ON_BARE)) {
+                    || random.nextDouble() < (field.isLoose(cx, cz) ? material.dropOnLoose : material.dropOnBare)) {
                 return true;
             }
         }
@@ -84,13 +107,13 @@ public final class DriftSolver {
     /** One hop downwind, stopping at the foot of a wall. Returns false if the row ends here. */
     private boolean hop() {
         int height = field.surface(cellX(), cellZ());
-        for (int step = 1; step <= HOP + MAX_GAP; step++) {
-            if (step > HOP && canLand(field.ground(cellX(), cellZ()))) return true;
+        for (int step = 1; step <= 2 * material.hop; step++) {
+            if (step > material.hop && canLand(field.ground(cellX(), cellZ()))) return true;
             int nextX = cell(x + windX);
             int nextZ = cell(z + windZ);
             int next = field.surface(nextX, nextZ);
             if (next == DriftField.UNKNOWN) return false;
-            if (next - height > MAX_RISE && canLand(field.ground(cellX(), cellZ()))) return true;
+            if (next - height > material.maxRise && canLand(field.ground(cellX(), cellZ()))) return true;
             height = next;
             x += windX;
             z += windZ;
@@ -103,7 +126,7 @@ public final class DriftSolver {
         double entryX = 0;
         double entryZ = 0;
         boolean found = false;
-        for (int gap = 0; !found || gap <= MAX_GAP; ) {
+        for (int gap = 0; !found || gap <= material.hop; ) {
             DriftField.Ground ground = field.ground(cellX(), cellZ());
             if (ground == DriftField.Ground.UNLOADED) break;
             if (canLand(ground)) {
@@ -128,10 +151,10 @@ public final class DriftSolver {
 
     private boolean inShadow(int cx, int cz) {
         int height = field.surface(cx, cz);
-        for (int k = 1; k <= SHADOW_REACH; k++) {
+        for (int k = 1; k <= material.shadowReach; k++) {
             int upwind = field.surface(cell(cx - k * windX), cell(cz - k * windZ));
             if (upwind == DriftField.UNKNOWN) return false;
-            if (upwind - height >= Math.max(MAX_STEP, SHADOW_SLOPE * k)) return true;
+            if (upwind - height >= Math.max(material.shelter, material.shadowSlope * k)) return true;
         }
         return false;
     }
@@ -141,7 +164,7 @@ public final class DriftSolver {
         while (true) {
             int height = field.surface(cx, cz) + 1;
             int steepest = -1;
-            int drop = MAX_STEP;
+            int drop = material.maxStep;
             int first = random.nextInt(4);
             for (int i = 0; i < 4; i++) {
                 int side = (first + i) & 3;
@@ -164,7 +187,7 @@ public final class DriftSolver {
         while (true) {
             int height = field.surface(cx, cz);
             int steepest = -1;
-            int rise = MAX_STEP;
+            int rise = material.maxStep;
             int first = random.nextInt(4);
             for (int i = 0; i < 4; i++) {
                 int side = (first + i) & 3;

@@ -313,4 +313,30 @@ class DriftSolverTest {
         assertEquals(0, field.lowest(2, 10));
         assertEquals(0, field.lowest(7, 10), "the block that landed lies above the lowest surface");
     }
+
+    /** A thin cover of leaves on a meadow with one long wall across the wind, three blocks high. */
+    @Test
+    void leavesPileUpBehindAWall() {
+        int size = 96;
+        ArrayField field = new ArrayField(0, 0, size);
+        for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+            boolean wall = x == 48 && z >= 24 && z < 72;
+            field.set(x, z, wall ? Ground.CLOSED : Ground.OPEN, wall ? 24 : 2, wall ? 0 : 2);
+        }
+        SplittableRandom random = new SplittableRandom(5);
+        DriftSolver solver = new DriftSolver(field, random, 1, 0, DriftSolver.Material.LEAVES);
+        for (long i = 20L * size * size; i > 0; i--) solver.poll(random.nextInt(size), random.nextInt(size));
+        long total = 0;
+        int deepest = 0;
+        long behind = 0;
+        for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
+            total += field.depth(x, z);
+            deepest = Math.max(deepest, field.depth(x, z));
+            if (x > 48 && x <= 54 && z >= 24 && z < 72) behind += field.depth(x, z);
+        }
+        assertEquals(2L * (size * size - 48), total, "leaves");
+        assertTrue(deepest >= 8, "the deepest pile should be a whole block, not " + deepest + " layers");
+        double usual = 2.0 * 6 * 48;
+        assertTrue(behind > 3 * usual, "behind the wall there are " + behind + " layers, before the wind " + usual);
+    }
 }

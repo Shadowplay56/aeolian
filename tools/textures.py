@@ -20,6 +20,7 @@ class Image:
         self.random = random.Random(name)
         self.pixels = {(x, y): fill for x in range(16) for y in range(16)} if fill else {}
         self.solid = bool(fill)
+        self.gaps = (0, 0, 0)
 
     def dot(self, color, *points):
         for x, y in points:
@@ -52,7 +53,7 @@ class Image:
             for x in range(16):
                 color = self.pixels.get((x, y))
                 if color is None:
-                    rows += b"\0\0\0\0"
+                    rows += bytes(self.gaps) + b"\0"
                     continue
                 rim = not self.solid and any((x + dx, y + dy) not in self.pixels for dx, dy in ((1, 0), (0, 1)))
                 shade = (0.68 if rim else 1) * self.random.uniform(0.9, 1.08)
@@ -106,6 +107,40 @@ def burnt_end(name, bark, wood, glow):
     return image.blobs(EMBER, 3, 1.4) if glow else image
 
 
+def branches(name, bark):
+    """Forked twigs that run on across the edges. With fast graphics the gaps show their colour."""
+    image = Image(name)
+    image.gaps = tuple(int(c * 0.55) for c in bark)
+    dark = tuple(int(c * 0.75) for c in bark)
+
+    # One forked twig for each quarter, so they spread evenly.
+    for i, (x, y) in enumerate(((2, 7), (10, 6), (5, 15), (13, 14))):
+        lean = (0.55, -0.45, -0.6, 0.5)[i] + image.random.uniform(-0.15, 0.15)
+        for step in range(9):
+            image.dot(bark, (round(x) % 16, round(y) % 16))
+            if step in (2, 5):
+                side = 1 if (step == 2) == (lean < 0) else -1
+                image.dot(dark, *(((round(x) + side * k) % 16, (round(y) - k // 2) % 16) for k in range(1, 5)))
+            x, y = x + lean, y - 0.9
+    return image
+
+
+def fallen_leaves(name):
+    """Leaves of all autumn colours lying across each other, each with a lit side, a vein and a shadow."""
+    image = Image(name, (92, 58, 30))
+    colors = ((176, 112, 48), (150, 88, 38), (198, 138, 52), (168, 74, 38), (128, 84, 44), (206, 160, 70))
+    for i in range(34):
+        x, y, color = image.random.randrange(16), image.random.randrange(16), colors[i % len(colors)]
+        wide = image.random.random() < 0.5
+        cells = [(a, b) for a in range(-2, 3) for b in range(-1, 2) if abs(a) + 2 * abs(b) <= 3]
+        for a, b in cells:
+            dx, dy = (a, b) if wide else (b, a)
+            light = 0.75 if a == 0 and b == 0 else 1.15 if dy < 0 or dx < 0 else 0.9
+            image.dot(tuple(min(255, int(c * light)) for c in color), ((x + dx) % 16, (y + dy) % 16))
+        image.dot((70, 42, 22), ((x + 1) % 16, (y + 2) % 16))
+    return image
+
+
 IMAGES = [
     Image("item/loose_rock").oval(STONE, 7.5, 9, 5.5, 4).oval((160, 160, 160), 6, 8, 2.5, 1.5),
     Image("item/flint_blade").line(FLINT, 5, 12, 10, 3, 3).line((104, 106, 116), 5, 11, 10, 3),
@@ -130,6 +165,8 @@ IMAGES = [
     furnace_top("block/primitive_furnace_top_molten", (255, 160, 60)),
     burnt_log("block/smouldering_log", (74, 58, 44), True), burnt_end("block/smouldering_log_end", (74, 58, 44), (112, 88, 60), True),
     burnt_log("block/charcoal_log", (48, 45, 44), False), burnt_end("block/charcoal_log_end", COAL, (62, 58, 56), False),
+    branches("block/bare_branches_oak", (118, 96, 64)), branches("block/bare_branches_birch", (206, 204, 194)), branches("block/bare_branches_dark_oak", (78, 58, 38)),
+    branches("block/bare_branches_pale_oak", (158, 150, 146)), branches("block/bare_branches_cherry", (92, 58, 66)), fallen_leaves("block/leaf_pile"),
     Image("mob_effect/stomach_illness").oval((122, 143, 60), 7.5, 7.5, 6, 6).dot(COAL, (5, 6), (10, 6)).line(COAL, 5, 11, 7, 10).line(COAL, 8, 10, 10, 11),
 ]
 

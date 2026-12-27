@@ -23,8 +23,13 @@
   - [x] User playtest (2026-12-27): axe after 2 minutes, fire after 5. Log house and rain rule fine
     - Stuck at the copper pickaxe and at charcoal, because the game didn't say how. Hints added, see section 11 of the design, rows 24 to 26
     - Not tested yet: copper pickaxe, charcoal and its reload, desert start, two players
-- [ ] **4. Seasons and leaves.**
-- [ ] **5. Snow:** stacking, drifts, roofs, ice, blizzards, body temperature and warm clothing.
+- [x] **4. Seasons and leaves:** autumn colours from the mountain tops down, bare branches, drifting leaf piles, plants stop in the cold, greenhouses.
+  - Tested in the game: leaves of all five trees fall and come back in the same places, placed and evergreen leaves stay, bare trees can be felled, drifting loses no layer, players' piles stay, a full block of leaves breaks a fall, cold stops crops, saplings and bone meal, a greenhouse lets them grow
+  - Looked at in the client: a year on a forested mountain, forest and house with leaves in the lee, all new blocks
+  - Measured with render distance 16 in a forest (about 1,100 chunks): an ordinary autumn day costs 0.18 ms per tick, longest 5.3 ms. After `/aeolian season set` everything is up to date within 3 to 8 seconds
+  - Drying racks, smoking and the snow cellar moved to milestone 5, see section 11 of the design, row 27
+  - [ ] User playtest
+- [ ] **5. Snow:** stacking, drifts, roofs, ice, blizzards, body temperature and warm clothing. Also food that spoils, with drying racks, smoking and a snow cellar.
   - Unit tests: snow never slides uphill, a steep slope can hold 10 layers
 - [ ] **6. Avalanches, thaw, puddles.**
 - [ ] **7. Iron, animals, wool, armour weight.**

@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 and 2 are done and tested by the user. Milestone 3 (early game) is built and waits for the user's playtest.**
+**Milestones 1 to 3 are done and tested by the user. Milestone 4 (seasons and leaves) is built and waits for the user's playtest.**
 
 ## Commands
 
@@ -25,10 +25,12 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 - Few simple rules, visible consequences.
 - Check names and signatures in the real sources, not from memory: `build/moddev/artifacts/minecraft-patched-*-sources.jar` (after the first build).
 - All simulation is server-side. World changes go through `AeolianServer.scheduler()` in small steps, and work reads what it owes from the world, so merged or repeated jobs are safe.
+- Work that a player waits for goes through `submitUrgent`, and must be short.
 - Temperature only from `Climate`, wind only from `WorldState.wind`, "is this a build?" only from `PlacedBlocks.isBuilt`. Code that puts a natural block somewhere calls `PlacedBlocks.clear`.
 - Every balance number goes into `AeolianConfig.Preset`. Never hardcode one.
-- `Season`, `Wind` and `WorkScheduler` have no Minecraft imports, so plain unit tests can run them. The drift solver has its own source set, `src/drift`, without Minecraft on its classpath; `SandField` connects it to the world.
-- Wind moves sand one block at a time from one column to another. Whatever changes the ground must keep that exact, so run the dune game tests after touching `SandField` or `PlacedBlocks`.
+- `Season`, `LeafYear`, `Wind` and `WorkScheduler` have no Minecraft imports, so plain unit tests can run them. The drift solver has its own source set, `src/drift`, without Minecraft on its classpath; `SandField` connects it to the world.
+- Wind moves sand one block at a time from one column to another. Whatever changes the ground must keep that exact, so run the dune game tests after touching `SandField` or `PlacedBlocks`. `LeafField` does the same for fallen leaves, in layers.
+- Game tests share one calendar, and the game brings chunks up to its day at any time. A test that needs another day does everything within one tick, see `SeasonGameTests`.
 - A new vanilla-style way to get something must pass `ProgressionGameTests`. New hand work in the world gets a rule there and its own test in `EarlyGameTests`.
 - What only a client can do goes into `dev.aeolian.client`. JEI is optional: only `dev.aeolian.compat` may use its classes.
 - Mixins only when there is no hook; list each with its reason in `docs/MIXINS.md` (none so far). `docs/ASSETS.md` lists the placeholder textures; `python tools/textures.py` draws them.

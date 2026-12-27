@@ -18,6 +18,8 @@ public final class WorkScheduler {
 
     private static final int WINDOW = 1200;
 
+    /** What players started, such as a falling tree. It must not wait behind hundreds of chunks. */
+    private final LinkedHashMap<Object, Work> urgent = new LinkedHashMap<>();
     private final LinkedHashMap<Object, Work> queue = new LinkedHashMap<>();
     private final long[] history = new long[WINDOW];
     private final int[] changeHistory = new int[WINDOW];
@@ -34,6 +36,11 @@ public final class WorkScheduler {
         queue.putIfAbsent(key, work);
     }
 
+    /** The same, but it runs before everything that is not urgent. Only for short work. */
+    public void submitUrgent(Object key, Work work) {
+        urgent.putIfAbsent(key, work);
+    }
+
     /** Work reports the blocks it changed, so perf can tell a busy minute from an idle one. */
     public void countChanges(int blocks) {
         changes += blocks;
@@ -42,10 +49,12 @@ public final class WorkScheduler {
     public void tick(long budgetNanos) {
         long start = nanoClock.getAsLong();
         long used = 0;
-        while (!queue.isEmpty() && used < budgetNanos) {
-            var next = queue.pollFirstEntry();
+        while (used < budgetNanos) {
+            LinkedHashMap<Object, Work> from = urgent.isEmpty() ? queue : urgent;
+            var next = from.pollFirstEntry();
+            if (next == null) break;
             if (!next.getValue().step()) {
-                queue.put(next.getKey(), next.getValue()); // back of the line, so all chunks progress evenly
+                from.put(next.getKey(), next.getValue()); // back of the line, so all chunks progress evenly
             }
             used = nanoClock.getAsLong() - start;
         }
@@ -66,6 +75,6 @@ public final class WorkScheduler {
             max = Math.max(max, history[i]);
             changed += changeHistory[i];
         }
-        return new Stats(n == 0 ? 0 : sum / 1e6 / n, max / 1e6, n, queue.size(), changed);
+        return new Stats(n == 0 ? 0 : sum / 1e6 / n, max / 1e6, n, urgent.size() + queue.size(), changed);
     }
 }

@@ -62,7 +62,7 @@ public final class FellingGameTests {
 
     private FellingGameTests() {}
 
-    private static void onPlate(GameTestHelper helper, BiConsumer<GameTestHelper, BlockPos> test) {
+    public static void onPlate(GameTestHelper helper, BiConsumer<GameTestHelper, BlockPos> test) {
         ServerLevel level = helper.getLevel();
         BlockPos foot = new BlockPos(16000 + 96 * spots++, GROUND, 32000);
         ChunkPos middle = ChunkPos.containing(foot);
@@ -79,7 +79,7 @@ public final class FellingGameTests {
         });
     }
 
-    private static void grow(GameTestHelper helper, ResourceKey<ConfiguredFeature<?, ?>> kind, BlockPos foot) {
+    public static void grow(GameTestHelper helper, ResourceKey<ConfiguredFeature<?, ?>> kind, BlockPos foot) {
         ServerLevel level = helper.getLevel();
         ConfiguredFeature<?, ?> feature = level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE).getValueOrThrow(kind);
         for (int seed = 1; seed < 50; seed++) {
@@ -92,7 +92,7 @@ public final class FellingGameTests {
         return AABB.encapsulatingFullBlocks(foot.offset(-RADIUS, -1, -RADIUS), foot.offset(RADIUS, HEIGHT, RADIUS));
     }
 
-    private static List<BlockPos> logs(ServerLevel level, BlockPos foot) {
+    public static List<BlockPos> logs(ServerLevel level, BlockPos foot) {
         List<BlockPos> logs = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-RADIUS, 0, -RADIUS), foot.offset(RADIUS, HEIGHT, RADIUS))) {
             if (level.getBlockState(pos).is(BlockTags.LOGS)) logs.add(pos.immutable());
@@ -105,13 +105,13 @@ public final class FellingGameTests {
         return level.getEntitiesOfClass(ItemEntity.class, around(foot).inflate(20, 0, 20).expandTowards(0, -300, 0)).stream().map(ItemEntity::getItem).filter(stack -> stack.is(ItemTags.LOGS)).mapToInt(stack -> stack.getCount()).sum();
     }
 
-    private static TestPlayer lumberjack(GameTestHelper helper, BlockPos foot) {
+    public static TestPlayer lumberjack(GameTestHelper helper, BlockPos foot) {
         TestPlayer player = new TestPlayer(helper).hold(Items.DIAMOND_AXE);
         player.snapTo(foot.getX() - 1.5, foot.getY(), foot.getZ() + 0.5);
         return player;
     }
 
-    private static void waitUntilDown(GameTestHelper helper, BlockPos foot, Runnable then) {
+    public static void waitUntilDown(GameTestHelper helper, BlockPos foot, Runnable then) {
         helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getEntitiesOfClass(FallingTree.class, around(foot)).isEmpty(), "still falling"))
                 .thenExecute(then).thenSucceed();
     }

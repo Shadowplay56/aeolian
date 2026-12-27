@@ -5,6 +5,7 @@ import dev.aeolian.body.Thirst;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.ChunkData;
 import dev.aeolian.earlygame.EarlyGame;
+import dev.aeolian.seasons.Seasons;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -22,6 +23,7 @@ public final class Aeolian {
         ChunkData.TYPES.register(modBus);
         EarlyGame.register(modBus);
         Thirst.register(modBus);
+        Seasons.register(modBus);
     }
 
     public static Identifier id(String path) {

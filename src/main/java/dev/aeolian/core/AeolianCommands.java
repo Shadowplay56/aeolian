@@ -12,6 +12,9 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.aeolian.Aeolian;
 import dev.aeolian.body.Thirst;
 import dev.aeolian.drift.DriftField;
+import dev.aeolian.seasons.LeafYear;
+import dev.aeolian.seasons.Leaves;
+import dev.aeolian.seasons.Seasons;
 import dev.aeolian.wind.Dunes;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -40,6 +43,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 public final class AeolianCommands {
     private static final int HEIGHTMAP_CHUNKS = 10;
     private static final int SIMULATE_CHUNKS = 16;
+    private static final int SIMULATE_LEAF_CHUNKS = 6;
     private static final double LOOK_DISTANCE = 64;
     private static final SimpleCommandExceptionType NOT_LOOKING = new SimpleCommandExceptionType(Component.literal("Look at a block, or give a position."));
 
@@ -131,8 +135,12 @@ public final class AeolianCommands {
 
     private static int showTemperature(CommandSourceStack source, BlockPos pos) {
         Climate.Temperature t = Climate.temperature(source.getLevel(), pos);
-        return say(source, "%.1f degrees C = biome %.1f, season %+.1f, altitude %+.1f, time of day %+.1f",
+        String sum = String.format(Locale.ROOT, "%.1f degrees C = biome %.1f, season %+.1f, altitude %+.1f, time of day %+.1f",
                 t.total(), t.biome(), t.season(), t.altitude(), t.timeOfDay());
+        if (!AeolianConfig.simulates(source.getLevel())) return say(source, "%s", sum);
+        LeafYear leaves = Seasons.leafYear(WorldState.get(source.getServer()).calendarDay());
+        double place = t.biome() + t.altitude();
+        return say(source, "%s. Leaves of oaks and birches: %.0f%% coloured, %.0f%% fallen", sum, 100 * leaves.turned(place), 100 * leaves.bare(place));
     }
 
     private static int showBuilt(CommandSourceStack source, BlockPos pos) {
@@ -166,11 +174,14 @@ public final class AeolianCommands {
             source.sendFailure(Component.literal("There is no wind here."));
             return 0;
         }
+        ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
+        int leaves = Leaves.simulate(level, center, SIMULATE_LEAF_CHUNKS, sweeps);
+        if (leaves > 0) say(source, "Fallen leaves moved %d times within %d chunks", leaves, SIMULATE_LEAF_CHUNKS);
         if (AeolianConfig.DUNE_SWEEPS_PER_DAY.get() == 0) {
             source.sendFailure(Component.literal("Dunes stand still: duneSweepsPerDay is 0."));
             return 0;
         }
-        Dunes.Result result = Dunes.of(level).simulate(ChunkPos.containing(BlockPos.containing(source.getPosition())), SIMULATE_CHUNKS, sweeps);
+        Dunes.Result result = Dunes.of(level).simulate(center, SIMULATE_CHUNKS, sweeps);
         return say(source, "%d of %d sweeps (%.0f days of wind) over %d dune chunks in %.1f s, sand moved %d times%s", result.sweeps(), sweeps, result.days(),
                 result.chunks(), result.seconds(), result.blocks(), result.sweeps() < sweeps ? ". Stopped to keep the server alive; run it again for more" : "");
     }

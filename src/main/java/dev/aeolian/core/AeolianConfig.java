@@ -24,6 +24,15 @@ public final class AeolianConfig {
         public final ModConfigSpec.DoubleValue winter;
         public final ModConfigSpec.DoubleValue dayNight;
         public final ModConfigSpec.DoubleValue coolingPer100Blocks;
+        public final ModConfigSpec.DoubleValue leavesTurn;
+        public final ModConfigSpec.DoubleValue leavesFall;
+        public final ModConfigSpec.DoubleValue leavesGone;
+        public final ModConfigSpec.DoubleValue leavesBud;
+        public final ModConfigSpec.DoubleValue leavesOut;
+        public final ModConfigSpec.DoubleValue pilePerLeaf;
+        public final ModConfigSpec.DoubleValue pileHalfLife;
+        public final ModConfigSpec.DoubleValue plantsGrow;
+        public final ModConfigSpec.IntValue heatReach;
         public final ModConfigSpec.IntValue villagerDigSeconds;
         public final ModConfigSpec.DoubleValue bushesPerChunk;
         public final ModConfigSpec.DoubleValue cactiPerChunk;
@@ -75,6 +84,19 @@ public final class AeolianConfig {
             winter = builder.defineInRange("winter", -24.0, -100, 100);
             dayNight = builder.comment("Noon is this much warmer than the day's average, midnight this much colder.").defineInRange("dayNight", 4.0, 0, 50);
             coolingPer100Blocks = builder.comment("Every 100 blocks above sea level are this much colder.").defineInRange("coolingPer100Blocks", 8.0, 0, 100);
+            builder.pop();
+            builder.comment("Leaves follow the average temperature of a day, in degrees Celsius. Trees in cold places are used to it and do everything at lower temperatures.").push("leaves");
+            leavesTurn = builder.comment("In autumn they change colour below this,").defineInRange("turnBelow", 15.0, -100, 100);
+            leavesFall = builder.comment("start to fall below this,").defineInRange("fallBelow", 9.0, -100, 100);
+            leavesGone = builder.comment("and are all gone at this.").defineInRange("goneAt", 3.0, -100, 100);
+            leavesBud = builder.comment("In spring the first come out above this,").defineInRange("budAbove", 1.0, -100, 100);
+            leavesOut = builder.comment("and all are out at this.").defineInRange("outAt", 6.0, -100, 100);
+            pilePerLeaf = builder.comment("Chance that a fallen leaf block leaves one layer of leaves on the ground.").defineInRange("pilePerLeaf", 0.5, 0, 1);
+            pileHalfLife = builder.comment("Days above freezing until half of the fallen leaves have rotted.").defineInRange("pileHalfLife", 20.0, 0.01, 10000);
+            builder.pop();
+            builder.push("growth");
+            plantsGrow = builder.comment("Crops and saplings don't grow below this many degrees Celsius, except in a greenhouse: below glass and near something warm.").defineInRange("growAbove", 5.0, -100, 100);
+            heatReach = builder.comment("Something warm heats the plants this many blocks around it.").defineInRange("heatReach", 5, 0, 16);
             builder.pop();
             builder.push("villages");
             villagerDigSeconds = builder.comment("Seconds a villager needs to shovel one block of sand away from a blocked door.").defineInRange("digSeconds", 5, 1, 3600);
@@ -150,6 +172,7 @@ public final class AeolianConfig {
     public static final ModConfigSpec.DoubleValue WIND_STRENGTH;
     public static final ModConfigSpec.DoubleValue WIND_STRENGTH_VARIATION;
     public static final ModConfigSpec.DoubleValue DUNE_SWEEPS_PER_DAY;
+    public static final ModConfigSpec.DoubleValue LEAF_SWEEPS_PER_DAY;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -173,6 +196,7 @@ public final class AeolianConfig {
         WIND_STRENGTH_VARIATION = builder.defineInRange("strengthVariation", 0.3, 0, 1);
         DUNE_SWEEPS_PER_DAY = builder.comment("How fast dunes move: the chances per day each column of sand gets to move in average wind. Stronger wind moves more.")
                 .defineInRange("duneSweepsPerDay", 0.5, 0, 100);
+        LEAF_SWEEPS_PER_DAY = builder.comment("The same for fallen leaves.").defineInRange("leafSweepsPerDay", 3.0, 0, 100);
         builder.pop();
 
         PRESET = builder.comment("Which set of balance numbers below is used.")

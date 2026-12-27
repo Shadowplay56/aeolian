@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "aeolian:block/primitive_furnace_off_empty"
+  }
+}

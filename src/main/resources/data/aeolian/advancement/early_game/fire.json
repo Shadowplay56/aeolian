@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/logs",
+  "display": {
+    "icon": {
+      "id": "aeolian:fire_drill"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.fire.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.fire.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:unfired_clay_pot",
+      "aeolian:unfired_clay_bucket",
+      "aeolian:unfired_pickaxe_mould"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "aeolian:block/loose_rock"
+      },
+      {
+        "model": "aeolian:block/loose_rock",
+        "y": 90
+      },
+      {
+        "model": "aeolian:block/loose_rock",
+        "y": 180
+      },
+      {
+        "model": "aeolian:block/loose_rock",
+        "y": 270
+      }
+    ]
+  }
+}

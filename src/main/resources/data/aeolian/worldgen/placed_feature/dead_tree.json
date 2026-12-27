@@ -1,0 +1,8 @@
+{
+  "feature": "aeolian:dead_tree",
+  "placement": [
+    {
+      "type": "aeolian:if_enabled"
+    }
+  ]
+}

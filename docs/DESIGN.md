@@ -150,6 +150,19 @@ The original chain had loops (a knife needs a stick, an axe needs rope, rope nee
 
 **Thirst.** River and lake water is unsafe: it quenches, but has a 40% chance of a stomach illness. Boil it in a clay pot over a campfire. Any fuel works; charcoal lasts longest and can also be used in a filter. Rainwater is safe, snow has to be melted. Use one compact HUD bar and slow drain (about one full bar per 1.5 days, faster in heat).
 
+**How it works in detail (new, milestone 3).** All numbers are defaults from the config. Recipe costs and how many loose items lie around stay in data files, because those can't read a config.
+
+- **Loose items:** about 1.3 rocks, 1.3 sticks and 0.4 flint per chunk. A click picks them up. The wind buries them like plants.
+- **Dead trees:** the land is divided into squares of 7x7 chunks, and each square with desert in it gets one tree. They are bare stripped wood, so they are cut log by log and don't fall.
+- **Felling:** a log falls if only the cut log held it up, that is, if no other way down to the ground is shorter. So a neighbouring tree stays, and so does the stump. A trunk two logs thick stands until all four are cut. A tree needs at least 4 natural leaves, and more than 400 logs don't fall. The falling tree carries its blocks with it and is saved with them, so nothing is lost or doubled. The axe wears by one per log. Creative players cut single blocks.
+- **Fire:** hold the fire drill for 3 seconds. It uses up one piece of tinder: plant fibre, dead bush, dry grass or leaf litter. Not in the rain. A new campfire burns for 5 minutes, a log adds 2, charcoal 11. The vanilla campfire is unchanged, because it needs charcoal.
+- **Fire-setting:** rock that touches a primitive campfire is hot after 60 seconds, and small flames show it. Water on the rock or the fire cracks all of it: 2 rubble per rock, 3 raw copper per ore.
+- **Primitive furnace:** no window. Fuel, copper and mould go in with a click, an empty hand shows the state or takes the rest out. Only coal and charcoal burn hot enough. 20 seconds per copper, 3 for a pickaxe head.
+- **Charcoal:** lighting one log lights the whole stack, up to 64 logs. Only logs a player placed can be lit. A log is covered when all six sides are solid and don't burn. Covered logs take about 5 minutes, open ones burn away in about 20 seconds.
+- **Water:** one drink is 6 of 20 points. Drink with an empty hand from water or a pot, or from a bottle or clay bucket. A stomach illness lasts a minute and drains water 5 times faster. A clay pot boils in 30 seconds over a fire; charcoal cleans it at once. Bottles remember whether their water was clean.
+- **Replaced recipes** (stone pickaxe, copper pickaxe, furnace) match nothing while the module is on. The config is loaded after the recipes, so they can't be removed.
+- **Mobs never drop anything that skips a step**, such as iron from zombies and golems. Weapons a mob carries still drop. `luckyFinds = false` takes the same things out of loot chests and trades.
+
 ## 7. Animals and wool
 
 - Large animals leave a **carcass**, not steak. Carry it on your back (slower, no sprinting) or drag it with a rope. It spoils after 2 days, longer in the cold. Wolves smell it.
@@ -215,7 +228,17 @@ Decided by the user after the milestone 2 playtest (2026-12-27): go for the whol
 | 17 | `/aeolian simulate` moves the wind's own clock on | One fixed direction for 200 sweeps is not what the game does. The calendar and the season don't move. The clock runs in steps of a quarter day; steps of a whole sweep fell into rhythm with the gusts and got stuck in weak wind. |
 | 18 | Dead bushes and cacti regrow | The desert start depends on them. Measured numbers are in `docs/PROGRESS.md`. |
 
+Found while building milestone 3:
+
+| # | Change | Why |
+|---|---|---|
+| 19 | Villages may be taken apart by hand | The progression test found it: planks, crafting tables, campfires, and furnaces with a copper pickaxe. Allowed, because it is the same kind of luck as a loot chest. |
+| 20 | Until milestone 7, a village furnace or blast furnace can smelt iron | A copper pickaxe still gets raw iron from ore. Step 11 replaces that with crumbs, which closes the gap. |
+| 21 | Mobs drop no iron | Zombies, husks and golems would skip step 11. |
+| 22 | Trunks that stand side by side count as one | From the blocks alone, two trees next to each other look the same as one thick trunk. Corner to corner they are told apart. |
+
 Known limits:
 
+- With `luckyFinds = false`, furnaces and workbenches in villages can still be used and taken.
 - Buried and toppled dry grass doesn't come back. Nothing in the early game needs it.
 - A cactus keeps the sand below it, so it can end up on a small pillar.

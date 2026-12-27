@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "aeolian:block/loose_flint"
+      },
+      {
+        "model": "aeolian:block/loose_flint",
+        "y": 90
+      },
+      {
+        "model": "aeolian:block/loose_flint",
+        "y": 180
+      },
+      {
+        "model": "aeolian:block/loose_flint",
+        "y": 270
+      }
+    ]
+  }
+}

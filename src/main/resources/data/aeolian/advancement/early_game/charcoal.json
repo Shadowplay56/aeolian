@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/furnace",
+  "display": {
+    "icon": {
+      "id": "minecraft:charcoal"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.charcoal.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.charcoal.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:charcoal"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

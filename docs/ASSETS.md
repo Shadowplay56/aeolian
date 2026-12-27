@@ -1,0 +1,9 @@
+# Placeholder assets
+
+All textures in `src/main/resources/assets/aeolian/textures` are placeholders. `python tools/textures.py` draws them, so replace a file and remove its line from the script when a real one is ready.
+
+- **Items:** loose rock, flint blade, flint knife, plant fibre, rope, flint axe, fire drill, unfired and fired clay pot, clay bucket and pickaxe mould, clay bucket with untreated and clean water, rubble, copper pickaxe head
+- **Blocks:** clay pot and its two kinds of water, primitive furnace (side, front, lit front, three tops), smouldering log, charred log
+- **Effect:** stomach illness
+
+The primitive campfire, loose stick, loose rock, loose flint and the stand below the clay pot use vanilla textures. The water bar is drawn by code. All sounds are vanilla sounds.

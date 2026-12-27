@@ -1,0 +1,87 @@
+package dev.aeolian.client;
+
+import dev.aeolian.Aeolian;
+import dev.aeolian.body.Thirst;
+import dev.aeolian.earlygame.EarlyGame;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+/** Everything only the client does: draw, and tell the server about a sip of water. */
+@EventBusSubscriber(modid = Aeolian.MOD_ID, value = Dist.CLIENT)
+final class AeolianClient {
+    private static final int BAR_WIDTH = 81;
+
+    private AeolianClient() {}
+
+    @SubscribeEvent
+    static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(EarlyGame.FALLING_TREE.get(), FallingTreeRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void onLayers(RegisterGuiLayersEvent event) {
+        event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, Aeolian.id("water"), AeolianClient::drawWater);
+    }
+
+    /** One slim bar above the food. It turns green while you are ill and red when it is almost empty. */
+    private static void drawWater(GuiGraphicsExtractor graphics, DeltaTracker time) {
+        Minecraft minecraft = Minecraft.getInstance();
+        Player player = minecraft.player;
+        if (player == null || minecraft.options.hideGui || !Thirst.isOn(player)) return;
+        int right = graphics.guiWidth() / 2 + 91;
+        int left = right - BAR_WIDTH;
+        int top = graphics.guiHeight() - minecraft.gui.rightHeight + 4;
+        int water = Thirst.water(player);
+        int filled = (BAR_WIDTH - 2) * water / Thirst.FULL;
+        int color = player.hasEffect(Thirst.STOMACH_ILLNESS) ? 0xFF8FA83C : water <= 4 ? 0xFFD0483C : 0xFF3C8CDC;
+        graphics.fill(left, top, right, top + 5, 0xFF000000);
+        graphics.fill(left + 1, top + 1, right - 1, top + 4, 0xFF3A3A3A);
+        graphics.fill(right - 1 - filled, top + 1, right - 1, top + 4, color);
+        minecraft.gui.rightHeight += 7;
+    }
+
+    @SubscribeEvent
+    static void onClickAir(PlayerInteractEvent.RightClickEmpty event) {
+        trySip(event);
+    }
+
+    @SubscribeEvent
+    static void onClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!event.getLevel().isClientSide() || !trySip(event)) return;
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+    }
+
+    private static boolean trySip(PlayerInteractEvent event) {
+        Player player = event.getEntity();
+        if (event.getHand() != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || !Thirst.isThirsty(player) || Thirst.lookedAt(player) == null) return false;
+        ClientPacketDistributor.sendToServer(new Thirst.Sip());
+        player.swing(InteractionHand.MAIN_HAND);
+        return true;
+    }
+
+    @SubscribeEvent
+    static void onTooltip(ItemTooltipEvent event) {
+        PotionContents potion = event.getItemStack().get(DataComponents.POTION_CONTENTS);
+        if (potion != null && potion.is(Potions.WATER)) {
+            event.getToolTip().add(Component.translatable(event.getItemStack().has(EarlyGame.CLEAN_WATER.get()) ? "aeolian.water.clean" : "aeolian.water.dirty"));
+        }
+    }
+}

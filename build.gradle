@@ -55,8 +55,19 @@ neoForge {
     }
 }
 
+repositories {
+    maven {
+        name = 'JEI'
+        url = 'https://maven.blamejared.com'
+        content { includeGroupAndSubgroups 'mezz.jei'; includeGroupAndSubgroups 'net.mezzdev' }
+    }
+}
+
 dependencies {
     implementation sourceSets.drift.output
+    // Optional for players: Aeolian only adds pages to it. The dev runs have it installed.
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

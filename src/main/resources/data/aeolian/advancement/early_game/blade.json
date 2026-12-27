@@ -1,0 +1,37 @@
+{
+  "parent": "aeolian:early_game/root",
+  "display": {
+    "icon": {
+      "id": "aeolian:flint_blade"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.blade.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.blade.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:flint_blade"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:flint_knife",
+      "aeolian:flint_axe"
+    ]
+  }
+}

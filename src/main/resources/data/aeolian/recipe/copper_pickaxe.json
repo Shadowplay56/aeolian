@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "aeolian:copper_pickaxe_head",
+    "minecraft:stick",
+    "aeolian:rope"
+  ],
+  "result": {
+    "id": "minecraft:copper_pickaxe"
+  }
+}

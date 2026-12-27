@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "aeolian:plant_fibre",
+    "aeolian:plant_fibre",
+    "aeolian:plant_fibre"
+  ],
+  "result": {
+    "id": "aeolian:rope"
+  }
+}

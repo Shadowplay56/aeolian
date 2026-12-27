@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "aeolian:block/loose_stick"
+      },
+      {
+        "model": "aeolian:block/loose_stick",
+        "y": 90
+      },
+      {
+        "model": "aeolian:block/loose_stick",
+        "y": 180
+      },
+      {
+        "model": "aeolian:block/loose_stick",
+        "y": 270
+      }
+    ]
+  }
+}

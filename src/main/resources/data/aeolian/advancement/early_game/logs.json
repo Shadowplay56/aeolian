@@ -1,0 +1,36 @@
+{
+  "parent": "aeolian:early_game/axe",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_log"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.logs.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.logs.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#minecraft:logs"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:primitive_campfire"
+    ]
+  }
+}

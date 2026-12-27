@@ -1,0 +1,34 @@
+{
+  "parent": "aeolian:early_game/fire",
+  "display": {
+    "icon": {
+      "id": "aeolian:clay_pot"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.pottery.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.pottery.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "aeolian:clay_pot",
+              "aeolian:clay_bucket"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

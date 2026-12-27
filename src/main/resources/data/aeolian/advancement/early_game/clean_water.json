@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/pottery",
+  "display": {
+    "icon": {
+      "id": "aeolian:clay_clean_water_bucket"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.clean_water.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.clean_water.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:clay_clean_water_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

@@ -1,6 +1,7 @@
 package dev.aeolian.gametest;
 
 import dev.aeolian.Aeolian;
+import dev.aeolian.body.ThirstGameTests;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.AeolianServer;
@@ -11,6 +12,9 @@ import dev.aeolian.core.PlacedBlocks;
 import dev.aeolian.core.Season;
 import dev.aeolian.core.Wind;
 import dev.aeolian.core.WorldState;
+import dev.aeolian.earlygame.EarlyGameTests;
+import dev.aeolian.earlygame.FellingGameTests;
+import dev.aeolian.earlygame.ProgressionGameTests;
 import dev.aeolian.wind.DuneGameTests;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -79,6 +83,10 @@ public final class AeolianGameTests {
         TESTS.put("commands_answer", AeolianGameTests::commands);
         TESTS.put("changed_settings_are_listed", AeolianGameTests::changedSettings);
         TESTS.putAll(DuneGameTests.TESTS);
+        TESTS.putAll(EarlyGameTests.TESTS);
+        TESTS.putAll(FellingGameTests.TESTS);
+        TESTS.putAll(ProgressionGameTests.TESTS);
+        TESTS.putAll(ThirstGameTests.TESTS);
     }
 
     private AeolianGameTests() {}
@@ -338,6 +346,7 @@ public final class AeolianGameTests {
         expected.put("debug markbuilt ~ ~-1 ~ ~1 ~-1 ~", "Marked ");
         expected.put("debug markbuilt ~-8 ~ ~-8 ~8 ~200 ~8", "limit is 32768");
         expected.put("debug built", "A player is required");
+        expected.put("debug thirst 5", "A player is required");
         expected.put("debug heightmap", "Surface from y ");
         expected.put("debug temperature", " degrees C = biome ");
         expected.put("debug built ~ ~-1 ~", " is ");

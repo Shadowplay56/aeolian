@@ -1,0 +1,25 @@
+{
+  "textures": {
+    "water": "aeolian:block/clay_pot_dirty_water",
+    "particle": "aeolian:block/clay_pot_dirty_water"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        3,
+        3
+      ],
+      "to": [
+        13,
+        4,
+        13
+      ],
+      "faces": {
+        "up": {
+          "texture": "#water"
+        }
+      }
+    }
+  ]
+}

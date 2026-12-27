@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "aeolian:flint_blade",
+    "S": "minecraft:stick",
+    "R": "aeolian:rope"
+  },
+  "pattern": [
+    "BR",
+    "S "
+  ],
+  "result": {
+    "id": "aeolian:flint_axe"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "R": "aeolian:rubble",
+    "C": "minecraft:clay_ball"
+  },
+  "pattern": [
+    "RRR",
+    "RCR",
+    "RRR"
+  ],
+  "result": {
+    "id": "aeolian:primitive_furnace"
+  }
+}

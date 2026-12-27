@@ -1,0 +1,36 @@
+{
+  "parent": "aeolian:early_game/rope",
+  "display": {
+    "icon": {
+      "id": "aeolian:flint_axe"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.axe.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.axe.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:flint_axe"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:primitive_campfire"
+    ]
+  }
+}

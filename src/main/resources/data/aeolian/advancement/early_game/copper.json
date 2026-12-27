@@ -1,0 +1,36 @@
+{
+  "parent": "aeolian:early_game/charcoal",
+  "display": {
+    "icon": {
+      "id": "aeolian:copper_pickaxe_head"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.copper.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.copper.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:copper_pickaxe_head"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:copper_pickaxe"
+    ]
+  }
+}

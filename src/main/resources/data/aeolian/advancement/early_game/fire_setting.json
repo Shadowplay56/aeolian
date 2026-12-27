@@ -1,0 +1,29 @@
+{
+  "parent": "aeolian:early_game/pottery",
+  "display": {
+    "icon": {
+      "id": "aeolian:rubble"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.fire_setting.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.fire_setting.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:primitive_furnace"
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "aeolian:block/clay_pot"
+      }
+    },
+    {
+      "when": {
+        "over_fire": "true"
+      },
+      "apply": {
+        "model": "aeolian:block/clay_pot_stand"
+      }
+    },
+    {
+      "when": {
+        "level": "1",
+        "water": "clean"
+      },
+      "apply": {
+        "model": "aeolian:block/clay_pot_clean_1"
+      }
+    },
+    {
+      "when": {
+        "level": "2",
+        "water": "clean"
+      },
+      "apply": {
+        "model": "aeolian:block/clay_pot_clean_2"
+      }
+    },
+    {
+      "when": {
+        "level": "3",
+        "water": "clean"
+      },
+      "apply": {
+        "model": "aeolian:block/clay_pot_clean_3"
+      }
+    },
+    {
+      "when": {
+        "level": "1",
+        "water": "dirty"
+      },
+      "apply": {
+        "model": "aeolian:block/clay_pot_dirty_1"
+      }
+    },
+    {
+      "when": {
+        "level": "2",
+        "water": "dirty"
+      },
+      "apply": {
+        "model": "aeolian:block/clay_pot_dirty_2"
+      }
+    },
+    {
+      "when": {
+        "level": "3",
+        "water": "dirty"
+      },
+      "apply": {
+        "model": "aeolian:block/clay_pot_dirty_3"
+      }
+    }
+  ]
+}

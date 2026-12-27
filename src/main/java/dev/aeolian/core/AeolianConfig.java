@@ -31,6 +31,39 @@ public final class AeolianConfig {
         public final ModConfigSpec.DoubleValue badlandsCactiPerChunk;
         public final ModConfigSpec.IntValue plantStillDays;
         public final ModConfigSpec.IntValue plantRegrowDays;
+        public final ModConfigSpec.DoubleValue sticksFromLeaves;
+        public final ModConfigSpec.DoubleValue flintFromGravel;
+        public final ModConfigSpec.DoubleValue fibreFromPlants;
+        public final ModConfigSpec.IntValue bladesPerFlint;
+        public final ModConfigSpec.DoubleValue punchDamage;
+        public final ModConfigSpec.BooleanValue luckyFinds;
+        public final ModConfigSpec.IntValue deadTreeSpacing;
+        public final ModConfigSpec.IntValue maxTreeLogs;
+        public final ModConfigSpec.DoubleValue treeDamage;
+        public final ModConfigSpec.IntValue drillSeconds;
+        public final ModConfigSpec.IntValue campfireStartSeconds;
+        public final ModConfigSpec.DoubleValue fuelFactor;
+        public final ModConfigSpec.IntValue maxFuelSeconds;
+        public final ModConfigSpec.IntValue heatSeconds;
+        public final ModConfigSpec.IntValue rubblePerRock;
+        public final ModConfigSpec.IntValue copperPerOre;
+        public final ModConfigSpec.IntValue meltSeconds;
+        public final ModConfigSpec.IntValue copperPerHead;
+        public final ModConfigSpec.IntValue charSeconds;
+        public final ModConfigSpec.IntValue coverSeconds;
+        public final ModConfigSpec.IntValue maxCharcoalLogs;
+        public final ModConfigSpec.IntValue charcoalPerLog;
+        public final ModConfigSpec.DoubleValue daysPerWaterBar;
+        public final ModConfigSpec.DoubleValue heatStart;
+        public final ModConfigSpec.DoubleValue drainPerDegree;
+        public final ModConfigSpec.DoubleValue thirstDamage;
+        public final ModConfigSpec.IntValue thirstDamageSeconds;
+        public final ModConfigSpec.IntValue waterPerDrink;
+        public final ModConfigSpec.IntValue waterFromFood;
+        public final ModConfigSpec.DoubleValue illnessChance;
+        public final ModConfigSpec.IntValue illnessSeconds;
+        public final ModConfigSpec.DoubleValue illnessDrain;
+        public final ModConfigSpec.IntValue boilSeconds;
 
         private Preset(ModConfigSpec.Builder builder, String name) {
             builder.push(name);
@@ -52,6 +85,51 @@ public final class AeolianConfig {
             badlandsCactiPerChunk = builder.defineInRange("badlandsCactiPerChunk", 0.06, 0, 64);
             plantStillDays = builder.comment("They only grow where the sand has not moved for this many days.").defineInRange("stillDays", 8, 0, 1000);
             plantRegrowDays = builder.comment("Days an empty chunk needs to regrow all of them.").defineInRange("regrowDays", 12, 1, 10000);
+            builder.pop();
+
+            builder.push("gathering");
+            sticksFromLeaves = builder.comment("Chance of a stick from leaves broken by hand, on top of what they usually drop.").defineInRange("sticksFromLeaves", 0.2, 0, 1);
+            flintFromGravel = builder.comment("Chance of flint from gravel dug without a shovel.").defineInRange("flintFromGravel", 0.3, 0, 1);
+            fibreFromPlants = builder.comment("Chance of plant fibre from grass, ferns, vines and dead bushes cut with a knife.").defineInRange("fibreFromPlants", 0.6, 0, 1);
+            bladesPerFlint = builder.defineInRange("bladesPerFlint", 2, 1, 64);
+            punchDamage = builder.comment("Damage for punching a log without an axe. 1 is half a heart.").defineInRange("punchDamage", 1.0, 0, 100);
+            luckyFinds = builder.comment("Loot chests and villagers may hand out things that skip steps, such as iron tools.").define("luckyFinds", true);
+            deadTreeSpacing = builder.comment("Deserts get one dead tree per square of this many chunks. Only for new land.").defineInRange("deadTreeSpacing", 7, 1, 64);
+            builder.pop();
+
+            builder.push("felling");
+            maxTreeLogs = builder.comment("Trees with more logs than this don't fall. They are cut log by log.").defineInRange("maxTreeLogs", 400, 0, 4000);
+            treeDamage = builder.comment("Damage of a falling trunk.").defineInRange("treeDamage", 10.0, 0, 1000);
+            builder.pop();
+
+            builder.push("fire");
+            drillSeconds = builder.comment("Seconds of drilling to light a fire.").defineInRange("drillSeconds", 3, 1, 60);
+            campfireStartSeconds = builder.comment("Seconds a new primitive campfire burns without more fuel.").defineInRange("campfireStartSeconds", 300, 0, 86400);
+            fuelFactor = builder.comment("Fuel burns this many times longer than in a vanilla furnace: at 8, a log lasts 2 minutes and charcoal 11.").defineInRange("fuelFactor", 8.0, 0.1, 1000);
+            maxFuelSeconds = builder.comment("A fire takes no more fuel once it lasts this long.").defineInRange("maxFuelSeconds", 1200, 1, 86400);
+            heatSeconds = builder.comment("Seconds until rock beside a burning campfire is hot enough to crack.").defineInRange("heatSeconds", 60, 1, 86400);
+            rubblePerRock = builder.defineInRange("rubblePerRock", 2, 0, 64);
+            copperPerOre = builder.comment("Raw copper from one copper ore cracked by fire.").defineInRange("copperPerOre", 3, 0, 64);
+            meltSeconds = builder.comment("Seconds to melt one raw copper in the primitive furnace.").defineInRange("meltSeconds", 20, 1, 3600);
+            copperPerHead = builder.comment("Molten copper for one pickaxe head.").defineInRange("copperPerHead", 3, 1, 9);
+            charSeconds = builder.comment("Average seconds until a covered log has turned into charcoal.").defineInRange("charSeconds", 300, 1, 86400);
+            coverSeconds = builder.comment("Average seconds until a smouldering log that is open to the air has burned away.").defineInRange("coverSeconds", 20, 1, 3600);
+            maxCharcoalLogs = builder.comment("Bigger stacks can't be lit, so nobody sets a log house on fire by accident.").defineInRange("maxCharcoalLogs", 64, 1, 1000);
+            charcoalPerLog = builder.defineInRange("charcoalPerLog", 1, 0, 64);
+            builder.pop();
+
+            builder.comment("The water bar has 20 points, like the food bar.").push("thirst");
+            daysPerWaterBar = builder.comment("Days until a full bar is empty in mild weather.").defineInRange("daysPerWaterBar", 1.5, 0.01, 1000);
+            heatStart = builder.comment("Above this many degrees Celsius it empties faster.").defineInRange("heatStart", 25.0, -100, 200);
+            drainPerDegree = builder.comment("How much faster per degree above that: at 0.04, twice as fast at 25 degrees more.").defineInRange("drainPerDegree", 0.04, 0, 10);
+            thirstDamage = builder.comment("Damage each time when the bar is empty.").defineInRange("damage", 1.0, 0, 100);
+            thirstDamageSeconds = builder.defineInRange("damageSeconds", 4, 1, 3600);
+            waterPerDrink = builder.comment("Points for one drink. A clay pot and a clay bucket hold three.").defineInRange("waterPerDrink", 6, 1, 20);
+            waterFromFood = builder.comment("Points for juicy food, soup and milk.").defineInRange("waterFromFood", 2, 0, 20);
+            illnessChance = builder.comment("Chance that untreated water makes you ill.").defineInRange("illnessChance", 0.4, 0, 1);
+            illnessSeconds = builder.defineInRange("illnessSeconds", 60, 1, 3600);
+            illnessDrain = builder.comment("While you are ill, the bar empties this many times faster.").defineInRange("illnessDrain", 5.0, 1, 100);
+            boilSeconds = builder.comment("Seconds until water in a clay pot over a fire is safe.").defineInRange("boilSeconds", 30, 1, 3600);
             builder.pop(2);
         }
     }

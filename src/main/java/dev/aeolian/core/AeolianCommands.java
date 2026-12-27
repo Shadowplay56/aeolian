@@ -10,6 +10,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.aeolian.Aeolian;
+import dev.aeolian.body.Thirst;
 import dev.aeolian.drift.DriftField;
 import dev.aeolian.wind.Dunes;
 import java.awt.image.BufferedImage;
@@ -79,6 +80,8 @@ public final class AeolianCommands {
                                         .executes(c -> showBuilt(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos")))))
                         .then(literal("markbuilt").then(argument("from", BlockPosArgument.blockPos()).then(argument("to", BlockPosArgument.blockPos())
                                 .executes(c -> markBuilt(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "from"), BlockPosArgument.getLoadedBlockPos(c, "to"))))))
+                        .then(literal("thirst").then(argument("points", IntegerArgumentType.integer(0, Thirst.FULL))
+                                .executes(c -> setThirst(c.getSource(), IntegerArgumentType.getInteger(c, "points")))))
                         .then(literal("stability").executes(notYet("Cave stability", 8)))
                         .then(literal("air").executes(notYet("Bad air", 8))))
                 .then(literal("perf").executes(c -> showPerf(c.getSource()))));
@@ -89,6 +92,11 @@ public final class AeolianCommands {
             c.getSource().sendFailure(Component.literal(what + " arrives with milestone " + milestone + "."));
             return 0;
         };
+    }
+
+    private static int setThirst(CommandSourceStack source, int points) throws CommandSyntaxException {
+        Thirst.setWater(source.getPlayerOrException(), points);
+        return say(source, "The water bar is at %d of %d.", points, Thirst.FULL);
     }
 
     private static int say(CommandSourceStack source, String format, Object... args) {

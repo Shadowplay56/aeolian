@@ -1,0 +1,42 @@
+{
+  "display": {
+    "icon": {
+      "id": "aeolian:loose_rock"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.root.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.root.description"
+    },
+    "background": "minecraft:gui/advancements/backgrounds/stone",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "aeolian:loose_rock",
+              "minecraft:stick",
+              "minecraft:flint"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:flint_knife"
+    ]
+  }
+}

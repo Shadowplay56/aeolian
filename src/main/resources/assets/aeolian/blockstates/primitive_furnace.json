@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "content=empty,facing=north,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_empty"
+    },
+    "content=empty,facing=east,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_empty",
+      "y": 90
+    },
+    "content=empty,facing=south,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_empty",
+      "y": 180
+    },
+    "content=empty,facing=west,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_empty",
+      "y": 270
+    },
+    "content=solid,facing=north,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_solid"
+    },
+    "content=solid,facing=east,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_solid",
+      "y": 90
+    },
+    "content=solid,facing=south,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_solid",
+      "y": 180
+    },
+    "content=solid,facing=west,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_solid",
+      "y": 270
+    },
+    "content=molten,facing=north,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_molten"
+    },
+    "content=molten,facing=east,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_molten",
+      "y": 90
+    },
+    "content=molten,facing=south,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_molten",
+      "y": 180
+    },
+    "content=molten,facing=west,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_molten",
+      "y": 270
+    },
+    "content=empty,facing=north,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_empty"
+    },
+    "content=empty,facing=east,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_empty",
+      "y": 90
+    },
+    "content=empty,facing=south,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_empty",
+      "y": 180
+    },
+    "content=empty,facing=west,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_empty",
+      "y": 270
+    },
+    "content=solid,facing=north,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_solid"
+    },
+    "content=solid,facing=east,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_solid",
+      "y": 90
+    },
+    "content=solid,facing=south,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_solid",
+      "y": 180
+    },
+    "content=solid,facing=west,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_solid",
+      "y": 270
+    },
+    "content=molten,facing=north,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_molten"
+    },
+    "content=molten,facing=east,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_molten",
+      "y": 90
+    },
+    "content=molten,facing=south,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_molten",
+      "y": 180
+    },
+    "content=molten,facing=west,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_molten",
+      "y": 270
+    }
+  }
+}

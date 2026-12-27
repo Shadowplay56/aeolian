@@ -13,9 +13,14 @@
     - While one player simulated 50 sweeps, 0.6% and 1.1% of the other desert's columns changed, which is the normal wind. Dunes survived the restart. No disconnects
     - 20 sweeps per day, both deserts loaded: 1.27 to 1.38 ms per tick on average, longest 6.7 ms, about 160,000 blocks changed per minute. Not measured at 0.5
     - Found in the save files and fixed: after a crash, plants could stay away for as long as had been simulated
-- [ ] **3. Early game:** steps 1 to 10, felling, thirst.
-  - Loose rocks everywhere, dead trees within about 150 blocks of any desert position
-  - Progression test also lists every vanilla recipe or drop that skips a step
+- [ ] **3. Early game:** steps 1 to 10, felling, thirst. Built, waiting for the playtest.
+  - Every item of steps 1 to 10 is reachable in forest, desert, snowy plains and savanna, and no step needs a later one (progression test on the real biome features, drops and recipes)
+  - Ways around a step that the test found are in section 11 of the design, rows 19 to 21
+  - Felling is tested with trees the game grows: oak, fancy oak, birch, spruce, acacia, cherry, jungle, mangrove, dark oak, giant spruce, giant jungle. Every log of the tree is dropped, none twice, also when it is saved and loaded while it falls
+  - Measured in two real deserts on new land: the nearest dead tree is 37 and 29 blocks away on average and 65 at most (411 spots)
+  - Loose items per chunk on new land: 1.1 to 1.3 rocks and as many sticks in desert, badlands and plains, 0.7 and 0.6 in forest
+  - A giant jungle tree: longest Aeolian tick 6.6 ms
+  - [ ] User playtest
 - [ ] **4. Seasons and leaves.**
 - [ ] **5. Snow:** stacking, drifts, roofs, ice, blizzards, body temperature and warm clothing.
   - Unit tests: snow never slides uphill, a steep slope can hold 10 layers

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "aeolian:block/primitive_furnace_top_empty",
+    "side": "aeolian:block/primitive_furnace_side",
+    "front": "aeolian:block/primitive_furnace_front_lit"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "parent": "aeolian:early_game/knife",
+  "display": {
+    "icon": {
+      "id": "aeolian:rope"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.rope.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.rope.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:rope"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:flint_axe",
+      "aeolian:fire_drill"
+    ]
+  }
+}

@@ -1,8 +1,10 @@
 package dev.aeolian;
 
 import com.mojang.logging.LogUtils;
+import dev.aeolian.body.Thirst;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.ChunkData;
+import dev.aeolian.earlygame.EarlyGame;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -18,6 +20,8 @@ public final class Aeolian {
     public Aeolian(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, AeolianConfig.SPEC);
         ChunkData.TYPES.register(modBus);
+        EarlyGame.register(modBus);
+        Thirst.register(modBus);
     }
 
     public static Identifier id(String path) {

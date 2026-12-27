@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 and 2 are done and tested by the user. Current milestone: 3 (early game), normal preset only.**
+**Milestones 1 and 2 are done and tested by the user. Milestone 3 (early game) is built and waits for the user's playtest.**
 
 ## Commands
 
@@ -29,5 +29,7 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 - Every balance number goes into `AeolianConfig.Preset`. Never hardcode one.
 - `Season`, `Wind` and `WorkScheduler` have no Minecraft imports, so plain unit tests can run them. The drift solver has its own source set, `src/drift`, without Minecraft on its classpath; `SandField` connects it to the world.
 - Wind moves sand one block at a time from one column to another. Whatever changes the ground must keep that exact, so run the dune game tests after touching `SandField` or `PlacedBlocks`.
-- Mixins only when there is no hook; list each with its reason in `docs/MIXINS.md` (none so far). List placeholder textures in `docs/ASSETS.md` (none so far).
+- A new vanilla-style way to get something must pass `ProgressionGameTests`. New hand work in the world gets a rule there and its own test in `EarlyGameTests`.
+- What only a client can do goes into `dev.aeolian.client`. JEI is optional: only `dev.aeolian.compat` may use its classes.
+- Mixins only when there is no hook; list each with its reason in `docs/MIXINS.md` (none so far). `docs/ASSETS.md` lists the placeholder textures; `python tools/textures.py` draws them.
 - Write everything from scratch. No code or assets from Serene Seasons, Tough As Nails, GPL/LGPL mods or Better Than Wolves.

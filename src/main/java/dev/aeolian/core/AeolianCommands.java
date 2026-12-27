@@ -17,6 +17,7 @@ import dev.aeolian.seasons.LeafYear;
 import dev.aeolian.seasons.Leaves;
 import dev.aeolian.seasons.Seasons;
 import dev.aeolian.snow.Snow;
+import dev.aeolian.water.Puddles;
 import dev.aeolian.wind.Dunes;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -144,8 +145,8 @@ public final class AeolianCommands {
         LeafYear leaves = Seasons.leafYear(WorldState.get(source.getServer()).calendarDay());
         double place = t.biome() + t.altitude();
         if (source.getEntity() instanceof ServerPlayer player) sum += String.format(Locale.ROOT, ", feels like %.1f to you", Warmth.felt(player));
-        return say(source, "%s. Leaves of oaks and birches: %.0f%% coloured, %.0f%% fallen. Snow here: %d layers", sum, 100 * leaves.turned(place), 100 * leaves.bare(place),
-                Snow.depth(source.getLevel(), pos));
+        return say(source, "%s. Leaves of oaks and birches: %.0f%% coloured, %.0f%% fallen. Snow here: %d layers, water: %.1f eighths of a block", sum, 100 * leaves.turned(place), 100 * leaves.bare(place),
+                Snow.depth(source.getLevel(), pos), Puddles.water(source.getLevel(), pos));
     }
 
     private static int showBuilt(CommandSourceStack source, BlockPos pos) {

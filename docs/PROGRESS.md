@@ -39,7 +39,14 @@
   - [x] User playtest (2026-12-27): roofs, torches, ice, food hints, drying and the snow cellar work
     - The cold never hurt. The user was out for 2 minutes, and at -15 °C it takes over 5. But the fix in section 11 of the design, row 38, was needed too
     - In a copy of the user's world, frozen after 2.5 minutes in a blizzard at midnight and 6 minutes without one, and then losing hearts at once
-- [ ] **6. Avalanches, thaw, puddles.**
+- [x] **6. Avalanches, thaw, puddles.** Snow that comes loose, sun and shade, meltwater, rain, ditches, drowned crops, muddy paths.
+  - Unit tests: avalanches never go uphill, lose no layer and leave no towers; water runs into hollows, through ditches and past humps to the river, and doesn't pile up between chunks
+  - Tested in the game: an avalanche keeps every layer in the world at any tick, sweeps away and buries whoever stands in it or on it; snowballs, runners and explosions set it off, walking doesn't; shaded snow melts last; rain fills hollows and dries up; a ditch drains the ground beside it; crops drown and paths turn to mud and back; puddles are not in the way when building; saving
+  - Looked at in the client: avalanches on a real mountain from outside and as a sprinting player, a thaw over a day, a shower over two fields with and without a ditch
+  - Measured with render distance 16: rain costs 0.65 to 0.75 ms per tick, longest mostly 3 to 8 ms, once 13. A thaw costs 0.55 to 0.65 ms, longest mostly 3 to 13 ms, once 25. The minute with an avalanche costs 1.2 ms, longest 7.1 ms. In the first seconds after joining or a jump of the season there are single ticks of 20 to 230 ms
+  - In the client, 15,000 ticks of rain drowned 49 of 81 wheat in a sunken field without a ditch, and 0 of 72 in the same field with one
+  - Not measured: a dedicated server with 4 players
+  - [ ] User playtest
 - [ ] **7. Iron, animals, wool, armour weight.**
 - [ ] **8. Caves:** collapse, beams, bad air. `/aeolian debug stability` and `air`
 - [ ] **9. Summer:** drying ponds, wildfire, mud, wet wood.

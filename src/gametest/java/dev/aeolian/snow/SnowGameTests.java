@@ -22,6 +22,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
@@ -58,6 +59,9 @@ public final class SnowGameTests {
         onPlate("rain_turns_to_snow_in_the_cold", SnowGameTests::precipitation);
         onPlate("grass_survives_below_snow", SnowGameTests::grass);
         onPlate("evergreens_turn_white_and_can_be_felled", SnowGameTests::evergreen);
+        onPlate("avalanches_sweep_away_and_bury", SnowGameTests::avalanche);
+        onPlate("snowballs_runners_and_explosions_set_off_avalanches", SnowGameTests::triggers);
+        onPlate("snow_in_the_shade_melts_last", SnowGameTests::shade);
         TESTS.put("snow_cover_survives_saving", SnowGameTests::saving);
     }
 
@@ -127,7 +131,7 @@ public final class SnowGameTests {
         set(level, branch, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
         Map<BlockPos, BlockState> before = look(level, foot);
 
-        visit(level, foot, MIDWINTER - 20, MIDWINTER);
+        withoutWind(() -> visit(level, foot, MIDWINTER - 20, MIDWINTER));
         helper.assertValueEqual(depth(level, branch), 8, "layers below a low branch");
         int deep = depth(level, foot);
         helper.assertTrue(deep >= 8 && deep <= 16, "layers of snow in midwinter: " + deep);
@@ -249,7 +253,7 @@ public final class SnowGameTests {
         field.set(field.column(weak.getX() + 1, weak.getZ()), 9);
         field.set(field.column(weak.getX() - 2, weak.getZ() - 2), 4);
         load(level, light, 5);
-        visit(level, foot, MIDWINTER - 0.001, MIDWINTER);
+        withoutWind(() -> visit(level, foot, MIDWINTER - 0.001, MIDWINTER));
         helper.assertValueEqual(hole(level, weak), 0, "roof blocks missing before the warning is over");
         helper.runAfterDelay((long) (AeolianConfig.preset().roofSeconds.get() * 20) + 10, () -> {
             helper.assertValueEqual(hole(level, weak), 24, "roof blocks that fell, more than three blocks from any wall and all but one with six layers");
@@ -458,6 +462,167 @@ public final class SnowGameTests {
         check.run();
         FellingGameTests.lumberjack(helper, foot).gameMode.destroyBlock(foot);
         FellingGameTests.waitUntilDown(helper, foot, check);
+    }
+
+    /** A slope of 45 degrees down to the east, 12 blocks high, with snow this deep on it and on the ground below. */
+    private static void slope(ServerLevel level, BlockPos foot, int layers) {
+        SnowField field = new SnowField(level);
+        for (int x = -20; x <= 20; x++) {
+            for (int z = -8; z <= 8; z++) {
+                if (x < -8) fill(level, foot.offset(x, 0, z), foot.offset(x, -9 - x, z), Blocks.STONE);
+                field.set(field.column(foot.getX() + x, foot.getZ() + z), layers);
+            }
+        }
+    }
+
+    private static LivingEntity cow(ServerLevel level, double x, double y, double z) {
+        LivingEntity cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
+        cow.setInvulnerable(true);
+        cow.snapTo(x, y, z);
+        level.addFreshEntity(cow);
+        return cow;
+    }
+
+    private static void avalanche(GameTestHelper helper, BlockPos foot) {
+        ServerLevel level = helper.getLevel();
+        slope(level, foot, 9);
+        BlockPos start = foot.offset(-17, 0, 0);
+        helper.assertFalse(Avalanches.release(level, start.getX(), start.getZ()), "9 layers should hold");
+        slope(level, foot, 12);
+        helper.assertFalse(Avalanches.release(level, foot.getX() + 8, foot.getZ()), "snow on flat ground should hold");
+        // So that nothing slides down the back.
+        fill(level, foot.offset(-21, 0, -8), foot.offset(-21, 14, 8), Blocks.STONE);
+        int before = total(level, foot, 2);
+        var cow = cow(level, start.getX() + 4.5, foot.getY() + 6 + 1.5, start.getZ() + 0.5);
+        var climber = cow(level, start.getX() - 2.5, foot.getY() + 12 + 1.5, start.getZ() + 3.5);
+        double top = climber.getX();
+        double from = cow.getX();
+        helper.assertTrue(Avalanches.release(level, start.getX(), start.getZ()), "12 layers on a steep slope should come loose");
+        helper.assertFalse(Avalanches.release(level, start.getX(), start.getZ() + 1), "one at a time");
+        int[] deepest = {0};
+        // The game may be saved at any moment, and only the snow in the world is.
+        helper.onEachTick(() -> helper.assertValueEqual(total(level, foot, 2), before, "layers while it runs"));
+        helper.onEachTick(() -> deepest[0] = Math.max(deepest[0], (int) Math.round(8 * (depth(level, cow.blockPosition()) / 8.0 + groundY(level, cow.blockPosition()) - cow.getY()))));
+        helper.runAfterDelay(30, () -> helper.assertValueEqual(depth(level, start), 12, "layers during the warning"));
+        helper.startSequence().thenIdle(60).thenWaitUntil(() -> helper.assertFalse(Avalanches.isNear(level, start), "waiting for the snow to settle")).thenExecute(() -> {
+            helper.assertValueEqual(total(level, foot, 2), before, "layers after the avalanche");
+            helper.assertTrue(depth(level, start) <= 5, "the slope should be almost bare, not " + depth(level, start) + " layers deep");
+            int foothill = 0;
+            for (int x = -8; x <= 12; x++) foothill = Math.max(foothill, depth(level, foot.offset(x, 0, 0)));
+            helper.assertTrue(foothill >= 16, "and the snow heaped up below, not only " + foothill + " layers");
+            helper.assertTrue(cow.getX() > from + 3, "the cow should be swept to the foot of the slope, not only by " + (cow.getX() - from));
+            helper.assertTrue(deepest[0] >= 10, "and buried, not only " + deepest[0] + " layers deep");
+            helper.assertTrue(climber.getX() > top + 5, "the snow should not slide away from under whoever stands at the top: " + (climber.getX() - top) + " blocks");
+            cow.discard();
+            climber.discard();
+        }).thenSucceed();
+    }
+
+    private static int groundY(ServerLevel level, BlockPos pos) {
+        return new SnowField(level).column(pos.getX(), pos.getZ()).y;
+    }
+
+    private static void triggers(GameTestHelper helper, BlockPos foot) {
+        ServerLevel level = helper.getLevel();
+        AeolianConfig.Preset preset = AeolianConfig.preset();
+        slope(level, foot, 12);
+        BlockPos start = foot.offset(-15, 0, 0);
+        BlockPos top = start.atY(groundY(level, start) + 1);
+        double snowball = preset.snowballRelease.get();
+        double sprint = preset.sprintRelease.get();
+        Runnable calm = () -> helper.assertFalse(Avalanches.isNear(level, start), "waiting for the snow to settle");
+        Runnable loose = () -> helper.assertTrue(Avalanches.isNear(level, start), "should set off an avalanche");
+        preset.snowballRelease.set(0.0);
+        Avalanches.land(level, top);
+        Avalanches.land(level, top.below(6));
+        preset.snowballRelease.set(1.0);
+        helper.assertValueEqual(depth(level, start), 13, "layers after one snowball on the snow and one far below it");
+        calm.run();
+        helper.startSequence().thenExecute(() -> withSnow(() -> {
+            var ball = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(level, top.getX() + 0.5, top.getY() + 2, top.getZ() + 0.5, new ItemStack(Items.SNOWBALL));
+            net.neoforged.neoforge.event.EventHooks.onProjectileImpact(ball, new net.minecraft.world.phys.BlockHitResult(top.getCenter(), Direction.UP, top, false));
+        })).thenIdle(2).thenExecute(loose).thenWaitUntil(calm).thenExecute(() -> {
+            preset.snowballRelease.set(snowball);
+            slope(level, foot, 12);
+            TestPlayer player = new TestPlayer(helper);
+            player.snapTo(top.getX() + 0.5, top.getY() + 0.5, top.getZ() + 0.5);
+            player.setOnGround(true);
+            player.tickCount = 20;
+            preset.sprintRelease.set(1.0);
+            withSnow(() -> net.neoforged.neoforge.event.EventHooks.firePlayerTickPost(player));
+        }).thenIdle(2).thenExecute(calm).thenExecute(() -> {
+            TestPlayer player = new TestPlayer(helper);
+            player.snapTo(top.getX() + 0.5, top.getY() + 0.5, top.getZ() + 0.5);
+            player.setOnGround(true);
+            player.tickCount = 20;
+            player.setSprinting(true);
+            withSnow(() -> net.neoforged.neoforge.event.EventHooks.firePlayerTickPost(player));
+            preset.sprintRelease.set(sprint);
+        }).thenIdle(2).thenExecute(loose).thenWaitUntil(calm).thenExecute(() -> {
+            slope(level, foot, 12);
+            withSnow(() -> level.explode(null, top.getX() + 0.5, top.getY() + 3, top.getZ() + 0.5, 1, net.minecraft.world.level.Level.ExplosionInteraction.NONE));
+        }).thenIdle(2).thenExecute(loose).thenWaitUntil(calm).thenSucceed();
+    }
+
+    /** Even a moment of wind may take a layer from the one column that counts. */
+    private static void withoutWind(Runnable job) {
+        try {
+            AeolianConfig.toggle(Part.WIND).set(false);
+            job.run();
+        } finally {
+            AeolianConfig.toggle(Part.WIND).set(true);
+        }
+    }
+
+    private static void withSnow(Runnable job) {
+        try {
+            AeolianConfig.toggle(Part.SNOW).set(true);
+            job.run();
+        } finally {
+            AeolianConfig.toggle(Part.SNOW).set(false);
+        }
+    }
+
+    private static void shade(GameTestHelper helper, BlockPos foot) {
+        ServerLevel level = helper.getLevel();
+        // An alley from north to south, and a wall from east to west, which gives no shade.
+        fill(level, foot.offset(-6, 0, -20), foot.offset(-6, 9, 0), Blocks.STONE);
+        fill(level, foot.offset(-3, 0, -20), foot.offset(-3, 9, 0), Blocks.STONE);
+        fill(level, foot.offset(5, 0, 8), foot.offset(20, 9, 8), Blocks.STONE);
+        BlockPos alley = foot.offset(-5, 0, -15);
+        BlockPos beside = foot.offset(-2, 0, -15);
+        BlockPos behindWall = foot.offset(8, 0, 7);
+        BlockPos open = foot.offset(12, 0, -15);
+        helper.assertValueEqual(java.util.List.of(sun(level, open), sun(level, behindWall), sun(level, beside), sun(level, alley)), java.util.List.of(1.0, 1.0, 0.75, 0.5), "sunlight in the open, north of a wall, east of a wall, in an alley");
+        // Snow added up over the thaw, in rows of ten that start with the same. The day when a single column melts depends on where it is.
+        // One wall alone makes less of a difference than that, so only the alley is compared.
+        Map<BlockPos, Integer> snow = new HashMap<>();
+        boolean[] wet = {false};
+        SnowField field = new SnowField(level);
+        for (int x = -20; x <= 20; x++) for (int z = -20; z <= 20; z++) field.set(field.column(foot.getX() + x, foot.getZ() + z), 10);
+        withoutWind(() -> {
+            for (double day = MIDWINTER + 26; day < MIDWINTER + 33; day += 0.04) {
+                visit(level, foot, day, day + 0.04);
+                for (BlockPos pos : new BlockPos[] {alley, beside, open}) snow.merge(pos, row(level, pos, Direction.SOUTH), Integer::sum);
+                snow.merge(behindWall, row(level, behindWall, Direction.EAST), Integer::sum);
+                wet[0] |= dev.aeolian.water.Puddles.water(level, open) > 0;
+            }
+        });
+        String all = "in the open " + snow.get(open) + ", north of a wall " + snow.get(behindWall) + ", east of a wall " + snow.get(beside) + ", in an alley " + snow.get(alley);
+        helper.assertValueEqual(row(level, alley, Direction.SOUTH), 0, "layers left in the alley at the end");
+        helper.assertTrue(snow.get(alley) > snow.get(open) && snow.get(alley) > snow.get(behindWall), "in the alley it should last longest: " + all);
+        helper.assertTrue(wet[0], "melted snow should leave water");
+        helper.succeed();
+    }
+
+    private static int row(ServerLevel level, BlockPos from, Direction side) {
+        int sum = 0;
+        for (int i = 0; i < 10; i++) sum += depth(level, from.relative(side, i));
+        return sum;
+    }
+
+    private static double sun(ServerLevel level, BlockPos pos) {
+        return Snow.sunlight(level, pos.getX(), pos.getY(), pos.getZ());
     }
 
     private static void saving(GameTestHelper helper) {

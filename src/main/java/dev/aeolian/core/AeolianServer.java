@@ -7,6 +7,7 @@ import dev.aeolian.seasons.Leaves;
 import dev.aeolian.seasons.Seasons;
 import dev.aeolian.snow.Blizzard;
 import dev.aeolian.snow.Snow;
+import dev.aeolian.water.Puddles;
 import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -148,6 +149,7 @@ public final class AeolianServer {
         Deque<WorkScheduler.Work> parts = new ArrayDeque<>();
         parts.add(new Leaves.Visit(level, chunk, from, day));
         if (AeolianConfig.enabled(Part.SNOW)) parts.add(new Snow.Visit(level, chunk, from, day));
+        parts.add(new Puddles.Visit(level, chunk, from, day));
         if (AeolianConfig.enabled(Part.FOOD)) parts.add(new FoodStorage(level, chunk, from, day));
         return parts;
     }

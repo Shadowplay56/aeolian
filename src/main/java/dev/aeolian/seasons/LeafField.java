@@ -3,6 +3,7 @@ package dev.aeolian.seasons;
 import dev.aeolian.core.AeolianServer;
 import dev.aeolian.core.PlacedBlocks;
 import dev.aeolian.drift.DriftField;
+import dev.aeolian.water.Puddles;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -71,7 +72,7 @@ final class LeafField implements DriftField {
             }
             return new Column(x, z, placed || chunk.getBlockState(cursor).is(BlockTags.SNOW) ? Ground.CLOSED : Ground.OPEN, y, layers);
         }
-        boolean free = here.isAir() || here.is(Blocks.LEAF_LITTER);
+        boolean free = here.isAir() || here.is(Blocks.LEAF_LITTER) || here.is(Puddles.PUDDLE);
         BlockState below = chunk.getBlockState(cursor.set(x, y - 1, z));
         return new Column(x, z, free && !below.is(BlockTags.SNOW) && below.isFaceSturdy(level, cursor, Direction.UP) ? Ground.OPEN : Ground.CLOSED, y, 0);
     }
@@ -126,7 +127,7 @@ final class LeafField implements DriftField {
         int left = layers - top * LeafPileBlock.FULL;
         if (grows && left == 1) {
             BlockState there = level.getBlockState(pos);
-            if (!there.isAir() && !there.is(Blocks.LEAF_LITTER)) return false;
+            if (!there.isAir() && !there.is(Blocks.LEAF_LITTER) && !there.is(Puddles.PUDDLE)) return false;
         }
         level.setBlock(pos, left == 0 ? Blocks.AIR.defaultBlockState() : Seasons.LEAF_PILE.get().defaultBlockState().setValue(LeafPileBlock.LAYERS, left), AeolianServer.SILENT);
         PlacedBlocks.clear(level, pos);

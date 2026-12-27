@@ -6,6 +6,7 @@ import dev.aeolian.core.PlacedBlocks;
 import dev.aeolian.drift.ArrayField;
 import dev.aeolian.drift.DriftField;
 import dev.aeolian.seasons.Seasons;
+import dev.aeolian.water.Puddles;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,16 +30,16 @@ import org.jspecify.annotations.Nullable;
  * The real world as fallen snow sees it. Heights are in layers, eight to a block. It remembers what it read, so use a new one for
  * each slice of work.
  */
-final class SnowField implements DriftField {
+public final class SnowField implements DriftField {
     static final int FULL = 8;
     static final int DEEPEST = 4 * FULL;
 
-    static final class Column {
-        final int x;
-        final int z;
-        final @Nullable LevelChunk chunk;
+    public static final class Column {
+        public final int x;
+        public final int z;
+        public final @Nullable LevelChunk chunk;
         /** The first block above the ground. */
-        int y;
+        public int y;
         int layers;
         @Nullable Ground ground;
 
@@ -48,22 +49,29 @@ final class SnowField implements DriftField {
             this.chunk = chunk;
         }
 
-        BlockPos groundPos() {
+        public BlockPos groundPos() {
             return new BlockPos(x, y - 1, z);
         }
     }
 
     private final ServerLevel level;
+    /** An avalanche doesn't stop at a torch, and buries whoever is in its way. */
+    private final boolean avalanche;
     private final Long2ObjectOpenHashMap<Column> columns = new Long2ObjectOpenHashMap<>();
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
     /** Where the layer in the air came from. It is still there in the world until it lands somewhere else. */
     private @Nullable Column lifted;
 
-    SnowField(ServerLevel level) {
-        this.level = level;
+    public SnowField(ServerLevel level) {
+        this(level, false);
     }
 
-    Column column(int x, int z) {
+    SnowField(ServerLevel level, boolean avalanche) {
+        this.level = level;
+        this.avalanche = avalanche;
+    }
+
+    public Column column(int x, int z) {
         long key = ChunkPos.pack(x, z);
         Column column = columns.get(key);
         if (column == null) columns.put(key, column = read(x, z));
@@ -120,13 +128,13 @@ final class SnowField implements DriftField {
         BlockState here = column.chunk.getBlockState(cursor.set(column.x, column.y, column.z));
         // Below a low branch snow stops growing, but it can still melt.
         boolean free = column.layers > 0 || here.isAir() || isCovered(here, cursor);
-        return free && !isLit(column) ? Ground.OPEN : Ground.CLOSED;
+        return free && (avalanche || !isLit(column)) ? Ground.OPEN : Ground.CLOSED;
     }
 
     /** Whether snow falls on top of this instead of lying around it. Loose stones and sticks keep a hole in the snow, or nobody would find them. */
     private boolean isCovered(BlockState state, BlockPos pos) {
         return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty()
-                && (state.getBlock() instanceof VegetationBlock || state.is(Blocks.LEAF_LITTER) || state.is(Seasons.LEAF_PILE) && !PlacedBlocks.isPlaced(level, pos));
+                && (state.getBlock() instanceof VegetationBlock || state.is(Blocks.LEAF_LITTER) || state.is(Puddles.PUDDLE) || state.is(Seasons.LEAF_PILE) && !PlacedBlocks.isPlaced(level, pos));
     }
 
     /** Lamps and fires keep snow away from here. */
@@ -175,6 +183,16 @@ final class SnowField implements DriftField {
         return true;
     }
 
+    @Override
+    public int move(int fromX, int fromZ, int toX, int toZ, int layers) {
+        Column from = column(fromX, fromZ);
+        Column to = column(toX, toZ);
+        int before = to.layers;
+        int moved = set(to, before + layers) - before;
+        if (moved > 0) set(from, from.layers - moved);
+        return moved;
+    }
+
     /** Makes the snow this deep. Returns how deep it is now, which is less if something is in the way. */
     int set(Column column, int layers) {
         int before = column.layers;
@@ -191,7 +209,7 @@ final class SnowField implements DriftField {
             int here = Math.clamp(layers - i * FULL, 0, FULL);
             BlockState snow = here == 0 ? Blocks.AIR.defaultBlockState() : here == FULL ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, here);
             if (old == snow) continue;
-            if (layers > before) Block.pushEntitiesUp(old, snow, level, pos);
+            if (layers > before && !avalanche) Block.pushEntitiesUp(old, snow, level, pos);
             level.setBlock(pos, snow, AeolianServer.SILENT);
             PlacedBlocks.clear(level, pos);
             AeolianServer.scheduler().countChanges(1);
@@ -207,7 +225,7 @@ final class SnowField implements DriftField {
         // Fallen leaves are pressed flat for good.
         for (BlockPos above = pos.above(); plant.is(Seasons.LEAF_PILE) && level.getBlockState(above).is(Seasons.LEAF_PILE); above = above.above()) clear(above);
         if (plant.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) clear(pos.above());
-        remember(column, plant.isAir() || plant.is(Seasons.LEAF_PILE) ? null : plant);
+        remember(column, plant.isAir() || plant.is(Seasons.LEAF_PILE) || plant.is(Puddles.PUDDLE) ? null : plant);
         showSnow(pos.below(), true);
     }
 

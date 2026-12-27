@@ -6,4 +6,4 @@ All textures in `src/main/resources/assets/aeolian/textures` are placeholders. `
 - **Blocks:** clay pot and its two kinds of water, primitive furnace (side, front, lit front, three tops), smouldering log and charred log (bark and end), bare branches of five trees, fallen leaves, thin ice in two thicknesses, whole and cracked
 - **Effect:** stomach illness
 
-The primitive campfire, loose stick, loose rock, loose flint, the stand below the clay pot, the drying rack and a single layer of fallen leaves use vanilla textures. The water bar is drawn by code. All sounds are vanilla sounds.
+The primitive campfire, loose stick, loose rock, loose flint, the stand below the clay pot, the drying rack, puddles and a single layer of fallen leaves use vanilla textures. The water bar is drawn by code. All sounds are vanilla sounds.

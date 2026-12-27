@@ -13,6 +13,7 @@ import dev.aeolian.drift.ArrayField;
 import dev.aeolian.drift.DriftField;
 import dev.aeolian.drift.DriftSolver;
 import dev.aeolian.seasons.Seasons;
+import dev.aeolian.water.Puddles;
 import java.util.SplittableRandom;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -57,6 +58,10 @@ public final class Snow {
     /** Snow doesn't drift for longer than this at once, or a chunk nobody visited for a year would keep the server busy. */
     private static final double MOST_DRIFT_DAYS = 0.25;
     private static final double SIMULATE_SECONDS = 10;
+    /** Blocks to look for something that gives shade, */
+    private static final int SHADE_REACH = 12;
+    /** when the sun stands 30 degrees high. */
+    private static final double SUN_SLOPE = 0.58;
     private static final SplittableRandom RANDOM = new SplittableRandom();
     private static final SimplexNoise PATCHES = new SimplexNoise(RandomSource.create(5));
     private static final double PATCH_SCALE = 0.05;
@@ -137,7 +142,12 @@ public final class Snow {
                 else if (Roofs.isSlope(ground) && RANDOM.nextDouble() < fresh / preset.roofShed.get()) roofs.shed(field, solver(field), column);
                 return;
             }
-            double deep = year.snow(column.layers + fresh, place, away && !dry ? preset.snowPerDay.get() * preset.snowyShare.get() : 0, preset.snowSettleDays.get(), preset.snowMelt.get());
+            double melt = preset.snowMelt.get();
+            if (place + season > 0 && column.layers > 0) {
+                melt *= preset.shadeMelt.get() + (1 - preset.shadeMelt.get()) * sunlight(level, x, column.y, z);
+                if (!away) Puddles.pour(chunk, x, z, Math.min(column.layers, melt * (place + season) * days) * preset.meltWater.get());
+            }
+            double deep = year.snow(column.layers + fresh, place, away && !dry ? preset.snowPerDay.get() * preset.snowyShare.get() : 0, preset.snowSettleDays.get(), melt);
             int layers = roofs.carry(field, column, (int) (deep + patch(x, z)));
             if (layers != column.layers) field.set(column, layers);
             if (column.layers > 0 && place + now < 0) drifts = true;
@@ -180,6 +190,18 @@ public final class Snow {
             }
             return polls == 0;
         }
+    }
+
+    /** How much of a day's sun gets here, from 0 to 1. It crosses the sky from east to west, so only what stands on those two sides gives shade. */
+    static double sunlight(ServerLevel level, int x, int y, int z) {
+        // Below evergreen trees not even the noon sun gets through.
+        double noon = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) > y + SnowField.DEEPEST / SnowField.FULL ? 0 : 0.5;
+        return noon + (isShaded(level, x, y, z, 1) ? 0 : 0.25) + (isShaded(level, x, y, z, -1) ? 0 : 0.25);
+    }
+
+    private static boolean isShaded(ServerLevel level, int x, int y, int z, int side) {
+        for (int i = 1; i <= SHADE_REACH; i++) if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + i * side, z) - y > i * SUN_SLOPE + 1) return true;
+        return false;
     }
 
     /** Lets the wind blow over the snow around a chunk for this many sweeps at once. A debug tool. Returns how many layers moved. */

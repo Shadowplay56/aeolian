@@ -9,6 +9,7 @@ import dev.aeolian.earlygame.EarlyGame;
 import dev.aeolian.food.Food;
 import dev.aeolian.seasons.Seasons;
 import dev.aeolian.snow.Snow;
+import dev.aeolian.water.Puddles;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -28,6 +29,7 @@ public final class Aeolian {
         Thirst.register(modBus);
         Seasons.register(modBus);
         Snow.register(modBus);
+        Puddles.register(modBus);
         Warmth.register(modBus);
         Food.register(modBus);
     }

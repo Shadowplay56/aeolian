@@ -38,4 +38,15 @@ public interface DriftField {
 
     /** Puts the lifted block on this column. Returns false if it can't go there right now; dropping it where it was lifted always works. */
     boolean drop(int x, int z);
+
+    /** Moves this many layers at once. Returns how many found room there. */
+    default int move(int fromX, int fromZ, int toX, int toZ, int layers) {
+        for (int moved = 0; moved < layers; moved++) {
+            lift(fromX, fromZ);
+            if (drop(toX, toZ)) continue;
+            drop(fromX, fromZ);
+            return moved;
+        }
+        return layers;
+    }
 }

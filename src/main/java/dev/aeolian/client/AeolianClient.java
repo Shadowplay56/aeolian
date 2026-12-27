@@ -6,9 +6,12 @@ import dev.aeolian.body.Warmth;
 import dev.aeolian.earlygame.EarlyGame;
 import dev.aeolian.food.Food;
 import dev.aeolian.seasons.Seasons;
+import dev.aeolian.water.Puddles;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
@@ -24,6 +27,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.PlayerHeartTypeEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -41,6 +45,11 @@ final class AeolianClient {
     static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EarlyGame.FALLING_TREE.get(), FallingTreeRenderer::new);
         event.registerBlockEntityRenderer(Food.DRYING_RACK_ENTITY.get(), DryingRackRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void onTints(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(List.of(BlockTintSources.water()), Puddles.PUDDLE.get());
     }
 
     @SubscribeEvent

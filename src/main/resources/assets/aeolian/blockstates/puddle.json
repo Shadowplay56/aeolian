@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "depth=1": {
+      "model": "aeolian:block/puddle_1"
+    },
+    "depth=2": {
+      "model": "aeolian:block/puddle_2"
+    },
+    "depth=3": {
+      "model": "aeolian:block/puddle_3"
+    }
+  }
+}

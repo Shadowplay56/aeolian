@@ -19,6 +19,7 @@ import dev.aeolian.earlygame.ProgressionGameTests;
 import dev.aeolian.food.FoodGameTests;
 import dev.aeolian.seasons.SeasonGameTests;
 import dev.aeolian.snow.SnowGameTests;
+import dev.aeolian.water.PuddleGameTests;
 import dev.aeolian.wind.DuneGameTests;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -95,6 +96,7 @@ public final class AeolianGameTests {
         TESTS.putAll(ThirstGameTests.TESTS);
         TESTS.putAll(SeasonGameTests.TESTS);
         TESTS.putAll(SnowGameTests.TESTS);
+        TESTS.putAll(PuddleGameTests.TESTS);
         TESTS.putAll(WarmthGameTests.TESTS);
         TESTS.putAll(FoodGameTests.TESTS);
     }

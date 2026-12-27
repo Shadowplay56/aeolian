@@ -138,6 +138,20 @@ I prototyped this on a 256x256 wrap-around grid with a constant wind along one a
 
 **Thaw.** Minecraft's sun travels straight overhead from east to west, so there is no naturally shaded north side. Define sun exposure by sampling the heightmap towards the morning, noon and evening sun. Exposed snow melts first, shaded snow last. Each melted layer becomes meltwater, stored as a finite **puddle** amount per column that flows downhill, soaks away and evaporates. It never creates water source blocks. Deep puddles drown crops and turn paths muddy. Ditches and rivers drain them.
 
+**How avalanches, thaw and puddles work in detail (new, milestone 6).** All numbers are defaults from the config.
+
+- **What can come loose:** at least 10 layers on natural ground that falls by about 0.7 blocks per block over the next 4 blocks. Built ground never releases, so nobody loses a house to a snowball on its own roof, but an avalanche from above runs over it.
+- **What sets it off:** a snowball adds a layer and has a chance of 50%, sprinting has 25% per second, an explosion within 5 blocks always does. Walking is safe.
+- **How it runs.** It cracks, and after 2 seconds up to 200 connected columns slide at half a block per tick. They leave the 3 packed layers behind, pick up what they run over, never go uphill or turn back, and lose speed on flat ground, 16 blocks at most. Then the heap spreads until no step is higher than 2 layers. After 3,000 columns it stops wherever it is. One at a time within 64 blocks.
+- **Who stands in it** or on it is carried along and buried. The fall hurts as any fall does. Snow blocks on your head suffocate you, but they dig fast.
+- **Nothing is lost.** Every layer is in the world at any moment. If the game stops in the middle, the snow stays where it is.
+- **Sun.** Noon counts half, morning and evening a quarter each. Only what stands to the east or west gives shade, and what is overhead. Snow in full shade melts at a quarter of the speed. An alley from north to south gets half the sun and keeps ten layers about 0.8 days longer than open ground.
+- **Puddles.** A whole day of rain brings 10 eighths of a block, each melted layer 2. Soil takes in 7 per day, and when it doesn't rain, 0.2 per degree dry up. Water runs downhill, over chunk borders too, and collects in hollows. It shows from 2 eighths on and holds one block at most.
+- **Flat ground is not quite flat.** Invisible bumps of less than one block decide where puddles stand. Otherwise flat land would be wet everywhere or nowhere.
+- **Ditches.** Water finds the lowest way to a river, lake or sea, up to 128 blocks far. A ditch one block deep drains the ground beside it, but not a hollow a few blocks away.
+- **Deep water,** from 4 eighths: paths turn to mud until they are dry again. Crops drown, 10% per game hour (50 seconds), with splashes and a hint first.
+- **You walk and build through puddles** as if they weren't there. After more than a day without anybody near they are gone.
+
 **Summer.** Natural ponds below about 60 surface blocks dry up layer by layer and refill with rain. In biomes without rain (desert, savanna, badlands) they refill in autumn **(changed)**. Remove a whole layer at once, or vanilla water refills itself. Grass yellows with dryness. Lightning can ignite dry grass; fire spreads mainly downwind and stops at water, bare ground, sand and wet areas. Cap the burning area, respect the fire game rule, make it configurable. Burnt ground gives saplings and crops triple growth speed for one season.
 
 **Rain**
@@ -300,3 +314,17 @@ Found in the milestone 5 playtest (2026-12-27):
 | # | Change | Why |
 |---|---|---|
 | 38 | Nobody heals on their own while frozen or without water | A full stomach heals half a heart every 4 seconds, exactly what the cold takes. A well-fed player stood frozen for 40 seconds and lost nothing. Potions and golden apples still work. |
+
+Found while building milestone 6:
+
+| # | Change | Why |
+|---|---|---|
+| 39 | Built ground releases no avalanches | Snow on a steep roof is deep and steep enough. One snowball would have emptied it onto the door. |
+| 40 | One avalanche at a time within 64 blocks, and a limit of 3,000 columns | Two that run into each other would never settle, and a whole mountain at once would stall the server. |
+| 41 | Whoever stands on the snow goes along with it, not only who is hit by it | In the client, the snow slid out from under a sprinting player and left them standing at the top, unharmed. |
+| 42 | Water on its way to a known river is gone at once | Handed from chunk to chunk, it went back and forth between two of them after the river was built over, and piled up without end. |
+| 43 | The bumps in flat ground stay below one block | With higher ones, a bump could dam a ditch, and nobody would have seen why. |
+| 44 | No puddle holds more than one block of water | Deep pits stayed wet for weeks. |
+| 45 | Puddles are gone after a day without anybody near | How the water ran in the meantime can't be worked out afterwards. |
+| 46 | Nothing dries up while it rains | On a mild day, drying and soaking together took nearly all the rain. A field without a ditch never flooded. |
+| 47 | Chunks tell each other not only how far the river is, but also how high the water must stand to get there | Without the height, two chunks each took the other one for a low way out, and flooded fields ran dry over the chunk border. |

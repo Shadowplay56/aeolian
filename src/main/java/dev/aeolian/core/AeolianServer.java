@@ -3,7 +3,9 @@ package dev.aeolian.core;
 import dev.aeolian.Aeolian;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -40,9 +42,18 @@ public final class AeolianServer {
         return current.scheduler;
     }
 
+    /** The chunks of a simulated dimension that are loaded right now, not all of them ticking. */
+    public static LongSet loadedChunks(ServerLevel level) {
+        return current == null ? LongSets.EMPTY_SET : current.loadedChunks.getOrDefault(level.dimension(), LongSets.EMPTY_SET);
+    }
+
     @SubscribeEvent
     static void onStart(ServerAboutToStartEvent event) {
         current = new AeolianServer(event.getServer());
+        List<String> changed = AeolianConfig.changedSettings();
+        if (changed.isEmpty()) Aeolian.LOGGER.info("All settings are at their defaults");
+        else Aeolian.LOGGER.info("{} settings differ from the current defaults:", changed.size());
+        changed.forEach(setting -> Aeolian.LOGGER.info("  {}", setting));
     }
 
     @SubscribeEvent
@@ -92,7 +103,7 @@ public final class AeolianServer {
         ServerLevel level = server.getLevel(dimension);
         LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(ChunkPos.getX(pos), ChunkPos.getZ(pos));
         if (chunk == null) return true;
-        // From milestone 2 on, each module works off the days since LAST_DAY here.
+        // Seasonal state will catch up on the days since LAST_DAY here. Dunes keep their own account, they freeze while unloaded.
         chunk.setData(ChunkData.LAST_DAY, WorldState.get(server).days());
         return true;
     }

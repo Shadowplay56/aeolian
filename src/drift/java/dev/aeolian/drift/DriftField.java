@@ -1,0 +1,37 @@
+package dev.aeolian.drift;
+
+/** The ground as the drift solver sees it: one height per column, with loose material on top of some of them. */
+public interface DriftField {
+    enum Ground {
+        /** Part of the dune field: material lands and moves here. Bare rock, roofs and fences count too. */
+        OPEN,
+        /**
+         * Has a plant on it. It catches everything that comes by, and the wind can't take what is below it. The plant is lost when it
+         * is buried, or when the ground beside it is gone and its own ground slides away.
+         */
+        PLANT,
+        /** Outside the dune field, such as grass. Material never lands here, but the foot of a dune can slide onto it. */
+        EDGE,
+        /** Can't take anything, such as water. Its height still counts. */
+        CLOSED,
+        /** Not loaded, so nothing is known about it. */
+        UNLOADED
+    }
+
+    /** The surface height of columns that are not loaded. */
+    int UNKNOWN = Integer.MIN_VALUE;
+
+    Ground ground(int x, int z);
+
+    /** Height of the surface, or {@link #UNKNOWN}. For water this is the water level, not the bottom. */
+    int surface(int x, int z);
+
+    /** Whether the top block is loose, so it can slide, and blow away unless a plant holds it. */
+    boolean isLoose(int x, int z);
+
+    /** Takes one loose block off this column. The solver always calls {@link #drop} next. */
+    void lift(int x, int z);
+
+    /** Puts the lifted block on this column. Returns false if it can't go there right now; dropping it where it was lifted always works. */
+    boolean drop(int x, int z);
+}

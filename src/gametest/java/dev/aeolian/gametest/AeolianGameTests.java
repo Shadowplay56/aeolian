@@ -6,14 +6,17 @@ import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.AeolianServer;
 import dev.aeolian.core.ChunkData;
 import dev.aeolian.core.Climate;
+import dev.aeolian.core.DriftedSand;
 import dev.aeolian.core.PlacedBlocks;
 import dev.aeolian.core.Season;
 import dev.aeolian.core.Wind;
 import dev.aeolian.core.WorldState;
+import dev.aeolian.wind.DuneGameTests;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
@@ -54,6 +57,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -73,6 +77,8 @@ public final class AeolianGameTests {
         TESTS.put("chunk_data_survives_saving", AeolianGameTests::chunkSaving);
         TESTS.put("chunks_catch_up_on_a_new_day", AeolianGameTests::newDay);
         TESTS.put("commands_answer", AeolianGameTests::commands);
+        TESTS.put("changed_settings_are_listed", AeolianGameTests::changedSettings);
+        TESTS.putAll(DuneGameTests.TESTS);
     }
 
     private AeolianGameTests() {}
@@ -87,7 +93,7 @@ public final class AeolianGameTests {
         var environment = event.registerEnvironment(Aeolian.id("default"));
         for (String name : TESTS.keySet()) {
             event.registerTest(Aeolian.id(name), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, Aeolian.id(name)),
-                    new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 100, 0, true)));
+                    new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 3000, 0, true)));
         }
     }
 
@@ -246,13 +252,20 @@ public final class AeolianGameTests {
         place(helper, Items.DIRT, placed);
         LevelChunk chunk = level.getChunkAt(helper.absolutePos(placed));
         long lastDay = chunk.setData(ChunkData.LAST_DAY, 17L);
+        chunk.setData(ChunkData.SAND_DEBT, 123.5);
+        DriftedSand.add(chunk, 3, 5, 200);
         CompoundTag saved = SerializableChunkData.copyOf(level, chunk).write();
-        chunk.setData(ChunkData.LAST_DAY, lastDay); // other tests share this chunk
+        // Other tests share this chunk.
+        chunk.setData(ChunkData.LAST_DAY, lastDay);
+        chunk.removeData(ChunkData.SAND_DEBT);
+        chunk.removeData(ChunkData.DRIFTED);
 
         ProtoChunk read = SerializableChunkData.parse(level, PalettedContainerFactory.create(level.registryAccess()), saved)
                 .read(level, level.getPoiManager(), level.getChunkSource().chunkMap.storageInfo(), chunk.getPos());
         LevelChunk loaded = ((ImposterProtoChunk) read).getWrapped();
         helper.assertValueEqual(loaded.getData(ChunkData.LAST_DAY), 17L, "last simulated day after reload");
+        helper.assertValueEqual(loaded.getData(ChunkData.SAND_DEBT), 123.5, "work the wind still owes after reload");
+        helper.assertValueEqual(DriftedSand.get(loaded, 3, 5), 200, "blown sand after reload");
         var before = saved.getCompoundOrEmpty("neoforge:attachments").get("aeolian:placed");
         var after = SerializableChunkData.copyOf(level, loaded).write().getCompoundOrEmpty("neoforge:attachments").get("aeolian:placed");
         helper.assertTrue(before != null, "placed blocks should be saved");
@@ -303,16 +316,21 @@ public final class AeolianGameTests {
         BlockPos here = helper.absolutePos(BlockPos.ZERO);
         CommandSourceStack source = level.getServer().createCommandSourceStack().withSource(listener).withLevel(level).withPosition(here.getCenter());
         Map<String, String> expected = new LinkedHashMap<>();
+        expected.put("wind set 0 0", "No wind here.");
+        expected.put("simulate 10", "There is no wind here.");
         expected.put("wind set 270 0.8", "Wind blows to the east (270 degrees), strength 0.80, fixed by command");
         expected.put("wind set natural", "Wind blows to the ");
         expected.put("wind get", "Wind blows to the ");
         expected.put("season set winter 5", "winter, day 5 of 24");
         expected.put("season set spring", "spring, day 1 of 24");
         expected.put("season get", "spring, day 1 of 24");
-        expected.put("simulate 10", "Moving sand arrives with milestone 2.");
+        expected.put("simulate 3", "3 of 3 sweeps over 0 dune chunks in ");
+        expected.put("debug markbuilt ~ ~-1 ~ ~1 ~-1 ~", "Marked ");
+        expected.put("debug markbuilt ~-8 ~ ~-8 ~8 ~200 ~8", "limit is 32768");
+        expected.put("debug built", "A player is required");
         expected.put("debug heightmap", "Surface from y ");
         expected.put("debug temperature", " degrees C = biome ");
-        expected.put("debug built ~ ~-1 ~", " is natural");
+        expected.put("debug built ~ ~-1 ~", " is ");
         expected.put("debug stability", "Cave stability arrives with milestone 8.");
         expected.put("debug air", "Bad air arrives with milestone 8.");
         expected.put("perf", "Aeolian: average ");
@@ -322,6 +340,28 @@ public final class AeolianGameTests {
             Aeolian.LOGGER.info("/aeolian {} -> {}", command, answers);
             helper.assertTrue(answers.size() == 1 && answers.getFirst().contains(answer), "/aeolian " + command + " answered " + answers);
         });
+        FakePlayer player = FakePlayerFactory.getMinecraft(level);
+        BlockPos block = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(block, Blocks.SANDSTONE.defaultBlockState());
+        PlacedBlocks.markAll(level, block, block);
+        player.snapTo(block.getX() + 0.5, block.getY() + 3, block.getZ() + 0.5, 0, 90);
+        answers.clear();
+        level.getServer().getCommands().performPrefixedCommand(source.withEntity(player), "aeolian debug built");
+        helper.assertValueEqual(answers, List.of("Sandstone is built (placed by a player)"), "answer when looking straight down");
+        helper.succeed();
+    }
+
+    private static void changedSettings(GameTestHelper helper) {
+        helper.assertValueEqual(AeolianConfig.changedSettings(), List.of(), "changed settings in a fresh config");
+        AeolianConfig.DAYS_PER_SEASON.set(30);
+        AeolianConfig.preset().winter.set(-40.0);
+        try {
+            helper.assertValueEqual(List.copyOf(new TreeSet<>(AeolianConfig.changedSettings())),
+                    List.of("daysPerSeason = 30 (default 24)", "presets.normal.temperature.winter = -40.0 (default -24.0)"), "changed settings");
+        } finally {
+            AeolianConfig.DAYS_PER_SEASON.set(24);
+            AeolianConfig.preset().winter.set(-24.0);
+        }
         helper.succeed();
     }
 }

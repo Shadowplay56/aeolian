@@ -2,11 +2,12 @@
 
 - [x] **1. Foundation:** project, config, scheduler, climate and wind service, debug commands, CI build, game-test setup.
   - Also done early, because blocks placed before it exists can never be recognised: placed-block tracking.
-  - [ ] User playtest
-- [ ] **2. Dunes:** solver with unit tests, then in-world sand, then villages. *Go/no-go for the whole idea: before/after screenshots or heightmaps at 0, 25, 100 and 200 sweeps.*
-  - Sand loop tested on hilly ground and with two separate players
-  - Let the user compare 0.5 and 1 sweep per day
-  - `/aeolian simulate`
+  - [x] User playtest (2026-12-27)
+- [x] **2. Dunes:** solver with unit tests, in-world sand, villages, `/aeolian simulate`, `debug markbuilt`. Pictures at 0, 25, 100 and 200 sweeps: `docs/milestone2/`.
+  - Measured in a real desert with a village (one player, simulation distance 16, 1 sweep per day): Aeolian 0.11 ms per tick on average, longest 5.2 ms, 9,390 blocks changed per minute. At 20 sweeps per day: 0.61 ms, longest 5.4 ms, 121,370 blocks. Sand count exactly the same before and after, also after reopening the world.
+  - [ ] User playtest and go/no-go for the whole idea
+  - [ ] User picks 0.5 or 1 sweep per day
+  - [ ] Two real players at once (so far only a solver test with two separate areas)
 - [ ] **3. Early game:** steps 1 to 10, felling, thirst.
   - Loose rocks everywhere, dead trees within about 150 blocks of any desert position
   - Progression test also lists every vanilla recipe or drop that skips a step

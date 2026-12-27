@@ -14,14 +14,16 @@ public final class WorkScheduler {
         boolean step();
     }
 
-    public record Stats(double averageMs, double maxMs, int ticks, int pending) {}
+    public record Stats(double averageMs, double maxMs, int ticks, int pending, long blocksChanged) {}
 
     private static final int WINDOW = 1200;
 
     private final LinkedHashMap<Object, Work> queue = new LinkedHashMap<>();
     private final long[] history = new long[WINDOW];
+    private final int[] changeHistory = new int[WINDOW];
     private final LongSupplier nanoClock;
     private int ticks;
+    private int changes;
 
     public WorkScheduler(LongSupplier nanoClock) {
         this.nanoClock = nanoClock;
@@ -30,6 +32,11 @@ public final class WorkScheduler {
     /** Queues work. If work with this key is already waiting, the new one is merged into it, so work must read what it owes from the world. */
     public void submit(Object key, Work work) {
         queue.putIfAbsent(key, work);
+    }
+
+    /** Work reports the blocks it changed, so perf can tell a busy minute from an idle one. */
+    public void countChanges(int blocks) {
+        changes += blocks;
     }
 
     public void tick(long budgetNanos) {
@@ -42,7 +49,10 @@ public final class WorkScheduler {
             }
             used = nanoClock.getAsLong() - start;
         }
-        history[ticks++ % WINDOW] = used;
+        history[ticks % WINDOW] = used;
+        changeHistory[ticks % WINDOW] = changes;
+        changes = 0;
+        ticks++;
     }
 
     /** Average and maximum over the last minute (1200 ticks). */
@@ -50,10 +60,12 @@ public final class WorkScheduler {
         int n = Math.min(ticks, WINDOW);
         long sum = 0;
         long max = 0;
+        long changed = 0;
         for (int i = 0; i < n; i++) {
             sum += history[i];
             max = Math.max(max, history[i]);
+            changed += changeHistory[i];
         }
-        return new Stats(n == 0 ? 0 : sum / 1e6 / n, max / 1e6, n, queue.size());
+        return new Stats(n == 0 ? 0 : sum / 1e6 / n, max / 1e6, n, queue.size(), changed);
     }
 }

@@ -29,12 +29,12 @@ One jar with independent modules: `wind`, `seasons`, `snow`, `fire`, `water`, `e
 - **Wind service.** One prevailing direction and strength per dimension. The direction may wobble by about ±20° and drift slowly over a season. It must not jump randomly, or dunes never migrate.
 - **Drift solver.** One heightfield algorithm (section 4) for sand, snow and leaves with different parameters. It is **pure Java without Minecraft imports**, so it can be unit-tested headlessly at high speed.
 - **Work scheduler.** All world changes go through one queue with a time budget per tick (default 3 ms total, configurable). When over budget, work is delayed, never dropped.
-- **Placed-block tracking (changed).** A per-chunk record of every player-placed block, one bit per block, stored only for 16x16x16 sections that contain any. Generated structure pieces (villages etc.) also count as built, not natural. The mark follows a block that falls or is pushed by a piston. Saplings are not marked, so a planted tree is a natural tree. Blocks placed before the mod was installed, by commands or by dispensers are unknown, so the README recommends new worlds.
+- **Placed-block tracking (changed).** A per-chunk record of every player-placed block, one bit per block, stored only for 16x16x16 sections that contain any. Generated structure pieces (villages etc.) also count as built, not natural. **(changed)** Sand the wind blew onto them does not: each chunk counts the blown sand per column on such protected ground, and only that much may be blown or dug away again. The mark follows a block that falls or is pushed by a piston. Saplings are not marked, so a planted tree is a natural tree. Blocks placed before the mod was installed, by commands or by dispensers are unknown, so the README recommends new worlds.
 - **Balance numbers (new).** Every balance number (drop chances, drain rates, damage, collapse odds, warning times, yields) lives in the one server config, in a named preset (`preset = "normal"`, values under `[presets.normal]`). Never hardcode one. Only `normal` is built; a harsher preset may come later. Loot tables read their chances from the config. Recipe costs (3 fibres = 1 rope) stay in the recipe files, because recipes can't read a config.
 - **Time.** Work follows the day counter. Aeolian keeps its own calendar that follows the game clock but never runs back when the time is set back. If players sleep, queue the skipped work over the next minutes. Store each chunk's last-simulated time. Seasonal state (snow depth, ice, leaves) is computed directly on load; dunes simply freeze while unloaded.
 - **Scope.** Overworld only by default. The Nether and End keep only thirst.
 
-Debug commands, needed from milestone 1: `/aeolian wind set|get`, `season set`, `simulate <sweeps>` (fast-forward the loaded area), `debug heightmap|temperature|stability|air`, `perf`.
+Debug commands, needed from milestone 1: `/aeolian wind set|get`, `season set`, `simulate <sweeps>` (fast-forward the area around you), `debug heightmap|temperature|stability|air`, `debug built [pos]` (without a position: the block you look at), `debug markbuilt <from> <to>` (marks everything in a box as built, for test houses made with /fill), `perf`. At startup the log lists every setting that differs from its current default.
 
 ## 4. Drift solver: sand
 
@@ -81,8 +81,12 @@ I prototyped this on a 256x256 wrap-around grid with a constant wind along one a
 - Only natural sand moves. Player-placed sand stays. Red sand works the same and keeps its colour.
 - Never replace a non-replaceable block, a block entity or a fluid source. Never place sand into a player, villager or animal; skip that move.
 - **(changed)** Sand never lands by a hop on grass, plants or water, so the desert does not spread over the map. The foot of a dune may slide onto them; that sand keeps moving with the dune. Keep the sandstone base; bare patches between dunes are intended.
+- **Water is a flat edge at water level, not a pit (new).** A water column never receives or loses sand; sand that reaches it goes round the loop. Sand touching water stays, so shores don't wash away.
+- **Small gaps don't end a row (new).** Sand is blown across up to 5 columns of grass, water or other blocked ground. Only a wider gap ends the dune field. So a cactus, a bush or a well doesn't cut it in two.
+- **Plants (new).** A plant catches passing sand and holds the sand below it against the wind. It is lost when it is buried, or when the ground beside it is gone and its own sand slides away; otherwise every bush would end up on a pillar.
+- **Caves (new).** Sand with nothing solid right below it stays, so the wind never opens a cave.
 - Sand never breaks roofs, otherwise nothing could be uncovered later. It piles against walls and doors but does not fill closed rooms.
-- Villagers trapped by sand slowly dig out their own door. Players can use fences and walls as sand traps.
+- Villagers trapped by sand slowly dig out their own door **(new)**: one block every 5 seconds (preset value `villages.digSeconds`) from wooden doors within 6 blocks, thrown on a lower spot about 6 blocks away. Players can use fences and walls as sand traps.
 
 ## 5. Seasons, snow, leaves, water, fire
 
@@ -191,7 +195,18 @@ Agreed on 2026-12-27, before milestone 1.
 | 8 | Rain exposure adds up and dries off | "A full rainy day" almost never happens in one go. |
 | 9 | Balance numbers in config presets | Requested on 2026-12-27. |
 
-Open questions for later milestones:
+Found while building milestone 2:
 
-- **Milestone 2:** a structure piece's box can also contain natural sand and air. Drifted sand inside it must stay movable, or villages would never be uncovered.
-- **Milestone 2:** a row ends at the first column that is not dune ground. Check that a single cactus or bush does not cut a dune field in two.
+| # | Change | Why |
+|---|---|---|
+| 10 | Water columns are closed at water level | Requested. The heightmap already counts water as surface: in the playtest world all 146,250 water columns were reported at water level, and the points as low as y 19 are stone in dry ravines. |
+| 11 | Blown sand on structures is counted per column | A village's box also contains its natural sand floor. Without the count the wind either digs up the floor or never uncovers the village. |
+| 12 | Rows cross gaps of up to 5 columns | A single cactus or well would cut a dune field in two. |
+| 13 | Plants topple when the ground beside them is gone | In a real desert, bushes and dry grass were left on pillars 3 to 4 blocks high. |
+| 14 | Sand right above a cave stays | Natural sand often lies over caves. Taking it opened the cave, and the dune fell in. |
+
+Known limits:
+
+- Buried and toppled plants don't come back, so deserts slowly lose their dry grass and bushes.
+- A cactus keeps the sand below it, so it can end up on a small pillar.
+- Near a border between desert and badlands the two sand colours slowly mix.

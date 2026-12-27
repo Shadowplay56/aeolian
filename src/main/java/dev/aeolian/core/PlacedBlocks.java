@@ -78,11 +78,23 @@ public final class PlacedBlocks {
     /** True for blocks the simulation must leave alone: placed by a player or part of a generated structure such as a village. */
     public static boolean isBuilt(ServerLevel level, BlockPos pos) {
         return isPlaced(level, pos)
-                || !level.getBlockState(pos).isAir() && level.structureManager().getStructureWithPieceAt(pos, structure -> true).isValid();
+                || !level.getBlockState(pos).isAir() && !DriftedSand.isDrifted(level, pos)
+                && level.structureManager().getStructureWithPieceAt(pos, structure -> true).isValid();
     }
 
     public static boolean isPlaced(ServerLevel level, BlockPos pos) {
         return isMarked(level, pos) && !level.getBlockState(pos).isAir();
+    }
+
+    /** Marks every block in this box as placed by a player. Returns how many. */
+    public static int markAll(ServerLevel level, BlockPos from, BlockPos to) {
+        int marked = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+            if (level.getBlockState(pos).isAir()) continue;
+            mark(level, pos, true);
+            marked++;
+        }
+        return marked;
     }
 
     public static void clear(ServerLevel level, BlockPos pos) {
@@ -119,7 +131,9 @@ public final class PlacedBlocks {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onBreak(BreakBlockEvent event) {
-        if (event.getLevel() instanceof ServerLevel level) clear(level, event.getPos());
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        clear(level, event.getPos());
+        DriftedSand.forget(level, event.getPos());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

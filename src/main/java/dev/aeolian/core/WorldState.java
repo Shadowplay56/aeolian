@@ -70,6 +70,11 @@ public final class WorldState extends SavedData {
         return days;
     }
 
+    /** Days passed including the time of day. Only goes back when someone turns the clock back within a day. */
+    public double elapsed() {
+        return days + dayFraction;
+    }
+
     /** Position in the year, in days; the fraction is the time of day, starting at sunrise. */
     public double calendarDay() {
         return days + seasonShift + dayFraction;

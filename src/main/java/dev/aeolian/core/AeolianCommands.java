@@ -7,12 +7,15 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.aeolian.Aeolian;
+import dev.aeolian.drift.DriftField;
+import dev.aeolian.wind.Dunes;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Locale;
 import javax.imageio.ImageIO;
 import net.minecraft.commands.CommandSourceStack;
@@ -22,9 +25,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -32,6 +38,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 @EventBusSubscriber(modid = Aeolian.MOD_ID)
 public final class AeolianCommands {
     private static final int HEIGHTMAP_CHUNKS = 10;
+    private static final int SIMULATE_CHUNKS = 16;
+    private static final double LOOK_DISTANCE = 64;
+    private static final SimpleCommandExceptionType NOT_LOOKING = new SimpleCommandExceptionType(Component.literal("Look at a block, or give a position."));
 
     private AeolianCommands() {}
 
@@ -57,15 +66,19 @@ public final class AeolianCommands {
                 .then(literal("season")
                         .then(literal("get").executes(c -> showSeason(c.getSource())))
                         .then(seasonSet))
-                .then(literal("simulate").then(argument("sweeps", IntegerArgumentType.integer(1)).executes(notYet("Moving sand", 2))))
+                .then(literal("simulate").then(argument("sweeps", IntegerArgumentType.integer(1)).executes(c -> simulate(c.getSource(), IntegerArgumentType.getInteger(c, "sweeps")))))
                 .then(literal("debug")
                         .then(literal("heightmap").executes(c -> heightmap(c.getSource())))
                         .then(literal("temperature")
                                 .executes(c -> showTemperature(c.getSource(), BlockPos.containing(c.getSource().getPosition())))
                                 .then(argument("pos", BlockPosArgument.blockPos())
                                         .executes(c -> showTemperature(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos")))))
-                        .then(literal("built").then(argument("pos", BlockPosArgument.blockPos())
-                                .executes(c -> showBuilt(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos")))))
+                        .then(literal("built")
+                                .executes(c -> showBuilt(c.getSource(), lookedAt(c.getSource())))
+                                .then(argument("pos", BlockPosArgument.blockPos())
+                                        .executes(c -> showBuilt(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos")))))
+                        .then(literal("markbuilt").then(argument("from", BlockPosArgument.blockPos()).then(argument("to", BlockPosArgument.blockPos())
+                                .executes(c -> markBuilt(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "from"), BlockPosArgument.getLoadedBlockPos(c, "to"))))))
                         .then(literal("stability").executes(notYet("Cave stability", 8)))
                         .then(literal("air").executes(notYet("Bad air", 8))))
                 .then(literal("perf").executes(c -> showPerf(c.getSource()))));
@@ -121,38 +134,74 @@ public final class AeolianCommands {
         return say(source, "%s is %s", level.getBlockState(pos).getBlock().getName().getString(), verdict);
     }
 
-    private static int showPerf(CommandSourceStack source) {
-        WorkScheduler.Stats stats = AeolianServer.scheduler().stats();
-        return say(source, "Aeolian: average %.3f ms, longest %.3f ms per tick over the last %d ticks; %d jobs waiting",
-                stats.averageMs(), stats.maxMs(), stats.ticks(), stats.pending());
+    private static BlockPos lookedAt(CommandSourceStack source) throws CommandSyntaxException {
+        if (source.getPlayerOrException().pick(LOOK_DISTANCE, 1, false) instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            return hit.getBlockPos();
+        }
+        throw NOT_LOOKING.create();
     }
 
-    /** Writes a picture of the loaded surface around the source: brighter is higher, black is unloaded. */
+    private static int markBuilt(CommandSourceStack source, BlockPos from, BlockPos to) {
+        BoundingBox box = BoundingBox.fromCorners(from, to);
+        long volume = (long) box.getXSpan() * box.getYSpan() * box.getZSpan();
+        int limit = source.getLevel().getGameRules().get(GameRules.MAX_BLOCK_MODIFICATIONS);
+        if (volume > limit) {
+            source.sendFailure(Component.literal("That box has " + volume + " blocks, the limit is " + limit + " (game rule max_block_modifications)."));
+            return 0;
+        }
+        return say(source, "Marked %d blocks as built", PlacedBlocks.markAll(source.getLevel(), from, to));
+    }
+
+    private static int simulate(CommandSourceStack source, int sweeps) {
+        ServerLevel level = source.getLevel();
+        if (WorldState.get(source.getServer()).wind(level).strength() == 0) {
+            source.sendFailure(Component.literal("There is no wind here."));
+            return 0;
+        }
+        Dunes.Result result = Dunes.of(level).simulate(ChunkPos.containing(BlockPos.containing(source.getPosition())), SIMULATE_CHUNKS, sweeps);
+        return say(source, "%d of %d sweeps over %d dune chunks in %.1f s, sand moved %d times%s", result.sweeps(), sweeps, result.chunks(), result.seconds(),
+                result.blocks(), result.sweeps() < sweeps ? ". Stopped to keep the server alive; run it again for more" : "");
+    }
+
+    private static int showPerf(CommandSourceStack source) {
+        WorkScheduler.Stats stats = AeolianServer.scheduler().stats();
+        return say(source, "Aeolian: average %.3f ms, longest %.3f ms per tick over the last %d ticks; %d blocks changed; %d jobs waiting",
+                stats.averageMs(), stats.maxMs(), stats.ticks(), stats.blocksChanged(), stats.pending());
+    }
+
+    /**
+     * Writes a picture of the surface around the source, lit from the west so dunes stand out. Yellow is sand the wind can move,
+     * blue is water, green is ground that ends a dune field, grey is anything else, black is not loaded. Brighter is higher.
+     */
     private static int heightmap(CommandSourceStack source) {
         ServerLevel level = source.getLevel();
-        int centerX = SectionPos.blockToSectionCoord(source.getPosition().x);
-        int centerZ = SectionPos.blockToSectionCoord(source.getPosition().z);
+        DriftField field = Dunes.of(level).view();
         int size = (2 * HEIGHTMAP_CHUNKS + 1) * 16;
-        int[] heights = new int[size * size];
+        int fromX = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(source.getPosition().x) - HEIGHTMAP_CHUNKS);
+        int fromZ = SectionPos.sectionToBlockCoord(SectionPos.blockToSectionCoord(source.getPosition().z) - HEIGHTMAP_CHUNKS);
         int low = Integer.MAX_VALUE;
         int high = Integer.MIN_VALUE;
-        Arrays.fill(heights, Integer.MIN_VALUE);
-        for (int i = 0; i < heights.length; i++) {
-            int x = i % size;
-            int z = i / size;
-            LevelChunk chunk = level.getChunkSource().getChunkNow(centerX - HEIGHTMAP_CHUNKS + x / 16, centerZ - HEIGHTMAP_CHUNKS + z / 16);
-            if (chunk == null) continue;
-            heights[i] = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x % 16, z % 16);
-            low = Math.min(low, heights[i]);
-            high = Math.max(high, heights[i]);
+        for (int i = 0; i < size * size; i++) {
+            int y = field.surface(fromX + i % size, fromZ + i / size);
+            if (y == DriftField.UNKNOWN) continue;
+            low = Math.min(low, y);
+            high = Math.max(high, y);
         }
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
-        for (int i = 0; i < heights.length; i++) {
-            if (heights[i] == Integer.MIN_VALUE) continue;
-            int shade = 40 + 215 * (heights[i] - low) / Math.max(1, high - low);
-            image.setRGB(i % size, i / size, shade << 16 | shade << 8 | shade);
+        for (int i = 0; i < size * size; i++) {
+            int x = fromX + i % size;
+            int z = fromZ + i / size;
+            int y = field.surface(x, z);
+            if (y == DriftField.UNKNOWN) continue;
+            int west = field.surface(x - 1, z);
+            double slope = west == DriftField.UNKNOWN ? 0 : Math.clamp(y - west, -2, 2);
+            double light = (0.45 + 0.4 * (y - low) / Math.max(1, high - low)) * (1 + 0.15 * slope);
+            int color = field.isLoose(x, z) ? 0xFFDC82 : !level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty() ? 0x4678FF
+                    : field.ground(x, z) == DriftField.Ground.EDGE ? 0x78BE5A : 0xBEB4AA;
+            image.setRGB(i % size, i / size, shade(color >> 16, light) << 16 | shade(color >> 8, light) << 8 | shade(color, light));
         }
-        Path file = source.getServer().getWorldPath(LevelResource.ROOT).resolve(Aeolian.MOD_ID).resolve("heightmap_" + level.getGameTime() + ".png").toAbsolutePath().normalize();
+        Path file = source.getServer().getWorldPath(LevelResource.ROOT).resolve(Aeolian.MOD_ID)
+                .resolve("heightmap_" + level.getGameTime() + ".png").toAbsolutePath().normalize();
         try {
             Files.createDirectories(file.getParent());
             ImageIO.write(image, "png", file.toFile());
@@ -160,6 +209,10 @@ public final class AeolianCommands {
             source.sendFailure(Component.literal("Could not write " + file + ": " + e.getMessage()));
             return 0;
         }
-        return say(source, "Surface from y %d to %d, saved to %s", low, high, file);
+        return say(source, "Surface from y %d to %d, saved to %s", low - 1, high - 1, file);
+    }
+
+    private static int shade(int channel, double light) {
+        return Math.clamp((int) ((channel & 255) * light), 0, 255);
     }
 }

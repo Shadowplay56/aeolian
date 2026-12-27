@@ -1,5 +1,7 @@
 package dev.aeolian.core;
 
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +24,7 @@ public final class AeolianConfig {
         public final ModConfigSpec.DoubleValue winter;
         public final ModConfigSpec.DoubleValue dayNight;
         public final ModConfigSpec.DoubleValue coolingPer100Blocks;
+        public final ModConfigSpec.IntValue villagerDigSeconds;
 
         private Preset(ModConfigSpec.Builder builder, String name) {
             builder.push(name);
@@ -32,6 +35,9 @@ public final class AeolianConfig {
             winter = builder.defineInRange("winter", -24.0, -100, 100);
             dayNight = builder.comment("Noon is this much warmer than the day's average, midnight this much colder.").defineInRange("dayNight", 4.0, 0, 50);
             coolingPer100Blocks = builder.comment("Every 100 blocks above sea level are this much colder.").defineInRange("coolingPer100Blocks", 8.0, 0, 100);
+            builder.pop();
+            builder.push("villages");
+            villagerDigSeconds = builder.comment("Seconds a villager needs to shovel one block of sand away from a blocked door.").defineInRange("digSeconds", 5, 1, 3600);
             builder.pop(2);
         }
     }
@@ -49,6 +55,7 @@ public final class AeolianConfig {
     public static final ModConfigSpec.DoubleValue WIND_WOBBLE;
     public static final ModConfigSpec.DoubleValue WIND_STRENGTH;
     public static final ModConfigSpec.DoubleValue WIND_STRENGTH_VARIATION;
+    public static final ModConfigSpec.DoubleValue DUNE_SWEEPS_PER_DAY;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -70,6 +77,8 @@ public final class AeolianConfig {
         WIND_WOBBLE = builder.comment("Degrees it wobbles to either side within a few days.").defineInRange("wobbleDegrees", 20.0, 0, 90);
         WIND_STRENGTH = builder.comment("Average strength, 0 (calm) to 1 (storm).").defineInRange("strength", 0.6, 0, 1);
         WIND_STRENGTH_VARIATION = builder.defineInRange("strengthVariation", 0.3, 0, 1);
+        DUNE_SWEEPS_PER_DAY = builder.comment("How fast dunes move: the chances per day each column of sand gets to move in average wind. Stronger wind moves more.")
+                .defineInRange("duneSweepsPerDay", 1.0, 0, 100);
         builder.pop();
 
         PRESET = builder.comment("Which set of balance numbers below is used.")
@@ -92,6 +101,23 @@ public final class AeolianConfig {
 
     public static boolean simulates(Level level) {
         return DIMENSIONS.get().contains(level.dimension().identifier().toString());
+    }
+
+    /** Every setting that is not at its default, as "wind.strength = 0.5 (default 0.6)". */
+    public static List<String> changedSettings() {
+        List<String> changed = new ArrayList<>();
+        collectChanges(SPEC.getValues(), changed);
+        return changed;
+    }
+
+    private static void collectChanges(UnmodifiableConfig section, List<String> changed) {
+        for (Object entry : section.valueMap().values()) {
+            if (entry instanceof UnmodifiableConfig inner) {
+                collectChanges(inner, changed);
+            } else if (entry instanceof ModConfigSpec.ConfigValue<?> value && !value.get().equals(value.getDefault())) {
+                changed.add(String.join(".", value.getPath()) + " = " + value.get() + " (default " + value.getDefault() + ")");
+            }
+        }
     }
 
     public static Preset preset() {

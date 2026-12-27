@@ -9,10 +9,12 @@ base.archivesName = mod_id
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 sourceSets {
+    // The drift solver. Has no Minecraft on its classpath, so it can't depend on it by accident.
+    drift
     // In-game tests: loaded by the dev runs, never part of the jar.
     gametest {
-        compileClasspath += main.output
-        runtimeClasspath += main.output
+        compileClasspath += main.output + drift.output
+        runtimeClasspath += main.output + drift.output
     }
 }
 
@@ -37,18 +39,24 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
+            sourceSet sourceSets.drift
             sourceSet sourceSets.gametest
         }
     }
 }
 
 dependencies {
+    implementation sourceSets.drift.output
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('test') { useJUnitPlatform() }
+tasks.named('jar') { from sourceSets.drift.output }
+tasks.named('test') {
+    useJUnitPlatform()
+    systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
+}
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {

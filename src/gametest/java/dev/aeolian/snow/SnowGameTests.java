@@ -497,8 +497,12 @@ public final class SnowGameTests {
         int before = total(level, foot, 2);
         var cow = cow(level, start.getX() + 4.5, foot.getY() + 6 + 1.5, start.getZ() + 0.5);
         var climber = cow(level, start.getX() - 2.5, foot.getY() + 12 + 1.5, start.getZ() + 3.5);
+        // A cave right below the slope.
+        fill(level, foot.offset(-15, 0, -7), foot.offset(-12, 1, -5), Blocks.AIR);
+        var caver = cow(level, start.getX() + 3.5, foot.getY(), start.getZ() - 5.5);
         double top = climber.getX();
         double from = cow.getX();
+        double inside = caver.getX();
         helper.assertTrue(Avalanches.release(level, start.getX(), start.getZ()), "12 layers on a steep slope should come loose");
         helper.assertFalse(Avalanches.release(level, start.getX(), start.getZ() + 1), "one at a time");
         int[] deepest = {0};
@@ -515,7 +519,9 @@ public final class SnowGameTests {
             helper.assertTrue(cow.getX() > from + 3, "the cow should be swept to the foot of the slope, not only by " + (cow.getX() - from));
             helper.assertTrue(deepest[0] >= 10, "and buried, not only " + deepest[0] + " layers deep");
             helper.assertTrue(climber.getX() > top + 5, "the snow should not slide away from under whoever stands at the top: " + (climber.getX() - top) + " blocks");
+            helper.assertValueEqual(caver.getX(), inside, "where somebody in a cave below stands");
             cow.discard();
+            caver.discard();
             climber.discard();
         }).thenSucceed();
     }
@@ -552,6 +558,17 @@ public final class SnowGameTests {
             player.tickCount = 20;
             preset.sprintRelease.set(1.0);
             withSnow(() -> net.neoforged.neoforge.event.EventHooks.firePlayerTickPost(player));
+        }).thenIdle(2).thenExecute(calm).thenExecute(() -> {
+            // Deep below the snow, in a cave.
+            TestPlayer player = new TestPlayer(helper);
+            player.snapTo(top.getX() + 0.5, foot.getY(), top.getZ() + 0.5);
+            player.setOnGround(true);
+            player.tickCount = 20;
+            player.setSprinting(true);
+            withSnow(() -> {
+                net.neoforged.neoforge.event.EventHooks.firePlayerTickPost(player);
+                level.explode(null, top.getX() + 0.5, foot.getY() - 3, top.getZ() + 0.5, 1, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+            });
         }).thenIdle(2).thenExecute(calm).thenExecute(() -> {
             TestPlayer player = new TestPlayer(helper);
             player.snapTo(top.getX() + 0.5, top.getY() + 0.5, top.getZ() + 0.5);

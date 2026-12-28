@@ -123,7 +123,7 @@ public final class SnowField implements DriftField {
         if (column.chunk == null) return Ground.UNLOADED;
         BlockState below = column.chunk.getBlockState(cursor.set(column.x, column.y - 1, column.z));
         boolean holds = !below.is(BlockTags.CANNOT_SUPPORT_SNOW_LAYER)
-                && (below.is(BlockTags.SUPPORT_OVERRIDE_SNOW_LAYER) || Block.isFaceFull(below.getCollisionShape(level, cursor), Direction.UP));
+                && (below.is(BlockTags.SUPPORT_OVERRIDE_SNOW_LAYER) || below.isCollisionShapeFullBlock(level, cursor) || Block.isFaceFull(below.getCollisionShape(level, cursor), Direction.UP));
         if (!holds) return Ground.CLOSED;
         BlockState here = column.chunk.getBlockState(cursor.set(column.x, column.y, column.z));
         // Below a low branch snow stops growing, but it can still melt.

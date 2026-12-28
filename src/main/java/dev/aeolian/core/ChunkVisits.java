@@ -1,0 +1,141 @@
+package dev.aeolian.core;
+
+import dev.aeolian.core.AeolianConfig.Part;
+import dev.aeolian.food.FoodStorage;
+import dev.aeolian.seasons.Leaves;
+import dev.aeolian.snow.Snow;
+import dev.aeolian.water.Puddles;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
+import org.jspecify.annotations.Nullable;
+
+/** Brings the chunks of one dimension up to date, one after the other: first those that a player waits for, and always the nearest one. */
+final class ChunkVisits implements WorkScheduler.Work {
+    /** After more days than this, whoever comes back would see the land change. */
+    private static final double LONG_AWAY = 1;
+
+    private final ServerLevel level;
+    private final LongSet loaded = new LongOpenHashSet();
+    /** Players get these when they are up to date. Otherwise they would watch the snow of a whole winter appear at once. */
+    private final LongSet wanted = new LongOpenHashSet();
+    private final LongSet waiting = new LongOpenHashSet();
+    /** What is left to do in the chunk at {@link #at}. */
+    private final Deque<WorkScheduler.Work> parts = new ArrayDeque<>();
+    private long at;
+
+    ChunkVisits(ServerLevel level) {
+        this.level = level;
+    }
+
+    void load(long pos) {
+        loaded.add(pos);
+        for (int i = 0; i < 9; i++) if (isSurrounded(beside(pos, i))) waiting.add(beside(pos, i));
+    }
+
+    void unload(long pos) {
+        for (LongSet chunks : List.of(loaded, wanted, waiting)) chunks.remove(pos);
+        if (pos == at) parts.clear();
+    }
+
+    /** The game is about to send this chunk to a player. */
+    void want(LevelChunk chunk) {
+        Double last = chunk.getExistingDataOrNull(ChunkData.LAST_DAY);
+        if (last == null || WorldState.get(level.getServer()).calendarDay() - last > LONG_AWAY) wanted.add(chunk.getPos().pack());
+    }
+
+    /** It is time to look at this chunk again. */
+    void add(long pos) {
+        waiting.add(pos);
+    }
+
+    /** All chunks that are loaded, not all of them ticking. */
+    LongSet loaded() {
+        return loaded;
+    }
+
+    boolean isWanted(long pos) {
+        return wanted.contains(pos);
+    }
+
+    int size() {
+        return wanted.size() + waiting.size();
+    }
+
+    /** A visit looks over the edge, for shade and drifting snow. Were nothing there, the game would stop to create it. */
+    private boolean isSurrounded(long pos) {
+        for (int i = 0; i < 9; i++) if (!loaded.contains(beside(pos, i))) return false;
+        return true;
+    }
+
+    private static long beside(long pos, int i) {
+        return ChunkPos.pack(ChunkPos.getX(pos) + i % 3 - 1, ChunkPos.getZ(pos) + i / 3 - 1);
+    }
+
+    @Override
+    public boolean step() {
+        if (parts.isEmpty()) {
+            LongSet next = wanted.isEmpty() ? waiting : wanted;
+            if (next.isEmpty()) return true;
+            at = nearest(next, level.players().stream().mapToLong(player -> player.chunkPosition().pack()).toArray());
+            waiting.remove(at);
+            LevelChunk chunk = chunk();
+            // The game only sends what has all its neighbours.
+            if (chunk != null && (next == wanted || isSurrounded(at))) visit(chunk);
+        } else if (chunk() == null) {
+            parts.clear();
+        } else if (parts.peek().step()) {
+            parts.poll();
+        }
+        if (parts.isEmpty()) wanted.remove(at);
+        return false;
+    }
+
+    /** The day is noted when a visit begins, so what is left undone when the server stops would never be done. */
+    void finish() {
+        while (!parts.isEmpty()) step();
+    }
+
+    /** The one with the shortest way to any of the players. */
+    static long nearest(LongSet chunks, long... players) {
+        long best = 0;
+        long least = Long.MAX_VALUE;
+        for (LongIterator all = chunks.iterator(); all.hasNext(); ) {
+            long pos = all.nextLong();
+            long distance = Long.MAX_VALUE - 1;
+            for (long player : players) {
+                long dx = ChunkPos.getX(pos) - ChunkPos.getX(player);
+                long dz = ChunkPos.getZ(pos) - ChunkPos.getZ(player);
+                distance = Math.min(distance, dx * dx + dz * dz);
+            }
+            if (distance < least) {
+                least = distance;
+                best = pos;
+            }
+        }
+        return best;
+    }
+
+    private @Nullable LevelChunk chunk() {
+        return level.getChunkSource().getChunkNow(ChunkPos.getX(at), ChunkPos.getZ(at));
+    }
+
+    /** What has to be done in a chunk since it was last looked at. */
+    private void visit(LevelChunk chunk) {
+        double day = WorldState.get(level.getServer()).calendarDay();
+        // New land looks as if the last year had passed over it.
+        Double last = chunk.getExistingDataOrNull(ChunkData.LAST_DAY);
+        double from = last == null ? day - 4 * AeolianConfig.DAYS_PER_SEASON.get() : Math.min(last, day);
+        chunk.setData(ChunkData.LAST_DAY, day);
+        parts.add(new Leaves.Visit(level, chunk, from, day));
+        if (AeolianConfig.enabled(Part.SNOW)) parts.add(new Snow.Visit(level, chunk, from, day));
+        parts.add(new Puddles.Visit(level, chunk, from, day));
+        if (AeolianConfig.enabled(Part.FOOD)) parts.add(new FoodStorage(level, chunk, from, day));
+    }
+}

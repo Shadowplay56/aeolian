@@ -99,12 +99,12 @@ final class Gathering {
         hintOnSecondTry(player, "punched_log");
     }
 
-    /** Whoever hits rock without a pickaxe is probably looking for a way to get one. */
+    /** Whoever hits rock and has no pickaxe is probably looking for a way to get one. */
     @SubscribeEvent
     static void onHitRock(PlayerInteractEvent.LeftClickBlock event) {
         Player player = event.getEntity();
         if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && event.getLevel() instanceof ServerLevel level && EarlyGame.enabled()
-                && !player.hasInfiniteMaterials() && !event.getItemStack().is(ItemTags.PICKAXES) && level.getBlockState(event.getPos()).is(EarlyGame.CRACKS_WHEN_HOT)) {
+                && !player.hasInfiniteMaterials() && !player.getInventory().contains(ItemTags.PICKAXES) && level.getBlockState(event.getPos()).is(EarlyGame.CRACKS_WHEN_HOT)) {
             hintOnSecondTry(player, "rock");
         }
     }

@@ -47,7 +47,10 @@
   - Measured with render distance 16: rain costs 0.65 to 0.75 ms per tick, longest mostly 3 to 8 ms, once 13. A thaw costs 0.55 to 0.65 ms, longest mostly 3 to 13 ms, once 25. The minute with an avalanche costs 1.2 ms, longest 7.1 ms. In the first seconds after joining or a jump of the season there are single ticks of 20 to 230 ms
   - In the client, 15,000 ticks of rain drowned 49 of 81 wheat in a sunken field without a ditch, and 0 of 72 in the same field with one
   - Not measured: a dedicated server with 4 players
-  - [ ] User playtest
+  - [x] User playtest (2026-12-28): avalanches, thaw and puddles look good. Food is very hard to find in a snowy start, and that is fine
+    - Fixed: avalanches took along whoever was in a cave below, and running or explosions in a cave set them off
+    - Fixed: snow appeared on land that was already in view. In the client at render distance 32, all 3,498 visible chunks were shown before they were done; now none of 1,436 is, also in a brand-new world and while walking. A new world needs about 15 seconds until 8 chunks around are there, longest Aeolian tick 16 ms
+    - Fixed: the hint about rock came although the player had a copper pickaxe
 - [x] **7. Iron, animals, wool, armour weight.** Crumbs, hammering, bellows, carcasses, hooks, hides, the way to a bed, straw mat, waterskin.
   - Every item of steps 1 to 13 is reachable in forest, desert, snowy plains and savanna, and no step needs a later one. No furnace makes iron without bellows
   - Tested in the game: crumbs, glowing and cooling, hammering, bellows; carrying, dragging, hanging and cutting a carcass, clean and stained floors, washing, spoiling, wolves; hide to leather, waterskin, wool to yarn, both beds; what sinks and what floats
@@ -55,7 +58,8 @@
   - Measured in the client: 5.4 blocks in 2 seconds with a cow on the back, 7.2 with one on a rope, 9.1 without. In full iron a player sinks 3 blocks in 2 seconds while swimming up and walks out of a lake 6 blocks deep in 8 seconds with air left. Without the chestplate they float
   - 100 carcasses and 12 wolves made no measurable difference to the server tick (3.9 and 3.8 ms)
   - Not checked: how other players see a carrier or a sleeper on a mat, a dedicated server with 4 players
-  - [ ] User playtest
+  - [ ] User playtest, begun 2026-12-28: carcass, hook, knife and cleaver, dirty wool work
+    - Still open: comb, spindle and bed, hide to leather, swimming in iron armour, anything with two players
 - [ ] **8. Caves:** collapse, beams, bad air. `/aeolian debug stability` and `air`
 - [ ] **9. Summer:** drying ponds, wildfire, mud, wet wood.
 - [ ] **10. Balance, polish, performance, README and credits.**

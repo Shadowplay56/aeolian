@@ -48,6 +48,8 @@ final class Avalanches {
     private static final int EXPLOSION_REACH = 5;
     /** Who is this many blocks above the snow is not in it. When it slides away below someone, they are up to this high for a moment. */
     private static final double ABOVE = 2;
+    /** Who is farther below the ground than this is in a cave. */
+    private static final double BELOW = 0.5;
     /** As fast as the snow itself, in blocks per tick. */
     private static final double PUSH = 1.0 / WAVE_TICKS;
 
@@ -97,7 +99,7 @@ final class Avalanches {
                 int x = snow.x() - back * (int) Math.round(snow.dx());
                 int z = snow.z() - back * (int) Math.round(snow.dz());
                 double top = field.surface(x, z) / (double) SnowField.FULL;
-                sweeping.putIfAbsent(ChunkPos.pack(x, z), new Sweep(top, PUSH * snow.dx(), PUSH * snow.dz()));
+                sweeping.putIfAbsent(ChunkPos.pack(x, z), new Sweep(field.column(x, z).y, top, PUSH * snow.dx(), PUSH * snow.dz()));
                 AABB column = new AABB(x, top - SnowField.DEEPEST / SnowField.FULL, z, x + 1, top + ABOVE, z + 1);
                 box = box == null ? column : box.minmax(column);
             }
@@ -111,7 +113,7 @@ final class Avalanches {
             if (box == null) return;
             for (Entity entity : level.getEntities((Entity) null, box, entity -> !entity.isSpectator() && !(entity instanceof Player player && player.getAbilities().flying))) {
                 Sweep snow = sweeping.get(ChunkPos.pack(entity.getBlockX(), entity.getBlockZ()));
-                if (snow == null || entity.getY() > snow.top + ABOVE) continue;
+                if (snow == null || entity.getY() > snow.top + ABOVE || entity.getY() < snow.ground - BELOW) continue;
                 entity.setDeltaMovement(new Vec3(snow.x, Math.min(0, entity.getDeltaMovement().y), snow.z));
                 entity.hurtMarked = true;
             }
@@ -119,7 +121,7 @@ final class Avalanches {
     }
 
     /** @param x and z are how far it takes others along per tick */
-    private record Sweep(double top, double x, double z) {}
+    private record Sweep(double ground, double top, double x, double z) {}
 
     private static void cloud(ServerLevel level, SnowField field, Avalanche.Moving snow, int count) {
         double y = field.surface(snow.x(), snow.z()) / (double) SnowField.FULL;
@@ -175,10 +177,18 @@ final class Avalanches {
         });
     }
 
+    /** Whether this is on the snow or at most this many blocks above or below it, and not in a cave or on a bridge. */
+    private static boolean isAtSurface(ServerLevel level, BlockPos pos, int reach) {
+        return Math.abs(pos.getY() - new SnowField(level).surface(pos.getX(), pos.getZ()) / SnowField.FULL) <= reach;
+    }
+
     @SubscribeEvent
     static void onRun(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 0 || !player.isSprinting() || !player.onGround() || !isOn(player.level())) return;
-        if (player.getRandom().nextDouble() < AeolianConfig.preset().sprintRelease.get()) later(player.level(), () -> release(player.level(), player.getBlockX(), player.getBlockZ()));
+        if (player.getRandom().nextDouble() >= AeolianConfig.preset().sprintRelease.get()) return;
+        later(player.level(), () -> {
+            if (isAtSurface(player.level(), player.blockPosition(), 1)) release(player.level(), player.getBlockX(), player.getBlockZ());
+        });
     }
 
     /** A snowball that hits the ground or the snow on it leaves a layer there. */
@@ -203,7 +213,7 @@ final class Avalanches {
         if (!(event.getLevel() instanceof ServerLevel level) || !isOn(level)) return;
         BlockPos middle = BlockPos.containing(event.getExplosion().center());
         later(level, () -> {
-            for (BlockPos pos : BlockPos.withinManhattan(middle, EXPLOSION_REACH, 0, EXPLOSION_REACH)) if (release(level, pos.getX(), pos.getZ())) return;
+            for (BlockPos pos : BlockPos.withinManhattan(middle, EXPLOSION_REACH, 0, EXPLOSION_REACH)) if (isAtSurface(level, pos, EXPLOSION_REACH) && release(level, pos.getX(), pos.getZ())) return;
         });
     }
 }

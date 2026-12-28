@@ -32,7 +32,8 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 @EventBusSubscriber(modid = Aeolian.MOD_ID)
 public final class Leaves {
     private static final int CHANGES_PER_STEP = 64;
-    private static final int POLLS_PER_STEP = 8;
+    /** Neighbours read the same columns, so many at once cost little more than a few. */
+    private static final int POLLS_PER_STEP = 64;
     private static final int LANDINGS = 4;
     /** Leaves don't drift for longer than this at once, or a chunk nobody visited for a year would keep the server busy. */
     private static final double MOST_DRIFT_DAYS = 0.25;

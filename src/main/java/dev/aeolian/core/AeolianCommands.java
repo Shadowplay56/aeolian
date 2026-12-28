@@ -196,8 +196,8 @@ public final class AeolianCommands {
 
     private static int showPerf(CommandSourceStack source) {
         WorkScheduler.Stats stats = AeolianServer.scheduler().stats();
-        return say(source, "Aeolian: average %.3f ms, longest %.3f ms per tick over the last %d ticks; %d blocks changed; %d jobs waiting",
-                stats.averageMs(), stats.maxMs(), stats.ticks(), stats.blocksChanged(), stats.pending());
+        return say(source, "Aeolian: average %.3f ms, longest %.3f ms per tick over the last %d ticks; %d blocks changed; %d chunks and %d other jobs waiting",
+                stats.averageMs(), stats.maxMs(), stats.ticks(), stats.blocksChanged(), AeolianServer.waitingChunks(), stats.pending());
     }
 
     /**

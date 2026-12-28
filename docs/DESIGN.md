@@ -28,7 +28,7 @@ One jar with independent modules: `wind`, `seasons`, `snow`, `fire`, `water`, `e
 - **Climate service.** One function, `temperature(pos, time)`, from biome + season + altitude + time of day, in degrees Celsius; water freezes at 0, which is where vanilla biomes switch from rain to snow. Snow, ice, leaf colour, crops and the player all read this. Nothing keeps its own idea of "is it winter".
 - **Wind service.** One prevailing direction and strength per dimension. The direction may wobble by about ±20° and drift slowly over a season. It must not jump randomly, or dunes never migrate.
 - **Drift solver.** One heightfield algorithm (section 4) for sand, snow and leaves with different parameters. It is **pure Java without Minecraft imports**, so it can be unit-tested headlessly at high speed.
-- **Work scheduler.** All world changes go through one queue with a time budget per tick (default 3 ms total, configurable). When over budget, work is delayed, never dropped.
+- **Work scheduler.** All world changes go through one queue with a time budget per tick (default 3 ms total, configurable). When over budget, work is delayed, never dropped. **(changed)** Chunks are visited one after the other, the nearest to a player first. Land that is new or was left alone for more than a day is only sent to players once its visit is done, so nobody sees a winter's snow appear at once. A visit reads into the neighbouring chunks, so it waits until they are loaded.
 - **Placed-block tracking (changed).** A per-chunk record of every player-placed block, one bit per block, stored only for 16x16x16 sections that contain any. Generated structure pieces (villages etc.) also count as built, not natural. **(changed)** Sand the wind blew onto them does not: each chunk counts the blown sand per column on such protected ground, and only that much may be blown or dug away again. The mark follows a block that falls or is pushed by a piston. Saplings are not marked, so a planted tree is a natural tree. Blocks placed before the mod was installed, by commands or by dispensers are unknown, so the README recommends new worlds.
 - **Balance numbers (new).** Every balance number (drop chances, drain rates, damage, collapse odds, warning times, yields) lives in the one server config, in a named preset (`preset = "normal"`, values under `[presets.normal]`). Never hardcode one. Only `normal` is built; a harsher preset may come later. Loot tables read their chances from the config. Recipe costs (3 fibres = 1 rope) stay in the recipe files, because recipes can't read a config.
 - **Time.** Work follows the day counter. Aeolian keeps its own calendar that follows the game clock but never runs back when the time is set back. If players sleep, queue the skipped work over the next minutes. Store each chunk's last-simulated time. Seasonal state (snow depth, ice, leaves) is computed directly on load; dunes simply freeze while unloaded.
@@ -141,9 +141,9 @@ I prototyped this on a 256x256 wrap-around grid with a constant wind along one a
 **How avalanches, thaw and puddles work in detail (new, milestone 6).** All numbers are defaults from the config.
 
 - **What can come loose:** at least 10 layers on natural ground that falls by about 0.7 blocks per block over the next 4 blocks. Built ground never releases, so nobody loses a house to a snowball on its own roof, but an avalanche from above runs over it.
-- **What sets it off:** a snowball adds a layer and has a chance of 50%, sprinting has 25% per second, an explosion within 5 blocks always does. Walking is safe.
+- **What sets it off:** a snowball adds a layer and has a chance of 50%, sprinting has 25% per second, an explosion within 5 blocks always does. Walking is safe. All of this counts at the surface only: running or blasting in a cave deeper down does nothing.
 - **How it runs.** It cracks, and after 2 seconds up to 200 connected columns slide at half a block per tick. They leave the 3 packed layers behind, pick up what they run over, never go uphill or turn back, and lose speed on flat ground, 16 blocks at most. Then the heap spreads until no step is higher than 2 layers. After 3,000 columns it stops wherever it is. One at a time within 64 blocks.
-- **Who stands in it** or on it is carried along and buried. The fall hurts as any fall does. Snow blocks on your head suffocate you, but they dig fast.
+- **Who stands in it** or on it is carried along and buried. In a cave below, nothing happens. The fall hurts as any fall does. Snow blocks on your head suffocate you, but they dig fast.
 - **Nothing is lost.** Every layer is in the world at any moment. If the game stops in the middle, the snow stays where it is.
 - **Sun.** Noon counts half, morning and evening a quarter each. Only what stands to the east or west gives shade, and what is overhead. Snow in full shade melts at a quarter of the speed. An alley from north to south gets half the sun and keeps ten layers about 0.8 days longer than open ground.
 - **Puddles.** A whole day of rain brings 10 eighths of a block, each melted layer 2. Soil takes in 7 per day, and when it doesn't rain, 0.2 per degree dry up. Water runs downhill, over chunk borders too, and collects in hollows. It shows from 2 eighths on and holds one block at most.
@@ -362,3 +362,11 @@ Found while building milestone 7:
 | 52 | A stone pickaxe gets crumbs too, and iron nuggets need bellows as well | Stone pickaxes still lie in chests, and melted iron tools give nuggets. |
 | 53 | Heavy armour sinks from the surface too, not only below it | In the client, a player in full iron crossed deep water by holding the jump key. |
 | 54 | Whoever sinks can still jump from the bottom | Without it, a step of one block at the bottom of a lake was a trap. |
+
+Found in the playtest of milestones 6 and 7:
+
+| # | Change | Why |
+|---|---|---|
+| 55 | Land is held back until its snow and leaves are done | At render distance 32 more than 4,000 chunks shared 3 ms per tick, and all of them were finished last. The snow came up to 50 seconds after the land. The far land now takes longer to appear in a new world, because it comes finished. |
+| 56 | Avalanches only concern what is at the surface | They took along whoever was in a cave below, and running in the cave set them off. |
+| 57 | The hint about rock only comes without a pickaxe in the inventory | It looked at the hand alone. |

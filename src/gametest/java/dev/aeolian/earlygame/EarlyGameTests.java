@@ -436,7 +436,9 @@ public final class EarlyGameTests {
         helper.assertTrue(player.messages.contains(hint), "a broken wooden pickaxe should come with a hint");
         TestPlayer miner = new TestPlayer(helper).hold(Items.COPPER_PICKAXE);
         for (int i = 0; i < 5; i++) miner.punch(pos);
-        helper.assertFalse(miner.messages.contains(hint), "whoever has a pickaxe needs no hint");
+        miner.hold(Items.STICK).getInventory().add(new ItemStack(Items.COPPER_PICKAXE));
+        for (int i = 0; i < 5; i++) miner.punch(pos);
+        helper.assertFalse(miner.messages.contains(hint), "whoever has a pickaxe needs no hint, in the hand or not");
         helper.succeed();
     }
 

@@ -52,7 +52,8 @@ public final class Snow {
             () -> AttachmentType.builder(SnowCover::new).serialize(SnowCover.CODEC, cover -> !cover.isEmpty()).build());
 
     private static final int COLUMNS_PER_STEP = 32;
-    private static final int POLLS_PER_STEP = 8;
+    /** Neighbours read the same columns, so many at once cost little more than a few. */
+    private static final int POLLS_PER_STEP = 64;
     /** After more than this many days, nobody knows what the weather was like in between. */
     private static final double SHORT_VISIT = 1;
     /** Snow doesn't drift for longer than this at once, or a chunk nobody visited for a year would keep the server busy. */

@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 to 5 are done and tested by the user. Milestones 6 (avalanches, thaw, puddles) and 7 (iron, animals, wool, armour weight) are done and wait for the user's playtest.**
+**Milestones 1 to 6 are done and tested by the user. Milestone 7 (iron, animals, wool, armour weight) is done, and the user is testing it.**
 
 ## Commands
 
@@ -25,6 +25,7 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 - Few simple rules, visible consequences.
 - Check names and signatures in the real sources, not from memory: `build/moddev/artifacts/minecraft-patched-*-sources.jar` (after the first build).
 - All simulation is server-side. World changes go through `AeolianServer.scheduler()` in small steps, and work reads what it owes from the world, so merged or repeated jobs are safe.
+- `ChunkVisits` brings chunks up to date. New kinds of seasonal work go into its `visit`, and may look one chunk over the edge, no farther.
 - Work that a player waits for goes through `submitUrgent`, and must be short.
 - Temperature only from `Climate`, wind only from `WorldState.wind`, "is this a build?" only from `PlacedBlocks.isBuilt`. Code that puts a natural block somewhere calls `PlacedBlocks.clear`.
 - Every balance number goes into `AeolianConfig.Preset`. Never hardcode one.

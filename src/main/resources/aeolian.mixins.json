@@ -7,6 +7,7 @@
     "FoodDataAccessor",
     "FoodDataMixin",
     "LevelMixin",
+    "PlayerChunkSenderMixin",
     "ServerLevelMixin",
     "SpreadingSnowyBlockMixin"
   ],

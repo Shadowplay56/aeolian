@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.aeolian.animals.Animals;
 import dev.aeolian.body.Thirst;
 import dev.aeolian.body.Warmth;
+import dev.aeolian.caves.Caves;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.ChunkData;
 import dev.aeolian.earlygame.EarlyGame;
@@ -36,6 +37,7 @@ public final class Aeolian {
         Warmth.register(modBus);
         Food.register(modBus);
         Animals.register(modBus);
+        Caves.register(modBus);
     }
 
     public static Identifier id(String path) {

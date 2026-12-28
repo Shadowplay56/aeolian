@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    [
+      "minecraft:beef",
+      "minecraft:porkchop",
+      "minecraft:mutton"
+    ],
+    "aeolian:plant_fibre"
+  ],
+  "result": {
+    "id": "minecraft:candle",
+    "count": 2
+  }
+}

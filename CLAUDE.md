@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 to 6 are done and tested by the user. Milestone 7 (iron, animals, wool, armour weight) is done, and the user is testing it.**
+**Milestones 1 to 7 are done and tested by the user, except for milestone 7 with two players. Milestone 8 (caves: collapses, support beams, bad air) is done, and the user is testing it.**
 
 ## Commands
 
@@ -32,6 +32,8 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 - `Season`, `LeafYear`, `Wind`, `WorkScheduler` and `WaterFlow` have no Minecraft imports, so plain unit tests can run them. The drift solver has its own source set, `src/drift`, without Minecraft on its classpath; `SandField` connects it to the world.
 - Wind moves sand one block at a time from one column to another. Whatever changes the ground must keep that exact, so run the dune game tests after touching `SandField` or `PlacedBlocks`. `LeafField` does the same for fallen leaves and `SnowField` for snow, both in layers.
 - Game tests share one calendar, and the game brings chunks up to its day at any time. A test that needs another day does everything within one tick, see `SeasonGameTests`. The snow module is off on the test server, because the plates lie high and would snow in. `SnowGameTests` calls `Snow.Visit` itself.
+- "Does this ceiling hold?" only from `Stability`, which the client uses too, and "is the air bad?" only from `Air`. Whatever removes rock in a new way calls `Collapse.disturb`. Loose ceilings always fall on the test server (`collapseChance` is 1).
+- Drops and entities can only be found in a chunk that is awake: use `FellingGameTests.onPlate`, or force the chunk like `ProgressionGameTests.whenAwake`.
 - Animals in tests get `removeFreeWill()` unless their own will is what is tested. A plate of `AnimalGameTests` is 5x5, because the next one is six blocks away.
 - Test plates land in another place each time, and puddles depend on the place. So a puddle test digs its own hollow, and a new test must pass several runs in a row.
 - A new vanilla-style way to get something must pass `ProgressionGameTests`. New hand work in the world gets a rule there and its own test in `EarlyGameTests`.

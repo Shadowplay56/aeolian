@@ -28,5 +28,10 @@
     [
       "done"
     ]
-  ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:support_beam"
+    ]
+  }
 }

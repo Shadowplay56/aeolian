@@ -1,6 +1,7 @@
 package dev.aeolian.animals;
 
 import dev.aeolian.Aeolian;
+import dev.aeolian.body.Weight;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.Climate;
 import dev.aeolian.core.PlacedBlocks;
@@ -37,7 +38,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -242,15 +242,8 @@ public final class Carcass extends Entity implements Leashable, IEntityWithCompl
     }
 
     static void updateBurden(ServerPlayer player) {
-        burden(player, CARRYING, carriedBy(player) != null, AeolianConfig.preset().carrySpeed.get());
-        burden(player, DRAGGING, draggedBy(player) != null, AeolianConfig.preset().dragSpeed.get());
-    }
-
-    private static void burden(ServerPlayer player, Identifier kind, boolean on, double factor) {
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed.hasModifier(kind) == on) return;
-        if (on) speed.addTransientModifier(new AttributeModifier(kind, factor - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        else speed.removeModifier(kind);
+        Weight.slow(player, CARRYING, carriedBy(player) != null, AeolianConfig.preset().carrySpeed.get());
+        Weight.slow(player, DRAGGING, draggedBy(player) != null, AeolianConfig.preset().dragSpeed.get());
     }
 
     private void lift(ServerPlayer player) {

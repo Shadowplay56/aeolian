@@ -1,0 +1,37 @@
+{
+  "parent": "aeolian:early_game/copper_pickaxe",
+  "display": {
+    "icon": {
+      "id": "aeolian:support_beam"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.support_beam.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.support_beam.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:support_beam"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "aeolian:cage",
+      "aeolian:tallow_candle"
+    ]
+  }
+}

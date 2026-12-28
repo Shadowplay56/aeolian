@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/support_beam",
+  "display": {
+    "icon": {
+      "id": "aeolian:cage"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.cage.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.cage.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:cage"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

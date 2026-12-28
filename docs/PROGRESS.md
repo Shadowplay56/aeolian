@@ -58,8 +58,16 @@
   - Measured in the client: 5.4 blocks in 2 seconds with a cow on the back, 7.2 with one on a rope, 9.1 without. In full iron a player sinks 3 blocks in 2 seconds while swimming up and walks out of a lake 6 blocks deep in 8 seconds with air left. Without the chestplate they float
   - 100 carcasses and 12 wolves made no measurable difference to the server tick (3.9 and 3.8 ms)
   - Not checked: how other players see a carrier or a sleeper on a mat, a dedicated server with 4 players
-  - [ ] User playtest, begun 2026-12-28: carcass, hook, knife and cleaver, dirty wool work
-    - Still open: comb, spindle and bed, hide to leather, swimming in iron armour, anything with two players
-- [ ] **8. Caves:** collapse, beams, bad air. `/aeolian debug stability` and `air`
+  - [x] User playtest (2026-12-28): carcass, hook, knife and cleaver, wool to bed, hide to leather and waterskin work. Iron armour sinks, without the chestplate you swim. Running in a cave below a snowy slope is safe now
+    - Not reported yet: anything with two players
+- [x] **8. Caves.** Collapses, support beams, bad air, bird cage, tallow candles. `/aeolian debug stability` and `air`
+  - Tested in the game: walls, pillars, posts and beams hold what they should; a ceiling falls when its pillar, post or beam is gone, also through explosions and fire-setting; a support put up in time saves it; mining walls and floors is safe; the limits of 25 and 200 blocks; built ceilings, creative mode and the module switch; falling rock hurts. Air at the end of a tunnel, behind a wall and below a shaft; every stage of bad air and recovery; candles, birds in cages and on the shoulder
+  - Looked at in the client: the green and red marks, building a frame by hand, a small and a large collapse, both birds awake and passed out, the dimmer view, a parrot falling off the shoulder, item pictures and JEI pages, a collapse in a natural cave
+  - Measured in five areas of a real world: 5.5% of the cave floor below height 0 has bad air (5,863 spots), and about 5% of the natural ceilings are loose (6,744)
+  - Following the air takes 0.07 ms per player and second, longest 0.17. A look at one broken block takes 0.2 ms, longest 12 while the game was still starting. The longest server tick during a collapse of 200 blocks was 9 to 13 ms, and 7 to 11 without one. The marks for the beam cost 0.6 ms twice a second in the client
+  - Found by the tests and fixed: every broken block was a check of its own, so breaking thousands at once held up falling trees for minutes
+  - Fixed in older tests, which failed by chance: they looked for drops in chunks that weren't awake yet
+  - Not checked: several players, a dedicated server
+  - [ ] User playtest
 - [ ] **9. Summer:** drying ponds, wildfire, mud, wet wood.
 - [ ] **10. Balance, polish, performance, README and credits.**

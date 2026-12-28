@@ -2,6 +2,7 @@ package dev.aeolian.compat;
 
 import dev.aeolian.Aeolian;
 import dev.aeolian.animals.Animals;
+import dev.aeolian.caves.Caves;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.earlygame.EarlyGame;
@@ -35,6 +36,10 @@ public final class AeolianJei implements IModPlugin {
             page(jei, "waterskin", Animals.WATERSKIN);
             page(jei, "wool", Animals.DIRTY_WOOL, Animals.COMBED_WOOL, Animals.COMB, Animals.SPINDLE, Animals.YARN, Animals.BEDDING, Items.WHITE_BED);
             page(jei, "straw_mat", Animals.STRAW_MAT_ITEM);
+        }
+        if (AeolianConfig.enabled(Part.CAVES)) {
+            page(jei, "support_beam", Caves.SUPPORT_BEAM_ITEM);
+            page(jei, "bad_air", Caves.CAGE_ITEM, Items.CANDLE);
         }
         if (AeolianConfig.enabled(Part.BODY)) page(jei, "clothing", Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS);
         if (!AeolianConfig.enabled(Part.EARLYGAME)) return;

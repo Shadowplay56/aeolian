@@ -1,6 +1,7 @@
 package dev.aeolian.earlygame;
 
 import dev.aeolian.Aeolian;
+import dev.aeolian.caves.CaveGameTests;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.PlacedBlocks;
@@ -66,6 +67,7 @@ public final class EarlyGameTests {
         TESTS.put("every_step_is_announced_before_it_is_needed", EarlyGameTests::advancements);
         TESTS.put("clay_is_fired_on_a_campfire", EarlyGameTests::pottery);
         TESTS.put("water_cracks_hot_rock", EarlyGameTests::fireSetting);
+        TESTS.put("cracked_rock_holds_no_ceiling", helper -> CaveGameTests.withPillar(helper, EarlyGameTests::crackedPillar));
         TESTS.put("the_primitive_furnace_casts_a_pickaxe_head", EarlyGameTests::furnace);
         TESTS.put("covered_logs_become_charcoal", EarlyGameTests::charcoal);
         TESTS.put("a_clay_bucket_carries_water_but_no_lava", EarlyGameTests::clayBucket);
@@ -276,6 +278,10 @@ public final class EarlyGameTests {
         helper.assertTrue(isLit(helper, fire), "the campfire should burn");
         helper.assertValueEqual(player.count(EarlyGame.PLANT_FIBRE), 2, "tinder left");
         helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 1, "wear of the drill");
+        level.setBlockAndUpdate(fire, Blocks.CANDLE.defaultBlockState());
+        player.click(fire);
+        player.getMainHandItem().finishUsingItem(level, player);
+        helper.assertTrue(isLit(helper, fire), "the drill should light candles too, nothing else does without iron");
         helper.succeed();
     }
 
@@ -316,6 +322,17 @@ public final class EarlyGameTests {
             for (ItemLike pot : List.of(EarlyGame.CLAY_POT_ITEM, EarlyGame.CLAY_BUCKET, EarlyGame.PICKAXE_MOULD)) helper.assertValueEqual(count(fired, pot), 1, "fired " + pot);
             helper.succeed();
         });
+    }
+
+    private static void crackedPillar(GameTestHelper helper, BlockPos foot) {
+        ServerLevel level = helper.getLevel();
+        BlockPos fire = foot.offset(1, 2, 0);
+        level.setBlockAndUpdate(fire.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(fire, EarlyGame.PRIMITIVE_CAMPFIRE.get().defaultBlockState());
+        Hearth.of(level, fire).heat = AeolianConfig.preset().heatSeconds.get() * 20;
+        FireSetting.pour(level, fire, null);
+        helper.assertTrue(level.isEmptyBlock(foot.above(2)), "the pillar should crack");
+        CaveGameTests.assertCollapsed(helper, foot);
     }
 
     private static void fireSetting(GameTestHelper helper) {

@@ -5,6 +5,8 @@
     "aeolian:loose_stick",
     "aeolian:drying_rack",
     "aeolian:bellows",
-    "aeolian:rope_hook"
+    "aeolian:rope_hook",
+    "aeolian:support_beam",
+    "aeolian:cage"
   ]
 }

@@ -19,19 +19,20 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Step 5: hold it on a campfire, a primitive furnace or a stack of logs for a few seconds. Needs dry tinder and dry weather. */
+/** Step 5: hold it on a campfire, a candle, a primitive furnace or a stack of logs for a few seconds. Needs dry tinder and dry weather. */
 public final class FireDrillItem extends Item {
     FireDrillItem(Properties properties) {
         super(properties);
     }
 
     private static boolean canLight(BlockState state) {
-        return CampfireBlock.canLight(state) || state.getBlock() instanceof PrimitiveFurnaceBlock && !state.getValue(BlockStateProperties.LIT) || state.is(BlockTags.LOGS_THAT_BURN);
+        return CampfireBlock.canLight(state) || CandleBlock.canLight(state) || state.getBlock() instanceof PrimitiveFurnaceBlock && !state.getValue(BlockStateProperties.LIT) || state.is(BlockTags.LOGS_THAT_BURN);
     }
 
     @Override

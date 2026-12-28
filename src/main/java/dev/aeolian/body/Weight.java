@@ -5,9 +5,13 @@ import dev.aeolian.Aeolian;
 import dev.aeolian.core.AeolianConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +60,14 @@ public final class Weight {
     private static boolean isDeep(Player player) {
         double height = player.getFluidHeight(FluidTags.WATER);
         return height > SHALLOW || height > 0 && player.level().getFluidState(player.blockPosition().below()).is(FluidTags.WATER);
+    }
+
+    /** Makes a player walk slower, at this part of their speed, or stops doing so. */
+    public static void slow(ServerPlayer player, Identifier reason, boolean on, double factor) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed.hasModifier(reason) == on) return;
+        if (on) speed.addTransientModifier(new AttributeModifier(reason, factor - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        else speed.removeModifier(reason);
     }
 
     /** Runs on both sides, because players move on their own client. */

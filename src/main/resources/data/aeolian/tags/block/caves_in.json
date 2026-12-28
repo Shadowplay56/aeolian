@@ -1,0 +1,13 @@
+{
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "#c:ores",
+    "#c:cobblestones",
+    "#minecraft:terracotta",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:calcite",
+    "minecraft:smooth_basalt",
+    "minecraft:dripstone_block"
+  ]
+}

@@ -180,9 +180,8 @@ public final class PlacedBlocks {
     static void onLand(EntityLeaveLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof FallingBlockEntity falling)) return;
         BlockPos pos = falling.blockPosition();
-        if (falling.getPersistentData().getBooleanOr(FALLING_TAG, false) && chunk(level, pos) != null
-                && level.getBlockState(pos).is(falling.getBlockState().getBlock())) {
-            mark(level, pos, true);
-        }
+        if (chunk(level, pos) == null || !level.getBlockState(pos).is(falling.getBlockState().getBlock())) return;
+        if (falling.getPersistentData().getBooleanOr(FALLING_TAG, false)) mark(level, pos, true);
+        else clear(level, pos);
     }
 }

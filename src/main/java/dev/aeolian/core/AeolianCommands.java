@@ -12,6 +12,8 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import dev.aeolian.Aeolian;
 import dev.aeolian.body.Thirst;
 import dev.aeolian.body.Warmth;
+import dev.aeolian.caves.Air;
+import dev.aeolian.caves.Collapse;
 import dev.aeolian.drift.DriftField;
 import dev.aeolian.seasons.LeafYear;
 import dev.aeolian.seasons.Leaves;
@@ -90,16 +92,28 @@ public final class AeolianCommands {
                                 .executes(c -> markBuilt(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "from"), BlockPosArgument.getLoadedBlockPos(c, "to"))))))
                         .then(literal("thirst").then(argument("points", IntegerArgumentType.integer(0, Thirst.FULL))
                                 .executes(c -> setThirst(c.getSource(), IntegerArgumentType.getInteger(c, "points")))))
-                        .then(literal("stability").executes(notYet("Cave stability", 8)))
-                        .then(literal("air").executes(notYet("Bad air", 8))))
+                        .then(literal("stability")
+                                .executes(c -> showStability(c.getSource(), BlockPos.containing(c.getSource().getPosition())))
+                                .then(argument("pos", BlockPosArgument.blockPos())
+                                        .executes(c -> showStability(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos")))))
+                        .then(literal("air")
+                                .executes(c -> showAir(c.getSource(), eyes(c.getSource())))
+                                .then(argument("pos", BlockPosArgument.blockPos())
+                                        .executes(c -> showAir(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"))))))
                 .then(literal("perf").executes(c -> showPerf(c.getSource()))));
     }
 
-    private static Command<CommandSourceStack> notYet(String what, int milestone) {
-        return c -> {
-            c.getSource().sendFailure(Component.literal(what + " arrives with milestone " + milestone + "."));
-            return 0;
-        };
+    private static int showStability(CommandSourceStack source, BlockPos pos) {
+        return say(source, "%s", Collapse.describe(source.getLevel(), pos));
+    }
+
+    private static BlockPos eyes(CommandSourceStack source) {
+        return BlockPos.containing(source.getEntity() == null ? source.getPosition() : source.getEntity().getEyePosition());
+    }
+
+    private static int showAir(CommandSourceStack source, BlockPos pos) {
+        String you = source.getEntity() instanceof ServerPlayer player ? String.format(Locale.ROOT, " It has done %.0f%% of its work on you.", 100 * Air.exposure(player)) : "";
+        return say(source, "%s%s", Air.describe(source.getLevel(), pos), you);
     }
 
     private static int setThirst(CommandSourceStack source, int points) throws CommandSyntaxException {

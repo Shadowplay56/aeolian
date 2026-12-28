@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "aeolian:block/support_beam"
+    },
+    "axis=y": {
+      "model": "aeolian:block/support_post"
+    },
+    "axis=z": {
+      "model": "aeolian:block/support_beam",
+      "y": 90
+    }
+  }
+}

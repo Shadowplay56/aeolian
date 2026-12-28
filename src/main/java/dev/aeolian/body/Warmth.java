@@ -2,6 +2,7 @@ package dev.aeolian.body;
 
 import com.mojang.serialization.Codec;
 import dev.aeolian.Aeolian;
+import dev.aeolian.caves.Air;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.Climate;
 import dev.aeolian.mixin.FoodDataAccessor;
@@ -69,8 +70,9 @@ public final class Warmth {
         return player.getData(CHILL);
     }
 
-    /** Nobody heals on their own while they freeze or have no water left. Potions and golden apples still work. */
+    /** Nobody heals on their own while they freeze, suffocate in bad air or have no water left. Potions and golden apples still work. */
     public static boolean canHeal(ServerPlayer player) {
+        if (Air.exposure(player) >= 1) return false;
         return !Thirst.isOn(player) || chill(player) < 1 && Thirst.water(player) > 0;
     }
 

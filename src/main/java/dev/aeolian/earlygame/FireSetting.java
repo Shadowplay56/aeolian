@@ -1,9 +1,12 @@
 package dev.aeolian.earlygame;
 
 import dev.aeolian.Aeolian;
+import dev.aeolian.caves.Collapse;
 import dev.aeolian.core.AeolianConfig;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -60,11 +63,14 @@ final class FireSetting {
         level.sendParticles(ParticleTypes.CLOUD, fire.getX() + 0.5, fire.getY() + 0.5, fire.getZ() + 0.5, 20, 0.4, 0.3, 0.4, 0.02);
         if (!hot) return;
         AeolianConfig.Preset preset = AeolianConfig.preset();
+        Map<BlockPos, BlockState> cracked = new HashMap<>();
         for (BlockPos rock : rocks(level, fire)) {
+            cracked.put(rock, level.getBlockState(rock));
             boolean ore = level.getBlockState(rock).is(BlockTags.COPPER_ORES);
             level.destroyBlock(rock, false, player);
             Block.popResource(level, rock, ore ? new ItemStack(Items.RAW_COPPER, preset.copperPerOre.get()) : EarlyGame.RUBBLE.toStack(preset.rubblePerRock.get()));
         }
+        Collapse.disturb(level, cracked, player instanceof ServerPlayer server ? server : null);
         level.playSound(null, fire, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1, 0.6F);
         if (player instanceof ServerPlayer server) EarlyGame.award(server, "fire_setting");
     }

@@ -239,8 +239,22 @@ The original chain had loops (a knife needs a stick, an axe needs rope, rope nee
 - Natural caves are stable until disturbed. Check stability **only** when a block is broken or something explodes, never globally. **(changed)** Only two things can fall: ceiling that lost its support through that break, and, when a ceiling block is broken in a natural span that was already unsupported, a small local area (default cap 25 blocks) with the usual warning. Mining walls or floor of a large cavern is safe unless it removes support.
 - A stone-like ceiling needs a wall or a support beam within 4 blocks. An unsupported span may collapse, with probability rising with span and depth. Dust, pebbles and cracking come about 1.5 seconds before the fall. Cap the collapse size (default 200 blocks) and never drop player-placed blocks.
 - Support beam: vertical posts plus a horizontal beam, built from logs. Holding one shows the area it secures.
-- **Bad air** collects in dead-end tunnels and pockets below Y 0. Calculate it on a coarse 4x4x4 grid around players, not per block. Openings to large caves or the surface and simple ventilation shafts clear it. Effects build up slowly: dimmed view, slowness, then damage.
+- **Bad air** collects in dead-end tunnels and pockets below Y 0. **(changed)** Calculate it only around players, along the open blocks that the air takes (section 11, row 58). Openings to large caves or the surface and simple ventilation shafts clear it. Effects build up slowly: dimmed view, slowness, then damage.
 - Warnings: a parrot on the shoulder or in a cage passes out well before you do. Since parrots are rare, a candle that flickers and goes out works as a cheap early version, and a chicken in a cage also works. The parrot recovers in fresh air.
+
+**How caves work in detail (new, milestone 8).** All numbers are defaults from the config.
+
+- **What can fall:** natural stone, ore, cobble, sandstone, terracotta and similar, by the tag `aeolian:caves_in`, and only where nobody built it. Dirt and gravel never do.
+- **What holds:** a wall, a pillar or a support beam within 4 blocks, counted like a square. So rooms up to 8 blocks wide always hold. A wall reaches the floor or goes down at least 3 blocks from the ceiling. Placed blocks count as walls too.
+- **Support beams:** 2 logs make 4. A post stands on the floor, a beam lies between two posts, or between a post and a wall, and may be 8 blocks long. It carries rock up to two blocks above it. A single post works as a pillar.
+- **Seeing it:** while a beam is in either hand, rock within 8 blocks is marked green where it is held and red where it is loose.
+- **When:** if a player, an explosion or fire-setting takes away rock, or a post or beam goes. Creative mode is excepted. Everything broken in one place in one tick is one check. What comes down is not checked again, so a collapse never runs on by itself.
+- **Chance:** 25%, plus 10% for each block that the nearest support is out of reach, plus 0.5% per block below the surface.
+- **Fall:** 1.5 seconds of dust and cracking. A support put up in that time saves the ceiling. All that lost its support comes down, up to 200 blocks. If that is less than 25, loose ceiling around it comes along until it is 25. Stone falls as cobblestone, and nothing drops as an item. It does 3 damage per block of fall, 12 at most.
+- **Bad air:** below height 0. The air is fresh if, on the way through open blocks, a space of 600 blocks or height 0 is no more than 40 blocks away. That is about 30 blocks of tunnel from a large cave. Doors and trapdoors let air through, solid blocks and water don't.
+- **Effects:** after 12 seconds a bird passes out, after 36 the view gets dimmer, after 72 you walk at 60% speed, after 2 minutes it does 1 damage every 4 seconds and nobody heals on their own. 20 seconds of fresh air undo all of it. Peaceful has no bad air.
+- **Birds:** a cage is 7 sticks and a rope. Right-click a grown chicken or your own parrot with it. In the hand it warns like a parrot on the shoulder. Put down, it is checked every 10 seconds, and the bird gets up again in fresh air. An empty hand opens the cage. A parrot that falls off a shoulder can be picked up with an empty hand.
+- **Candles** near a player flicker when the air is nearly bad, and go out within seconds when it is. Torches don't react. One piece of raw beef, pork or mutton and one plant fibre make 2 candles, and the fire drill lights them.
 
 ## 9. Milestones
 
@@ -370,3 +384,14 @@ Found in the playtest of milestones 6 and 7:
 | 55 | Land is held back until its snow and leaves are done | At render distance 32 more than 4,000 chunks shared 3 ms per tick, and all of them were finished last. The snow came up to 50 seconds after the land. The far land now takes longer to appear in a new world, because it comes finished. |
 | 56 | Avalanches only concern what is at the surface | They took along whoever was in a cave below, and running in the cave set them off. |
 | 57 | The hint about rock only comes without a pickaxe in the inventory | It looked at the hand alone. |
+
+Found while building milestone 8:
+
+| # | Change | Why |
+|---|---|---|
+| 58 | Bad air follows the open blocks from the player instead of a 4x4x4 grid | A grid leaks through thin walls and closes narrow shafts. Block by block it takes 0.07 ms per player and second, so the grid would save nothing. |
+| 59 | A small collapse takes loose ceiling around it along, up to 25 blocks, also when the support was removed | Otherwise a single block fell from the middle of a loose ceiling. |
+| 60 | Falling rock never drops as an item, and stone falls as cobblestone | Whole ore and stone from a collapse would be more than mining gives. |
+| 61 | A wall must go down 3 blocks or reach the floor | Natural ceilings are bumpy, and every bump would have been a wall. The rest of a pillar that still hangs 3 blocks down counts too. |
+| 62 | Tallow candles, and the fire drill lights candles | Candles need honeycomb, honeycomb needs iron shears, and only flint and steel lit them. They were neither cheap nor early. |
+| 63 | Creative mode never causes a collapse | As with felling: builders want to be left alone. |

@@ -7,6 +7,8 @@ import dev.aeolian.animals.WaterskinItem;
 import dev.aeolian.body.Thirst;
 import dev.aeolian.body.Warmth;
 import dev.aeolian.body.Weight;
+import dev.aeolian.caves.Air;
+import dev.aeolian.caves.Caves;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.earlygame.EarlyGame;
@@ -24,11 +26,13 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -48,6 +52,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 @EventBusSubscriber(modid = Aeolian.MOD_ID, value = Dist.CLIENT)
 final class AeolianClient {
     private static final int BAR_WIDTH = 81;
+    private static final double DARKEST = 0.75;
 
     private AeolianClient() {}
 
@@ -56,6 +61,7 @@ final class AeolianClient {
         event.registerEntityRenderer(EarlyGame.FALLING_TREE.get(), FallingTreeRenderer::new);
         event.registerEntityRenderer(Animals.CARCASS.get(), CarcassRenderer::new);
         event.registerBlockEntityRenderer(Food.DRYING_RACK_ENTITY.get(), DryingRackRenderer::new);
+        event.registerBlockEntityRenderer(Caves.CAGE_ENTITY.get(), CageRenderer::new);
     }
 
     @SubscribeEvent
@@ -84,6 +90,14 @@ final class AeolianClient {
     @SubscribeEvent
     static void onLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, Aeolian.id("water"), AeolianClient::drawWater);
+        event.registerBelowAll(Aeolian.id("bad_air"), AeolianClient::dimView);
+    }
+
+    /** Bad air makes everything darker, but never quite black. */
+    private static void dimView(GuiGraphicsExtractor graphics, DeltaTracker time) {
+        Player player = Minecraft.getInstance().player;
+        double dim = player == null ? 0 : Air.dimness(player);
+        if (dim > 0) graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (int) (DARKEST * dim * 255) << 24);
     }
 
     /** One slim bar above the food. It turns green while you are ill and red when it is almost empty. */
@@ -141,6 +155,8 @@ final class AeolianClient {
             event.getToolTip().add(Component.translatable("aeolian.waterskin.drinks", drinks, drinks + WaterskinItem.room(stack)).withStyle(ChatFormatting.GRAY));
             if (drinks > 0) event.getToolTip().add(Component.translatable(stack.has(EarlyGame.CLEAN_WATER.get()) ? "aeolian.water.clean" : "aeolian.water.dirty"));
         }
+        TypedEntityData<EntityType<?>> caged = stack.is(Caves.CAGE_ITEM) ? stack.get(DataComponents.ENTITY_DATA) : null;
+        if (caged != null) event.getToolTip().add(caged.type().getDescription().copy().withStyle(ChatFormatting.GRAY));
         double weight = AeolianConfig.enabled(Part.BODY) ? Weight.of(stack) : 0;
         if (weight > 0) event.getToolTip().add(Component.translatable("aeolian.weight.tooltip", (int) weight, AeolianConfig.preset().sinkWeight.get().intValue()).withStyle(ChatFormatting.GRAY));
         if (stack.is(Warmth.WARM_CLOTHING)) event.getToolTip().add(Component.translatable(stack.has(Warmth.LINED.get()) ? "aeolian.clothing.lined" : "aeolian.clothing.warm").withStyle(ChatFormatting.GRAY));

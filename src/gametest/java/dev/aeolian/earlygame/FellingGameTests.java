@@ -67,6 +67,8 @@ public final class FellingGameTests {
         BlockPos foot = new BlockPos(16000 + 96 * spots++, GROUND, 32000);
         ChunkPos middle = ChunkPos.containing(foot);
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.setChunkForced(middle.x() + x, middle.z() + z, true);
+        // The test server runs through its ticks faster than new land is made, so this waits here. Entities need two more chunks on each side.
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) level.getChunk(middle.x() + x, middle.z() + z);
         helper.startSequence().thenWaitUntil(() -> {
             for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
                 helper.assertTrue(level.isPositionEntityTicking(foot.offset(x * 16, 0, z * 16)), "waiting for chunks");

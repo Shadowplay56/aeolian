@@ -5,6 +5,7 @@ import dev.aeolian.animals.AnimalGameTests;
 import dev.aeolian.body.ThirstGameTests;
 import dev.aeolian.body.WarmthGameTests;
 import dev.aeolian.body.WeightGameTests;
+import dev.aeolian.caves.CaveGameTests;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.AeolianServer;
@@ -107,14 +108,20 @@ public final class AeolianGameTests {
         TESTS.putAll(FoodGameTests.TESTS);
         TESTS.putAll(AnimalGameTests.TESTS);
         TESTS.putAll(WeightGameTests.TESTS);
+        TESTS.putAll(CaveGameTests.TESTS);
     }
 
     private AeolianGameTests() {}
 
-    /** The world of the tests freezes in many places, and snow on top of everything would get in their way. Tests of snow bring their own. */
+    /**
+     * The world of the tests freezes in many places, and snow on top of everything would get in their way. Tests of snow bring their own.
+     * Loose ceilings always come down, so the tests of caves don't depend on luck.
+     */
     @SubscribeEvent
     static void onStarted(ServerStartedEvent event) {
-        if (event.getServer() instanceof GameTestServer) AeolianConfig.toggle(Part.SNOW).set(false);
+        if (!(event.getServer() instanceof GameTestServer)) return;
+        AeolianConfig.toggle(Part.SNOW).set(false);
+        AeolianConfig.preset().collapseChance.set(1.0);
     }
 
     @SubscribeEvent
@@ -393,8 +400,8 @@ public final class AeolianGameTests {
         expected.put("debug heightmap", "Surface from y ");
         expected.put("debug temperature", " degrees C = biome ");
         expected.put("debug built ~ ~-1 ~", " is ");
-        expected.put("debug stability", "Cave stability arrives with milestone 8.");
-        expected.put("debug air", "Bad air arrives with milestone 8.");
+        expected.put("debug stability", " never falls.");
+        expected.put("debug air", "The air is bad here.");
         expected.put("perf", "Aeolian: average ");
         expected.forEach((command, answer) -> {
             answers.clear();
@@ -415,12 +422,13 @@ public final class AeolianGameTests {
 
     private static void changedSettings(GameTestHelper helper) {
         String snow = "modules.snow = false (default true)"; // see onStarted
-        helper.assertValueEqual(AeolianConfig.changedSettings(), List.of(snow), "changed settings in a fresh config");
+        String caves = "presets.normal.caves.chance = 1.0 (default 0.25)";
+        helper.assertValueEqual(AeolianConfig.changedSettings(), List.of(snow, caves), "changed settings in a fresh config");
         AeolianConfig.DAYS_PER_SEASON.set(30);
         AeolianConfig.preset().winter.set(-40.0);
         try {
             helper.assertValueEqual(List.copyOf(new TreeSet<>(AeolianConfig.changedSettings())),
-                    List.of("daysPerSeason = 30 (default 24)", snow, "presets.normal.temperature.winter = -40.0 (default -24.0)"), "changed settings");
+                    List.of("daysPerSeason = 30 (default 24)", snow, caves, "presets.normal.temperature.winter = -40.0 (default -24.0)"), "changed settings");
         } finally {
             AeolianConfig.DAYS_PER_SEASON.set(24);
             AeolianConfig.preset().winter.set(-24.0);

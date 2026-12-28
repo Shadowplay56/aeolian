@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 to 7 are done and tested by the user, except for milestone 7 with two players. Milestone 8 (caves: collapses, support beams, bad air) is done, and the user is testing it.**
+**Milestones 1 to 8 are done and tested by the user, except for milestones 7 and 8 with two players. Next is milestone 9 (summer: drying ponds, wildfire, mud, wet wood).**
 
 ## Commands
 

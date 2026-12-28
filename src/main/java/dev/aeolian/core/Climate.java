@@ -58,6 +58,27 @@ public final class Climate {
         return days;
     }
 
+    /** How dry the ground is here, from 0 to 1. */
+    public static double dryness(ServerLevel level, BlockPos pos) {
+        if (!AeolianConfig.simulates(level)) return 0;
+        WorldState state = WorldState.get(level.getServer());
+        Biome biome = level.getBiome(pos).value();
+        return dryness(state.drought(), state.calendarDay(), place(level, biome, pos.getY()), biome.hasPrecipitation() ? 1 : 0);
+    }
+
+    /**
+     * The same for clients.
+     *
+     * @param drought see {@link WorldState#drought()}
+     * @param rainy   0 in a biome where it never rains, 1 elsewhere, in between at a border
+     */
+    public static double dryness(double drought, double calendarDay, double place, double rainy) {
+        if (!AeolianConfig.enabled(Part.SEASONS)) return 0;
+        AeolianConfig.Preset preset = AeolianConfig.preset();
+        double heat = Math.clamp((place + preset.summer.get()) / preset.droughtHeat.get(), 0, 1);
+        return heat * (rainy * drought + (1 - rainy) * Drought.withoutRain(calendarDay, AeolianConfig.DAYS_PER_SEASON.get()));
+    }
+
     /** The part that never changes: biome and altitude. With {@link #season} it gives the average of a day. */
     public static double place(ServerLevel level, Biome biome, int y) {
         return place(biome.getBaseTemperature(), y, level.getSeaLevel());

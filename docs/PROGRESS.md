@@ -72,5 +72,13 @@
     - Fixed: every animal and villager has its own time in bad air, passes out and gets up again (design row 64). Tested in the game, also with a lead. Looked at in the client: seven kinds, a calf and a parrot that comes late; the game would have laid them on their back, half in the floor. One look at the air of a closed room takes 0.03 ms per animal and second. A server tick took 3.9 ms with 9 animals and 7.0 with 200 cows that were out
     - Confirmed by the user: animals pass out and wake up again in fresh air. Asked whether bad air should kill them, no answer, so it doesn't
     - Not reported yet: anything with two players
-- [ ] **9. Summer:** drying ponds, wildfire, mud, wet wood.
+- [x] **9. Summer.** Yellow grass, drying ponds, wildfire, lightning without rain, burnt ground, mud, wet wood. `/aeolian debug temperature` shows the dryness
+  - Unit tests: dry days add up, rain and winter take them away, places without rain follow the calendar
+  - Tested in the game: ponds sink layer by layer and come back in the same place with their lily pads; large lakes, fields, roofed and poured water stay; fire runs with the wind, stops at water and paths, leaves wet grass alone, keeps its limit, respects the game rule and leaves ground that turns green and helps crops; dirt walls warn and slump without losing a block, a roof protects them, showers add up and dry off; wet logs are no fuel, dry in the pack and faster at a fire, planks stay wet, logs from under a tree are dry
+  - Looked at in the client: a meadow and its ponds in spring and summer, a fire on a real meadow and in a forest, lightning, burnt ground after half a season, two dirt huts in the rain, one of them below a roof, the tooltip
+  - In a real world: two ponds with 70 blocks of water had 22 left on summer day 24 and exactly the old 70 a year later. A fire burned 417 blocks in 80 seconds, 1,491 burnt blocks were 461 half a season later and 0 after a whole one
+  - Measured with render distance 16: Aeolian took 0.3 ms per tick during a fire, longest 1.5, and 0.75 ms in the rain, longest 7.8. A jump of the season had single steps of 7 to 16 ms. While the grass changes colour the client needs 1.1 ms per frame, as before
+  - Fixed on the way: grass below trees burned while it rained
+  - Not checked: several players, a dedicated server
+  - [ ] User playtest
 - [ ] **10. Balance, polish, performance, README and credits.**

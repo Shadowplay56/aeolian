@@ -242,6 +242,8 @@ IMAGES = [
     straw("item/straw_mat", False), straw("block/straw_mat", True), stain("block/stain"),
     Image("block/rope", ROPE).line((140, 114, 66), 0, 3, 15, 5).line((140, 114, 66), 0, 9, 15, 11),
     Image("block/hide_rug", (142, 98, 66)).blobs((226, 214, 196), 5, 4).blobs((110, 72, 46), 4, 3),
+    Image("block/scorched_ground", (46, 41, 38)).blobs((33, 30, 28), 9, 2.4).blobs((58, 53, 49), 5, 1.4),
+    Image("block/scorched_ground_side", MUD).blobs((112, 84, 60), 9).rect((48, 42, 38), 0, 0, 15, 2).dot((48, 42, 38), (2, 3), (3, 3), (7, 3), (10, 3), (11, 3), (11, 4), (14, 3)),
     Image("mob_effect/stomach_illness").oval((122, 143, 60), 7.5, 7.5, 6, 6).dot(COAL, (5, 6), (10, 6)).line(COAL, 5, 11, 7, 10).line(COAL, 8, 10, 10, 11),
 ]
 

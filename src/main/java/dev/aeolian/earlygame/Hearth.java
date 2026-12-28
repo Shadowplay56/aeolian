@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.aeolian.core.AeolianConfig;
+import dev.aeolian.water.WetWood;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -49,11 +50,15 @@ public final class Hearth {
 
     /** What it burns in place of a bucket or bowl would be lost, so only plain fuel counts. */
     static int burnTicks(ServerLevel level, ItemStack stack) {
-        return stack.getCraftingRemainder() != null ? 0 : (int) (level.fuelValues().burnDuration(stack) * AeolianConfig.preset().fuelFactor.get());
+        return stack.getCraftingRemainder() != null ? 0 : (int) (stack.getBurnTime(null, level.fuelValues()) * AeolianConfig.preset().fuelFactor.get());
     }
 
     /** Puts one of these on the fire. Returns false if it is not fuel. */
     boolean addFuel(ServerLevel level, BlockPos pos, Player player, ItemStack stack) {
+        if (WetWood.isWet(stack)) {
+            player.sendOverlayMessage(Component.translatable("aeolian.fire.wet_wood"));
+            return true;
+        }
         int ticks = burnTicks(level, stack);
         if (ticks <= 0) return false;
         if (fuel >= AeolianConfig.preset().maxFuelSeconds.get() * 20) {

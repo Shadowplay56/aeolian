@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
@@ -53,20 +54,32 @@ public final class PlacedBlocks {
             this.sections = new HashMap<>(sections);
         }
 
-        boolean isEmpty() {
+        public boolean isEmpty() {
             return sections.isEmpty();
         }
 
-        boolean get(BlockPos pos) {
+        public boolean get(BlockPos pos) {
             BitSet bits = sections.get(SectionPos.blockToSectionCoord(pos.getY()));
             return bits != null && bits.get(index(pos));
         }
 
-        void set(BlockPos pos, boolean placed) {
+        public void set(BlockPos pos, boolean placed) {
             int section = SectionPos.blockToSectionCoord(pos.getY());
             BitSet bits = sections.computeIfAbsent(section, s -> new BitSet(4096));
             bits.set(index(pos), placed);
             if (bits.isEmpty()) sections.remove(section);
+        }
+
+        /** The heights of the sections with marks, to go through them one by one. */
+        public List<Integer> sections() {
+            return List.copyOf(sections.keySet());
+        }
+
+        /** All marked blocks in one section of this chunk. */
+        public List<BlockPos> in(ChunkPos chunk, int section) {
+            BitSet bits = sections.get(section);
+            if (bits == null) return List.of();
+            return bits.stream().mapToObj(i -> chunk.getBlockAt(i & 15, SectionPos.sectionToBlockCoord(section, i >> 8), i >> 4 & 15)).toList();
         }
 
         private static int index(BlockPos pos) {

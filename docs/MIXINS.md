@@ -5,6 +5,8 @@ Only where NeoForge has no hook. All are in `dev.aeolian.mixin`. None replaces a
 | Mixin | What it does | Why there is no other way |
 |---|---|---|
 | `LevelMixin` | `Level.precipitationAt` answers by season | The game asks the biome, whose temperature never changes. Everything that wants to know whether it rains or snows somewhere goes through this method. |
+| `FireBlockMixin` | Fire runs over dry grass and doesn't take hold of wet wood | No event asks whether a block may burn or where a fire spreads to. |
+| `CraftingMenuMixin` | Planks from wet logs are wet | The event after crafting comes too late: the slot would show dry planks, and shift-clicking would give them. |
 | `LivingEntityMixin` | A mob that has passed out in bad air does nothing | The game's own switch, `NoAI`, also stops falling and being pulled, and is saved with the mob. Goals can be blocked by events, but villagers and goats don't use them. |
 | `ServerLevelMixin` | `ServerLevel.tickPrecipitation` places no snow and ice of its own while the snow module is on, and fills cauldrons by season | It only knows the biome and one layer of snow. The game rule for the depth of snow stops snow, but not ice. |
 | `WeatherEffectRendererMixin` (client) | Draws rain or snow by season | The renderer asks the biome directly. |

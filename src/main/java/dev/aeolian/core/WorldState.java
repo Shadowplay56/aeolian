@@ -17,6 +17,10 @@ import org.jspecify.annotations.Nullable;
 /** Aeolian's calendar and wind, saved with the world. */
 public final class WorldState extends SavedData {
     private static final int TICKS_PER_DAY = 24000;
+    /** In worlds from before milestone 9. */
+    private static final double UNKNOWN = -1e6;
+    /** After more days at once, nobody knows how much of it was rain. */
+    private static final double LONG_JUMP = 1;
 
     private static final Codec<Wind> WIND_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.DOUBLE.fieldOf("degrees").forGetter(Wind::degrees),
@@ -28,7 +32,9 @@ public final class WorldState extends SavedData {
             Codec.LONG.fieldOf("clock_day").forGetter(state -> state.clockDay),
             Codec.LONG.fieldOf("season_shift").forGetter(state -> state.seasonShift),
             Codec.unboundedMap(Level.RESOURCE_KEY_CODEC, WIND_CODEC).fieldOf("fixed_wind").forGetter(state -> state.fixedWind),
-            Codec.DOUBLE.optionalFieldOf("wind_shift", 0.0).forGetter(state -> state.windShift)
+            Codec.DOUBLE.optionalFieldOf("wind_shift", 0.0).forGetter(state -> state.windShift),
+            Codec.DOUBLE.optionalFieldOf("dry_days", UNKNOWN).forGetter(state -> state.dryDays),
+            Codec.DOUBLE.optionalFieldOf("last_rain", UNKNOWN).forGetter(state -> state.lastRain)
     ).apply(i, WorldState::new));
 
     private static final SavedDataType<WorldState> TYPE = new SavedDataType<>(Aeolian.id("world"), WorldState::new, CODEC);
@@ -43,17 +49,25 @@ public final class WorldState extends SavedData {
     /** Days added to the wind's clock by /aeolian simulate. The calendar doesn't follow. */
     private double windShift;
     private double dayFraction;
+    /** See {@link Drought}. */
+    private double dryDays;
+    /** The calendar day when it last rained. */
+    private double lastRain;
+    /** The calendar day up to which {@link #dryDays} is right. No time passes while the server is off. */
+    private double weatherDay = Double.NaN;
 
     public WorldState() {
-        this(0, -1, 0, Map.of(), 0);
+        this(0, -1, 0, Map.of(), 0, UNKNOWN, UNKNOWN);
     }
 
-    private WorldState(long days, long clockDay, long seasonShift, Map<ResourceKey<Level>, Wind> fixedWind, double windShift) {
+    private WorldState(long days, long clockDay, long seasonShift, Map<ResourceKey<Level>, Wind> fixedWind, double windShift, double dryDays, double lastRain) {
         this.days = days;
         this.clockDay = clockDay;
         this.seasonShift = seasonShift;
         this.fixedWind = new HashMap<>(fixedWind);
         this.windShift = windShift;
+        this.dryDays = dryDays;
+        this.lastRain = lastRain;
     }
 
     public static WorldState get(MinecraftServer server) {
@@ -68,6 +82,39 @@ public final class WorldState extends SavedData {
         if (clockDay >= 0 && newDay > clockDay) days += newDay - clockDay;
         clockDay = newDay;
         setDirty();
+    }
+
+    /** Keeps track of drought and rain. Call it after {@link #followClock}. */
+    public void followWeather(boolean raining) {
+        AeolianConfig.Preset preset = AeolianConfig.preset();
+        double day = calendarDay();
+        double summer = preset.summer.get();
+        Drought.Warmth warmth = when -> summer <= 0 ? 0 : Climate.season(when) / summer;
+        double wets = preset.droughtRain.get();
+        double most = preset.droughtDays.get();
+        if (dryDays == UNKNOWN) dryDays = Drought.afterLong(0, day - 4 * AeolianConfig.DAYS_PER_SEASON.get(), day, warmth, wets, most);
+        else if (day - weatherDay > LONG_JUMP) dryDays = Drought.afterLong(dryDays, weatherDay, day, warmth, wets, most);
+        else if (day > weatherDay) dryDays = Drought.after(dryDays, day - weatherDay, warmth.at(day), raining ? 1 : 0, wets, most);
+        weatherDay = day;
+        if (raining) lastRain = day;
+        // Turning back the clock doesn't bring the rain back.
+        else lastRain = Math.min(lastRain, day);
+        setDirty();
+    }
+
+    /** How dry it is where it can rain, from 0 to 1. For a place, ask {@link Climate#dryness}. */
+    public double drought() {
+        return Math.clamp(dryDays / AeolianConfig.preset().droughtDays.get(), 0, 1);
+    }
+
+    /** For tests: this dry, and no rain for a long time. */
+    public void setDrought(double share) {
+        dryDays = share * AeolianConfig.preset().droughtDays.get();
+        lastRain = UNKNOWN;
+    }
+
+    public double daysSinceRain() {
+        return calendarDay() - lastRain;
     }
 
     public long days() {

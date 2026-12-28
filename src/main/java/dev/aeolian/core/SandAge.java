@@ -6,7 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Arrays;
 import java.util.stream.IntStream;
 
-/** Remembers for each column of a chunk when its sand last moved, on the wind's clock. Plants only regrow where sand lies still. */
+/** Remembers for each column of a chunk when its sand last moved, on the wind's clock. Plants only regrow where sand lies still. Burnt land uses the same on the calendar. */
 public final class SandAge {
     static final MapCodec<SandAge> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.INT_STREAM.fieldOf("last_moved").forGetter(age -> Arrays.stream(age.lastMoved)),

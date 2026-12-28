@@ -95,7 +95,7 @@ public final class Warmth {
         return degrees;
     }
 
-    private static boolean isNearFire(ServerPlayer player) {
+    public static boolean isNearFire(ServerPlayer player) {
         int reach = AeolianConfig.preset().fireReach.get();
         for (BlockPos pos : BlockPos.withinManhattan(player.blockPosition(), reach, reach, reach)) if (Seasons.isBurning(player.level().getBlockState(pos), WARMING)) return true;
         return false;

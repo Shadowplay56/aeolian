@@ -17,6 +17,7 @@ import dev.aeolian.earlygame.EarlyGame;
 import dev.aeolian.food.Food;
 import dev.aeolian.seasons.Seasons;
 import dev.aeolian.water.Puddles;
+import dev.aeolian.water.WetWood;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
@@ -195,6 +196,8 @@ final class AeolianClient {
         if (weight > 0) event.getToolTip().add(Component.translatable("aeolian.weight.tooltip", (int) weight, AeolianConfig.preset().sinkWeight.get().intValue()).withStyle(ChatFormatting.GRAY));
         if (stack.is(Warmth.WARM_CLOTHING)) event.getToolTip().add(Component.translatable(stack.has(Warmth.LINED.get()) ? "aeolian.clothing.lined" : "aeolian.clothing.warm").withStyle(ChatFormatting.GRAY));
         Double day = event.getEntity() == null ? null : Seasons.calendarDay(event.getEntity().level());
+        int wet = day == null ? 0 : WetWood.minutesLeft(stack, day);
+        if (wet > 0) event.getToolTip().add(Component.translatable("aeolian.water.wet", wet).withStyle(ChatFormatting.BLUE));
         int days = day == null ? -1 : Food.daysLeft(stack, day);
         if (days >= 0) event.getToolTip().add(Component.translatable("aeolian.food.days", days).withStyle(days <= 1 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
     }

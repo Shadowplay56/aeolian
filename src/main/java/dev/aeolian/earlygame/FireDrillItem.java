@@ -1,6 +1,7 @@
 package dev.aeolian.earlygame;
 
 import dev.aeolian.core.AeolianConfig;
+import dev.aeolian.water.Rain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -82,11 +83,12 @@ public final class FireDrillItem extends Item {
     /** Returns false, and says why, if it doesn't catch fire. */
     static boolean light(ServerLevel level, BlockPos pos, ServerPlayer player) {
         if (level.isRainingAt(pos.above())) return fail(player, "aeolian.fire.too_wet");
+        BlockState state = level.getBlockState(pos);
+        if (state.is(BlockTags.LOGS_THAT_BURN) && Rain.isWet(level, pos)) return fail(player, "aeolian.fire.wet_logs");
         Hearth hearth = Hearth.of(level, pos);
         if (hearth != null && hearth.fuel <= 0) return fail(player, "aeolian.fire.no_fuel");
         ItemStack tinder = findTinder(player);
         if (tinder.isEmpty() && !player.hasInfiniteMaterials()) return fail(player, "aeolian.fire.no_tinder");
-        BlockState state = level.getBlockState(pos);
         if (state.is(BlockTags.LOGS_THAT_BURN)) {
             String problem = SmoulderingLogBlock.light(level, pos);
             if (problem != null) return fail(player, problem);

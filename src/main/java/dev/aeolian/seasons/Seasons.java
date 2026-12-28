@@ -48,6 +48,10 @@ public final class Seasons {
     private static final Supplier<AttachmentType<Double>> CALENDAR = ATTACHMENTS.register("calendar",
             () -> AttachmentType.builder(() -> 0.0).sync(ByteBufCodecs.DOUBLE).build());
     private static final double CALENDAR_STEP = 1 / 16.0;
+    /** The same for {@link WorldState#drought()}. */
+    private static final Supplier<AttachmentType<Double>> DROUGHT = ATTACHMENTS.register("drought",
+            () -> AttachmentType.builder(() -> 0.0).sync(ByteBufCodecs.DOUBLE).build());
+    private static final double DROUGHT_STEP = 1 / 32.0;
 
     private Seasons() {}
 
@@ -58,9 +62,17 @@ public final class Seasons {
     }
 
     public static void showCalendar(ServerLevel level) {
-        double day = WorldState.get(level.getServer()).calendarDay();
+        WorldState state = WorldState.get(level.getServer());
+        double day = state.calendarDay();
         Double shown = calendarDay(level);
         if (shown == null || Math.abs(day - shown) >= CALENDAR_STEP) level.setData(CALENDAR, day);
+        if (Math.abs(state.drought() - drought(level)) >= DROUGHT_STEP) level.setData(DROUGHT, state.drought());
+    }
+
+    /** How dry the players see it where it can rain, from 0 to 1. */
+    public static double drought(Level level) {
+        Double drought = level.getExistingDataOrNull(DROUGHT);
+        return drought == null ? 0 : drought;
     }
 
     /** The day the players see, or null in a dimension without seasons. */

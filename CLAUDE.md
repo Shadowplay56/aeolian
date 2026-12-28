@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 to 8 are done and tested by the user, except for milestones 7 and 8 with two players. Next is milestone 9 (summer: drying ponds, wildfire, mud, wet wood).**
+**Milestones 1 to 8 are done and tested by the user, except for milestones 7 and 8 with two players. Milestone 9 (summer) is built and waits for the user's playtest. Then comes milestone 10 (balance, polish, performance, README and credits).**
 
 ## Commands
 
@@ -27,13 +27,14 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 - All simulation is server-side. World changes go through `AeolianServer.scheduler()` in small steps, and work reads what it owes from the world, so merged or repeated jobs are safe.
 - `ChunkVisits` brings chunks up to date. New kinds of seasonal work go into its `visit`, and may look one chunk over the edge, no farther.
 - Work that a player waits for goes through `submitUrgent`, and must be short.
-- Temperature only from `Climate`, wind only from `WorldState.wind`, "is this a build?" only from `PlacedBlocks.isBuilt`. Code that puts a natural block somewhere calls `PlacedBlocks.clear`.
+- Temperature and dryness only from `Climate`, wind only from `WorldState.wind`, "does rain get there?" only from `Rain`, "is this a build?" only from `PlacedBlocks.isBuilt`. Code that puts a natural block somewhere calls `PlacedBlocks.clear`.
 - Every balance number goes into `AeolianConfig.Preset`. Never hardcode one.
 - `Season`, `LeafYear`, `Wind`, `WorkScheduler` and `WaterFlow` have no Minecraft imports, so plain unit tests can run them. The drift solver has its own source set, `src/drift`, without Minecraft on its classpath; `SandField` connects it to the world.
 - Wind moves sand one block at a time from one column to another. Whatever changes the ground must keep that exact, so run the dune game tests after touching `SandField` or `PlacedBlocks`. `LeafField` does the same for fallen leaves and `SnowField` for snow, both in layers.
 - Game tests share one calendar, and the game brings chunks up to its day at any time. A test that needs another day does everything within one tick, see `SeasonGameTests`. The snow module is off on the test server, because the plates lie high and would snow in. `SnowGameTests` calls `Snow.Visit` itself.
 - "Does this ceiling hold?" only from `Stability`, which the client uses too, and "is the air bad?" only from `Air`. Whatever removes rock in a new way calls `Collapse.disturb`. Loose ceilings always fall on the test server (`collapseChance` is 1).
 - Drops and entities can only be found in a chunk that is awake: use `FellingGameTests.onPlate`, or force the chunk like `ProgressionGameTests.whenAwake`.
+- The test world is too cool for a dry summer, so such tests run in `SummerGameTests.inSummer`. Fire tests call `Wildfire.forget` first, because flames within 160 blocks count as one fire.
 - Animals in tests get `removeFreeWill()` unless their own will is what is tested. A plate of `AnimalGameTests` is 5x5, because the next one is six blocks away.
 - Test plates land in another place each time, and puddles depend on the place. So a puddle test digs its own hollow, and a new test must pass several runs in a row.
 - A new vanilla-style way to get something must pass `ProgressionGameTests`. New hand work in the world gets a rule there and its own test in `EarlyGameTests`.

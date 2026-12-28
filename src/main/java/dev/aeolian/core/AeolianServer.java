@@ -116,6 +116,7 @@ public final class AeolianServer {
     private void tick() {
         WorldState state = WorldState.get(server);
         state.followClock(server.overworld().getOverworldClockTime());
+        state.followWeather(server.overworld().isRaining());
         double day = state.calendarDay();
         boolean jumped = Math.abs(day - lastDay) > JUMP;
         lastDay = day;

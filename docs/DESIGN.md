@@ -159,6 +159,18 @@ I prototyped this on a 256x256 wrap-around grid with a constant wind along one a
 - **(changed)** Player-placed dirt turns to mud and slumps after a full day of rain in total. Exposure adds up across showers and dries off slowly in dry weather, so showers far apart don't add up. (A single vanilla shower lasts half a day to a day, and sleeping ends it.) A roof overhang protects it. Natural terrain is never affected.
 - Wood exposed to rain gets wet and does not burn. It dries under a roof in half a day, faster near a fire. Logs cut under a tree canopy are dry, so a rainy start is not a dead end.
 
+**How summer works in detail (new, milestone 9).** All numbers are defaults from the config.
+
+- **Dryness** goes from 0 to 1. Every rainless day of midsummer adds one dry day, spring and autumn days less, up to 10. A day of rain takes away 3. In cool places it stays lower: only where the summer reaches 25 °C does it get to 1. A player who sleeps through the nights also sleeps through much of the rain and sees drier summers. Where it never rains, only the calendar counts: driest from the middle of summer, wet again by the end of autumn. `/aeolian debug temperature` shows it.
+- **Grass** turns yellow with it. That is only a colour in the client, no block changes.
+- **Ponds** of at most 60 blocks lose up to 4 layers, each as a whole, and get them back in the same places. Lily pads sink to the bed and float up again. Ponds that touch a field, lie under a roof or are at least half poured by players keep their water.
+- **Wildfire** is the game's own fire on dry grass, from a dryness of 0.5 on. It runs with the wind, burns up plants and turns the grass to scorched ground. Only grass blocks carry it, so water, sand, paths, fields and burnt ground stop it. It can jump over a gap of one block where plants grow, 3 blocks are safe. What stands in the grass, trees and wooden houses too, burns by the game's own rules.
+- **Limits.** A fire ends after 1,500 blocks or 10 minutes. It respects the game rule for fire and the module switch. In rain it stops spreading at once and soon goes out.
+- **Lightning without rain** starts such fires, 24 to 80 blocks from a player, about once in 12 days at full dryness.
+- **Burnt ground** turns green again between a quarter of a season and a whole one. Until the season is over, crops and saplings on it grow three times as fast. You can hoe it and make paths on it like dirt.
+- **Mud.** Dirt, grass and similar blocks that players placed soften when rain hits their top or a side. From half a day of rain on they look like mud and a hint appears, after a whole day they slump to the lowest ground beside them. A dry day takes back an eighth of a day of rain. A roof that sticks out by one block keeps a wall dry, and dirt that fills a hole in the ground stays.
+- **Wet wood.** Logs and planks that stood in the rain are wet for half a day after it, and so is what lies on the ground in the rain for 30 seconds. They don't burn, neither as blocks nor as fuel, and planks from wet logs are wet too. In a pack or a chest they dry in half a day, 8 times as fast in the pack of somebody beside a fire. All wet wood in a pack dries together, or it wouldn't stack.
+
 ## 6. Early game: a progression that cannot deadlock
 
 The original chain had loops (a knife needs a stick, an axe needs rope, rope needs a knife). This order resolves them. **Nothing may need an item from a later step.** Steps 1 to 3 work in the 2x2 inventory grid.
@@ -402,3 +414,9 @@ Found in the playtest of milestone 8:
 | # | Change | Why |
 |---|---|---|
 | 64 | All animals and villagers pass out in bad air, not only birds on a shoulder or in a cage | A parrot only passed out at the very moment its owner had been in bad air for 12 seconds. One that came later, or walked beside them, lived on as if nothing was wrong. |
+| 65 | Dryness counts dry days instead of the days since the last rain | The game's showers come at random, so ponds would have jumped between full and empty. With the usual weather it reaches about 0.8 by the end of summer for a player who stays awake, and 1 for one who sleeps. |
+| 66 | Lightning without rain in dry weather | The game's lightning only comes with rain, which puts out every fire. |
+| 67 | Fire spreads over the grass itself | The game's fire needs something that burns, and between two tufts of grass there is nothing. |
+| 68 | Wood dries anywhere out of the rain, not only under a roof | Items in a pack have no roof. Known limit: a wet log that is placed and broken again below a roof is dry at once. |
+| 69 | Ponds that are at least half poured never dry up | A pond a player made is a build. Water poured before this version isn't marked, so it counts as natural. |
+| 70 | Planks from an autocrafter are always dry | It would need one more mixin for a rare case. |

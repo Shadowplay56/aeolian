@@ -1,9 +1,12 @@
 package dev.aeolian.core;
 
 import dev.aeolian.core.AeolianConfig.Part;
+import dev.aeolian.fire.BurntLand;
 import dev.aeolian.food.FoodStorage;
 import dev.aeolian.seasons.Leaves;
 import dev.aeolian.snow.Snow;
+import dev.aeolian.water.Mud;
+import dev.aeolian.water.Ponds;
 import dev.aeolian.water.Puddles;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -136,6 +139,9 @@ final class ChunkVisits implements WorkScheduler.Work {
         parts.add(new Leaves.Visit(level, chunk, from, day));
         if (AeolianConfig.enabled(Part.SNOW)) parts.add(new Snow.Visit(level, chunk, from, day));
         parts.add(new Puddles.Visit(level, chunk, from, day));
+        parts.add(new Ponds(level, chunk));
+        parts.add(new Mud(level, chunk, from, day));
+        parts.add(new BurntLand(level, chunk, from, day));
         if (AeolianConfig.enabled(Part.FOOD)) parts.add(new FoodStorage(level, chunk, from, day));
     }
 }

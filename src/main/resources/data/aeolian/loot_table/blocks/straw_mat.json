@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "aeolian:straw_mat",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "aeolian:straw_mat",
+              "properties": {
+                "part": "head"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

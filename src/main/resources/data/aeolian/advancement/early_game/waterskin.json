@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/leather",
+  "display": {
+    "icon": {
+      "id": "aeolian:waterskin"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.waterskin.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.waterskin.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:waterskin"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

@@ -159,7 +159,7 @@ public final class EarlyGame {
     }
 
     /** Ticks an advancement for something no item in the inventory can show. */
-    static void award(ServerPlayer player, String advancement) {
+    public static void award(ServerPlayer player, String advancement) {
         var holder = player.level().getServer().getAdvancements().get(Aeolian.id("early_game/" + advancement));
         if (holder != null) player.getAdvancements().award(holder, "done");
     }

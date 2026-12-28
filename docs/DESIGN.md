@@ -203,6 +203,14 @@ The original chain had loops (a knife needs a stick, an axe needs rope, rope nee
 - **Replaced recipes** (stone pickaxe, copper pickaxe, furnace) match nothing while the module is on. The config is loaded after the recipes, so they can't be removed.
 - **Mobs never drop anything that skips a step**, such as iron from zombies and golems. Weapons a mob carries still drop. `luckyFinds = false` takes the same things out of loot chests and trades. `villageFinds = false` does it for the blocks of villages and other structures.
 
+**How iron works in detail (new, milestone 7).** All numbers are defaults from the config.
+
+- **Crumbs:** a copper pickaxe gets 3 crumbs from an iron ore, a stone pickaxe from a chest too. An iron pickaxe gets raw iron as in the normal game.
+- **Glowing:** the primitive furnace takes one lump at a time, only over charcoal or coal, for 40 seconds. Take it out with an empty hand. It glows for 30 seconds, also in the inventory and on the ground, then it is a cold lump again.
+- **Hammering:** right-click the top of any stone or cobblestone to put the clump there, then hit it 6 times with the rubble hammer, half a second each. It gets flatter as you go. If it turns cold on the stone, the lump comes back and the hits are lost.
+- **Bellows** stand beside a furnace, blast furnace or any other furnace of the game and pump on their own while iron is in it. Without them the iron stays in the furnace unmelted, and the game says why when you close it.
+- **Furnace:** 8 bricks around a wrought iron ingot. Clay turns to bricks on a campfire too, so no furnace is needed for the first one.
+
 ## 7. Animals and wool
 
 - Large animals leave a **carcass**, not steak. Carry it on your back (slower, no sprinting) or drag it with a rope. It spoils after 2 days, longer in the cold. Wolves smell it.
@@ -211,6 +219,20 @@ The original chain had loops (a knife needs a stick, an axe needs rope, rope nee
 - Hides from cows, goats, sheep and similar become rugs, warm clothing and a waterskin. Small animals such as chickens and rabbits drop items normally.
 - **Bed:** shear → dirty wool → wash in water → comb (sticks + flint) → spin on a hand spindle → yarn → bedding. Before that, a straw mat skips the night but does not set the spawn point.
 - Heavy armour makes you sink: a weight value per item by tag. Iron sinks, leather floats, taking off the chestplate is enough to surface.
+
+**How animals, wool and weight work in detail (new, milestone 7).** All numbers are defaults from the config.
+
+- **Who leaves a carcass:** grown cows, mooshrooms, horses, donkeys, mules, llamas, camels, pigs, sheep and goats, by tag. Meat and leather come only from the carcass; wool, saddles and what they carried drop as always.
+- **Carrying:** an empty hand takes it on the back (60% speed, no sprinting), sneak and right-click puts it down. A rope drags it at 80% speed, and a second click lets go. It stays behind when its carrier dies, leaves or changes the dimension.
+- **Hooks** hang under a block. Click one while carrying. A rope hook breaks with a chance of 25% when its carcass is used up, an iron hook never does.
+- **Cutting:** 5 cuts, half a second each, only while it hangs. A cleaver gets 5 meat, 2 hides and 2 bones, a flint knife 2 meat. Pigs have no hide.
+- **Floor:** every cut leaves a stain within one block, unless a trapdoor or a copper grate is below. Water or rain washes it off. With `gore` off, stains are brown and the carcass only gets thinner.
+- **Time:** spoilt after 2 warm days, only bones after 4. It keeps longer in the cool, like food. The meat is as old as the carcass.
+- **Wolves** that aren't tame smell a carcass on the ground from 32 blocks. One wolf eats it in 30 seconds. On a hook or a back it is safe.
+- **Hides** dry to leather on a drying rack. Two leather and a rope make a waterskin with 5 drinks. One dirty drink spoils all of it. A clay pot fills it with clean water.
+- **Wool** from sheep is dirty. Right-click open water to wash it, one at a time. The comb and the spindle wear out. 3 yarn and 3 plant fibre make bedding, bedding and planks a white bed. The recipes for beds straight from wool are gone while the module is on.
+- **Straw mat:** 6 plant fibre. It skips the night like a bed.
+- **Weight:** the data map `aeolian:weight`. Every chestplate weighs 5, leggings 3, helmet and boots 1, leather nothing. Above 6 you sink wherever the water is deeper than one block, also from the surface. On the bottom you can walk and jump, so a sloping shore is a way out.
 
 ## 8. Caves
 
@@ -273,7 +295,7 @@ Found while building milestone 3:
 | # | Change | Why |
 |---|---|---|
 | 19 | Villages may be taken apart by hand | The progression test found it: planks, crafting tables, campfires, and furnaces with a copper pickaxe. Accepted by the user for the normal preset. With `villageFinds = false`, blocks that came with a structure drop none of these, and its crafting tables, furnaces and campfires are "worn out". A player's own blocks in a village still work. |
-| 20 | Until milestone 7, a village furnace or blast furnace can smelt iron | A copper pickaxe still gets raw iron from ore. Row 23 closes the gap. |
+| 20 | Until milestone 7, a village furnace or blast furnace can smelt iron | A copper pickaxe still gets raw iron from ore. **Closed in milestone 7** by row 23. |
 | 21 | Mobs drop no iron | Zombies, husks and golems would skip step 11. |
 | 22 | Trunks that stand side by side count as one | From the blocks alone, two trees next to each other look the same as one thick trunk. Corner to corner they are told apart. |
 
@@ -281,7 +303,7 @@ Decided by the user after the milestone 3 playtest (2026-12-27): villages are fi
 
 | # | Change | Why |
 |---|---|---|
-| 23 | **Proposed for milestone 7:** no furnace of any kind smelts iron unless bellows stand beside it, and bellows need a wrought iron ingot | Crumbs alone don't close the gap, because 9 of them are a lump that a found furnace could smelt. This is one rule for all furnaces, so nobody has to know where a furnace came from. A found furnace is still good for food, glass, stone and charcoal. The first ingots always come from the primitive furnace and the hammer, and step 13 already needs bellows. |
+| 23 | **(user OK 2026-12-28)** No furnace of any kind smelts iron unless bellows stand beside it, and bellows need a wrought iron ingot | Crumbs alone don't close the gap, because 9 of them are a lump that a found furnace could smelt. This is one rule for all furnaces, so nobody has to know where a furnace came from. A found furnace is still good for food, glass, stone and charcoal. The first ingots always come from the primitive furnace and the hammer, and step 13 already needs bellows. |
 | 24 | The game says how to get through rock | The user got to the clay bucket and the mould, then looked for a pickaxe in a village. Fire-setting was only described in an advancement and in JEI. Now the hint comes when the wooden pickaxe breaks or on the second punch against rock. In the playtest world, 57% of the chunks have copper ore open to the air, nearly all of it in caves, so the hint says that too. |
 | 25 | Lighting logs says that they need a cover, and the charcoal step shows right after the first fire | The user lit a stack, left it open and lost it. The advancement stood behind the furnace, and the game only shows two steps ahead. |
 | 26 | Untreated water always says so, also when it does no harm | At 40% most drinks have no effect, which looked like a bug. |
@@ -328,3 +350,15 @@ Found while building milestone 6:
 | 45 | Puddles are gone after a day without anybody near | How the water ran in the meantime can't be worked out afterwards. |
 | 46 | Nothing dries up while it rains | On a mild day, drying and soaking together took nearly all the rain. A field without a ditch never flooded. |
 | 47 | Chunks tell each other not only how far the river is, but also how high the water must stand to get there | Without the height, two chunks each took the other one for a low way out, and flooded fields ran dry over the chunk border. |
+
+Found while building milestone 7:
+
+| # | Change | Why |
+|---|---|---|
+| 48 | A carcass follows its carrier instead of riding on them | The server doesn't let anything ride on a player. |
+| 49 | Grates are trapdoors and copper grates | The game has no other grate, and a trapdoor can be made from the first planks. |
+| 50 | A knife gets no bones either, and cuts only what hangs | Otherwise nobody would need the hook. |
+| 51 | Wrought iron is an item of its own, and becomes a normal ingot in a furnace with bellows | With normal ingots, one lump would open all iron recipes of the game and skip step 13. |
+| 52 | A stone pickaxe gets crumbs too, and iron nuggets need bellows as well | Stone pickaxes still lie in chests, and melted iron tools give nuggets. |
+| 53 | Heavy armour sinks from the surface too, not only below it | In the client, a player in full iron crossed deep water by holding the jump key. |
+| 54 | Whoever sinks can still jump from the bottom | Without it, a step of one block at the bottom of a lake was a trap. |

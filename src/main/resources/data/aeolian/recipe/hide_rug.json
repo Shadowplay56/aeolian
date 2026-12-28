@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "minecraft:leather"
+  },
+  "pattern": [
+    "LL"
+  ],
+  "result": {
+    "id": "aeolian:hide_rug",
+    "count": 3
+  }
+}

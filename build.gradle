@@ -39,6 +39,8 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             gameDirectory = layout.buildDirectory.dir('gametest')
+            // -Ptests=REGEX runs only the tests whose whole name matches.
+            systemProperty 'aeolian.tests', providers.gradleProperty('tests').getOrElse('.*')
         }
         configureEach {
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id

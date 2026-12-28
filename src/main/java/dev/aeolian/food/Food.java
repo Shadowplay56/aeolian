@@ -2,6 +2,7 @@ package dev.aeolian.food;
 
 import com.mojang.serialization.Codec;
 import dev.aeolian.Aeolian;
+import dev.aeolian.animals.Animals;
 import dev.aeolian.body.Thirst;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
@@ -21,6 +22,7 @@ import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -126,6 +128,13 @@ public final class Food {
         return stack;
     }
 
+    /** Fresh food that is already this many days old, like meat from a carcass. */
+    public static ItemStack aged(ItemStack stack, double day, int days) {
+        int life = shelfLife(stack);
+        if (life > 0 && days > 0) stack.set(SPOILS_ON.get(), Math.max((int) Math.ceil(day), freshDate(life, day) - days));
+        return stack;
+    }
+
     /** Returns whether anything changed. */
     static boolean ageAll(Container container, double day, int kept) {
         boolean changed = false;
@@ -210,6 +219,7 @@ public final class Food {
     static @Nullable Item dried(ItemStack stack, boolean smoked) {
         if (stack.is(DRIES_TO_MEAT)) return smoked ? SMOKED_MEAT.get() : DRIED_MEAT.get();
         if (stack.is(DRIES_TO_FISH)) return smoked ? SMOKED_FISH.get() : DRIED_FISH.get();
+        if (stack.is(Animals.RAW_HIDE)) return Items.LEATHER;
         return stack.is(DRIES_TO_FRUIT) ? DRIED_FRUIT.get() : null;
     }
 }

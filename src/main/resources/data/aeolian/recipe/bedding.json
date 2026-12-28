@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "Y": "aeolian:yarn",
+    "F": "aeolian:plant_fibre"
+  },
+  "pattern": [
+    "YYY",
+    "FFF"
+  ],
+  "result": {
+    "id": "aeolian:bedding"
+  }
+}

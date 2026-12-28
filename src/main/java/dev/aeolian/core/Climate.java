@@ -49,6 +49,15 @@ public final class Climate {
         return Season.blend(calendarDay, AeolianConfig.DAYS_PER_SEASON.get(), preset.spring.get(), preset.summer.get(), preset.autumn.get(), preset.winter.get());
     }
 
+    /** How much of this time is warmer than this, by season and place alone. For what goes on while nobody is there. */
+    public static double daysAbove(ServerLevel level, BlockPos pos, double from, double to, double degrees) {
+        double place = place(level, level.getBiome(pos).value(), pos.getY());
+        int steps = (int) Math.ceil(to - from);
+        double days = 0;
+        for (int i = 0; i < steps; i++) if (place + season(from + (to - from) * i / steps) >= degrees) days += (to - from) / steps;
+        return days;
+    }
+
     /** The part that never changes: biome and altitude. With {@link #season} it gives the average of a day. */
     public static double place(ServerLevel level, Biome biome, int y) {
         return place(biome.getBaseTemperature(), y, level.getSeaLevel());

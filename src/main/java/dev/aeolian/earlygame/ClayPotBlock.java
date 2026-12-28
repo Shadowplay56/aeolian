@@ -1,5 +1,7 @@
 package dev.aeolian.earlygame;
 
+import dev.aeolian.animals.Animals;
+import dev.aeolian.animals.WaterskinItem;
 import dev.aeolian.body.Thirst;
 import dev.aeolian.core.AeolianConfig;
 import net.minecraft.core.BlockPos;
@@ -138,6 +140,13 @@ public final class ClayPotBlock extends Block {
             if (clean) result.set(EarlyGame.CLEAN_WATER.get(), Unit.INSTANCE);
             sound = SoundEvents.BOTTLE_FILL;
             if (!level.isClientSide()) take(level, pos, state, 1);
+        } else if (stack.is(Animals.WATERSKIN) && drinks > 0 && WaterskinItem.room(stack) > 0) {
+            if (level.isClientSide()) return InteractionResult.SUCCESS;
+            int poured = Math.min(drinks, WaterskinItem.room(stack));
+            WaterskinItem.fill(stack, poured, clean);
+            take(level, pos, state, poured);
+            level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1, 0.8F);
+            return InteractionResult.SUCCESS_SERVER;
         } else if (stack.is(Items.CHARCOAL) && drinks > 0 && !clean) {
             result = ItemStack.EMPTY;
             sound = SoundEvents.BREWING_STAND_BREW;

@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/dirty_wool",
+  "display": {
+    "icon": {
+      "id": "aeolian:yarn"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.yarn.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.yarn.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:yarn"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

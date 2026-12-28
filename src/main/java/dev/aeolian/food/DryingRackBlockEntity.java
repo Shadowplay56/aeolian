@@ -61,7 +61,7 @@ public final class DryingRackBlockEntity extends BlockEntity {
         AeolianConfig.Preset preset = AeolianConfig.preset();
         Weather weather = weather(level);
         boolean smoke = weather == Weather.SMOKE;
-        double gain = days > SHORT_VISIT ? warmDays(level, today - days, today) / preset.dryDays.get()
+        double gain = days > SHORT_VISIT ? Climate.daysAbove(level, worldPosition, today - days, today, preset.dryAbove.get()) / preset.dryDays.get()
                 : smoke ? Math.min(days, MOST_SMOKE) / preset.smokeDays.get() : weather == Weather.DRY ? days / preset.dryDays.get() : 0;
         if (gain == 0) return;
         boolean finished = false;
@@ -74,14 +74,6 @@ public final class DryingRackBlockEntity extends BlockEntity {
         }
         if (finished) show();
         else setChanged();
-    }
-
-    private double warmDays(ServerLevel level, double from, double to) {
-        double place = Climate.place(level, level.getBiome(worldPosition).value(), worldPosition.getY());
-        int steps = (int) Math.ceil(to - from);
-        double warm = 0;
-        for (int i = 0; i < steps; i++) if (place + Climate.season(from + (to - from) * i / steps) >= AeolianConfig.preset().dryAbove.get()) warm += (to - from) / steps;
-        return warm;
     }
 
     Weather weather(ServerLevel level) {

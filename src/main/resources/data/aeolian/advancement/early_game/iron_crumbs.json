@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/copper_pickaxe",
+  "display": {
+    "icon": {
+      "id": "aeolian:iron_crumb"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.iron_crumbs.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.iron_crumbs.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:iron_crumb"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

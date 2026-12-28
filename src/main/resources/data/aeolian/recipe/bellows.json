@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "L": "minecraft:leather",
+    "W": "aeolian:wrought_iron_ingot"
+  },
+  "pattern": [
+    "PPP",
+    "LWL",
+    "PPP"
+  ],
+  "result": {
+    "id": "aeolian:bellows"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "parent": "aeolian:early_game/rope",
+  "display": {
+    "icon": {
+      "id": "aeolian:rope_hook"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.hook.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.hook.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

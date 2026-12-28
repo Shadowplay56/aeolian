@@ -32,11 +32,11 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
-/** Steps 8 and 10: melts copper over charcoal. Everything goes in and out by hand, there is no window. */
+/** Steps 8, 10 and 11: melts copper and softens iron over charcoal. Everything goes in and out by hand, there is no window. */
 public final class PrimitiveFurnaceBlock extends BaseEntityBlock {
     /** What you see in the opening on top. */
     enum Content implements StringRepresentable {
-        EMPTY("empty"), SOLID("solid"), MOLTEN("molten");
+        EMPTY("empty"), SOLID("solid"), MOLTEN("molten"), GLOWING("glowing");
 
         private final String name;
 
@@ -89,13 +89,18 @@ public final class PrimitiveFurnaceBlock extends BaseEntityBlock {
         if (stack.is(EarlyGame.FIRE_DRILL)) return InteractionResult.PASS;
         boolean copper = stack.is(Items.RAW_COPPER) || stack.is(Items.COPPER_INGOT);
         boolean mould = stack.is(EarlyGame.PICKAXE_MOULD);
+        boolean iron = stack.is(Iron.LUMP);
         boolean fuel = level.fuelValues().isFuel(stack);
-        if (!copper && !mould && !fuel) return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
+        if (!copper && !mould && !iron && !fuel) return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
         if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof PrimitiveFurnaceBlockEntity furnace)) return InteractionResult.SUCCESS;
 
-        if (copper) {
-            if (furnace.addCopper()) stack.consume(1, player);
-            say(player, furnace.describe());
+        if (copper || iron) {
+            if (furnace.hasOtherMetal(iron)) {
+                say(player, Component.translatable("aeolian.furnace.other_metal"));
+            } else {
+                if (iron ? furnace.addIron() : furnace.addCopper()) stack.consume(1, player);
+                say(player, furnace.describe());
+            }
         } else if (mould) {
             int needed = AeolianConfig.preset().copperPerHead.get();
             if (furnace.pour(needed)) {
@@ -117,7 +122,8 @@ public final class PrimitiveFurnaceBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof PrimitiveFurnaceBlockEntity furnace && player instanceof ServerPlayer) {
-            if (state.getValue(LIT)) say(player, furnace.describe());
+            if (state.getValue(CONTENT) == Content.GLOWING) player.getInventory().placeItemBackInInventory(furnace.takeClump());
+            else if (state.getValue(LIT)) say(player, furnace.describe());
             else if (state.getValue(CONTENT) == Content.EMPTY) say(player, Component.translatable(furnace.hearth.fuel > 0 ? "aeolian.fire.unlit" : "aeolian.furnace.no_fuel"));
             else furnace.takeOut().forEach(player.getInventory()::placeItemBackInInventory);
         }
@@ -132,7 +138,7 @@ public final class PrimitiveFurnaceBlock extends BaseEntityBlock {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!state.getValue(LIT)) return;
         level.addParticle(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 0, 0.03, 0);
-        if (state.getValue(CONTENT) == Content.MOLTEN && random.nextInt(4) == 0) level.addParticle(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0, 0);
+        if (state.getValue(CONTENT) != Content.SOLID && state.getValue(CONTENT) != Content.EMPTY && random.nextInt(4) == 0) level.addParticle(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0, 0);
         if (random.nextInt(10) == 0) level.playLocalSound(pos, SoundEvents.FURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1, 1, false);
     }
 }

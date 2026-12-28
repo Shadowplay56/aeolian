@@ -2,13 +2,20 @@ package dev.aeolian.earlygame;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.aeolian.Aeolian;
+import dev.aeolian.core.AeolianConfig;
+import dev.aeolian.core.AeolianConfig.Part;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -20,39 +27,50 @@ import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ModifyRecipeJsonsEvent;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 
 /**
- * A vanilla recipe that would skip a step. It only works while the early game is switched off. The settings are not loaded yet
+ * A vanilla recipe that would skip a step. It only works while the module that replaces it is switched off. The settings are not loaded yet
  * when recipes are, so it can't be left out then; for the same reason the recipe book never shows it.
  */
 @EventBusSubscriber(modid = Aeolian.MOD_ID)
-record VanillaOnlyRecipe(CraftingRecipe recipe) implements CraftingRecipe {
-    /** Stone and copper pickaxe skip the mould, the furnace skips wrought iron and the brick furnace. */
-    static final List<Identifier> REPLACED = List.of(
-            Identifier.withDefaultNamespace("stone_pickaxe"), Identifier.withDefaultNamespace("copper_pickaxe"), Identifier.withDefaultNamespace("furnace"));
+record VanillaOnlyRecipe(Part module, CraftingRecipe recipe) implements CraftingRecipe {
+    /** Stone and copper pickaxe skip the mould, the furnace skips wrought iron and the brick furnace, a bed from wool skips the yarn. */
+    static final Map<Identifier, Part> REPLACED = replaced();
 
-    private static final MapCodec<VanillaOnlyRecipe> CODEC = Recipe.CODEC.fieldOf("recipe").flatXmap(
-            recipe -> recipe instanceof CraftingRecipe crafting ? DataResult.success(new VanillaOnlyRecipe(crafting)) : DataResult.error(() -> "Not a crafting recipe"),
-            gated -> DataResult.success(gated.recipe));
-    static final RecipeSerializer<VanillaOnlyRecipe> SERIALIZER = new RecipeSerializer<>(CODEC,
-            Recipe.STREAM_CODEC.map(recipe -> new VanillaOnlyRecipe((CraftingRecipe) recipe), VanillaOnlyRecipe::recipe));
+    private static Map<Identifier, Part> replaced() {
+        Map<Identifier, Part> all = new HashMap<>();
+        for (String name : List.of("stone_pickaxe", "copper_pickaxe", "furnace")) all.put(Identifier.withDefaultNamespace(name), Part.EARLYGAME);
+        for (DyeColor color : DyeColor.values()) all.put(Identifier.withDefaultNamespace(color.getName() + "_bed"), Part.ANIMALS);
+        return Map.copyOf(all);
+    }
+
+    private static final MapCodec<VanillaOnlyRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            Codec.STRING.xmap(Part::valueOf, Part::name).fieldOf("module").forGetter(VanillaOnlyRecipe::module),
+            Recipe.CODEC.comapFlatMap(recipe -> recipe instanceof CraftingRecipe crafting ? DataResult.success(crafting) : DataResult.<CraftingRecipe>error(() -> "Not a crafting recipe"), crafting -> crafting)
+                    .fieldOf("recipe").forGetter(VanillaOnlyRecipe::recipe)
+    ).apply(i, VanillaOnlyRecipe::new));
+    static final RecipeSerializer<VanillaOnlyRecipe> SERIALIZER = new RecipeSerializer<>(CODEC, StreamCodec.composite(
+            NeoForgeStreamCodecs.enumCodec(Part.class), VanillaOnlyRecipe::module,
+            Recipe.STREAM_CODEC.map(recipe -> (CraftingRecipe) recipe, crafting -> crafting), VanillaOnlyRecipe::recipe, VanillaOnlyRecipe::new));
 
     @SubscribeEvent
     static void onLoad(ModifyRecipeJsonsEvent event) {
         Map<Identifier, JsonElement> recipes = event.getRecipeJsons();
-        for (Identifier id : REPLACED) {
+        REPLACED.forEach((id, module) -> {
             JsonElement original = recipes.get(id);
-            if (original == null) continue;
+            if (original == null) return;
             JsonObject gated = new JsonObject();
             gated.addProperty("type", Aeolian.id("vanilla_only").toString());
+            gated.addProperty("module", module.name());
             gated.add("recipe", original);
             recipes.put(id, gated);
-        }
+        });
     }
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
-        return !EarlyGame.enabled() && recipe.matches(input, level);
+        return !AeolianConfig.enabled(module) && recipe.matches(input, level);
     }
 
     @Override

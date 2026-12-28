@@ -89,6 +89,36 @@
     "content=molten,facing=west,lit=false": {
       "model": "aeolian:block/primitive_furnace_off_molten",
       "y": 270
+    },
+    "content=glowing,facing=north,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_molten"
+    },
+    "content=glowing,facing=east,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_molten",
+      "y": 90
+    },
+    "content=glowing,facing=south,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_molten",
+      "y": 180
+    },
+    "content=glowing,facing=west,lit=true": {
+      "model": "aeolian:block/primitive_furnace_lit_molten",
+      "y": 270
+    },
+    "content=glowing,facing=north,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_molten"
+    },
+    "content=glowing,facing=east,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_molten",
+      "y": 90
+    },
+    "content=glowing,facing=south,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_molten",
+      "y": 180
+    },
+    "content=glowing,facing=west,lit=false": {
+      "model": "aeolian:block/primitive_furnace_off_molten",
+      "y": 270
     }
   }
 }

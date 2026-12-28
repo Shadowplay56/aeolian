@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:stick",
+    "R": "aeolian:loose_rock"
+  },
+  "pattern": [
+    "S",
+    "S",
+    "R"
+  ],
+  "result": {
+    "id": "aeolian:hand_spindle"
+  }
+}

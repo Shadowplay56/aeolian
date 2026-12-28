@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "R": "aeolian:rubble",
+    "O": "aeolian:rope",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "RRR",
+    "OS ",
+    " S "
+  ],
+  "result": {
+    "id": "aeolian:rubble_hammer"
+  }
+}

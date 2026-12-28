@@ -1,11 +1,13 @@
 package dev.aeolian;
 
 import com.mojang.logging.LogUtils;
+import dev.aeolian.animals.Animals;
 import dev.aeolian.body.Thirst;
 import dev.aeolian.body.Warmth;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.ChunkData;
 import dev.aeolian.earlygame.EarlyGame;
+import dev.aeolian.earlygame.Iron;
 import dev.aeolian.food.Food;
 import dev.aeolian.seasons.Seasons;
 import dev.aeolian.snow.Snow;
@@ -26,12 +28,14 @@ public final class Aeolian {
         container.registerConfig(ModConfig.Type.SERVER, AeolianConfig.SPEC);
         ChunkData.TYPES.register(modBus);
         EarlyGame.register(modBus);
+        Iron.register(modBus);
         Thirst.register(modBus);
         Seasons.register(modBus);
         Snow.register(modBus);
         Puddles.register(modBus);
         Warmth.register(modBus);
         Food.register(modBus);
+        Animals.register(modBus);
     }
 
     public static Identifier id(String path) {

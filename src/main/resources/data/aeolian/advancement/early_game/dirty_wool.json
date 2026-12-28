@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/shears",
+  "display": {
+    "icon": {
+      "id": "aeolian:dirty_wool"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.dirty_wool.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.dirty_wool.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:dirty_wool"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

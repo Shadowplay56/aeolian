@@ -10,6 +10,7 @@ WOOD, FIBRE, ROPE = (124, 92, 52), (142, 160, 74), (186, 156, 96)
 CLAY, FIRED, MUD = (160, 166, 179), (168, 96, 62), (134, 104, 80)
 COPPER, WATER, MURKY = (206, 112, 78), (62, 124, 208), (92, 116, 84)
 COAL, EMBER = (38, 36, 36), (240, 132, 32)
+IRON, RUST, GLOW = (116, 114, 118), (150, 106, 82), (255, 206, 96)
 
 
 class Image:
@@ -67,6 +68,28 @@ class Image:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as file:
             file.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+def stain(name):
+    """Grey blotches. The game colours them, see the client setting "gore"."""
+    image = Image(name)
+    for x, y, r in ((6, 7, 4.2), (10, 9, 3.6), (4, 12, 1.6), (12, 4, 1.4), (13, 13, 1.2), (2, 4, 1)):
+        image.oval((205, 205, 205), x, y, r, r * 0.8)
+    return image
+
+
+def tufts(name, color, shade):
+    image = Image(name).oval(color, 5.5, 9, 4, 3.6).oval(color, 10, 8.5, 4, 3.8).oval(color, 8, 6, 3.6, 3)
+    return image.oval(shade, 6, 10, 1.8, 1.2).oval(shade, 10.5, 9.5, 1.6, 1).oval(shade, 8.5, 6, 1.4, 1)
+
+
+def straw(name, solid):
+    image = Image(name, FIBRE if solid else None)
+    for y in range(0, 16) if solid else range(5, 13):
+        image.line((206, 184, 96) if y % 3 else (166, 142, 66), 0 if solid else 1, y, 15 if solid else 14, y)
+    for x in (3, 12):
+        image.line(ROPE, x, 0 if solid else 5, x, 15 if solid else 12)
+    return image
 
 
 def pot(name, color):
@@ -198,6 +221,27 @@ IMAGES = [
     Image("item/dried_fruit").oval((150, 52, 44), 5, 6, 3, 2.4).oval((186, 122, 48), 10.5, 7, 3, 2.4).oval((112, 44, 62), 7, 11, 3.2, 2.4),
     Image("item/spoiled_food").oval((112, 116, 62), 7.5, 9, 5.5, 4).oval((84, 92, 50), 6, 8, 2, 1.6).oval((148, 158, 96), 10, 10, 1.6, 1.4).line((132, 146, 84), 5, 1, 4, 3).line((132, 146, 84), 9, 1, 10, 3),
     thin_ice("block/thin_ice_1", 110, False), thin_ice("block/thin_ice_1_cracked", 110, True), thin_ice("block/thin_ice_2", 165, False), thin_ice("block/thin_ice_2_cracked", 165, True),
+    Image("item/iron_crumb").oval(RUST, 5, 10, 2, 1.6).oval(IRON, 10, 11, 2.2, 1.8).oval(RUST, 9, 6, 1.8, 1.5),
+    Image("item/iron_lump").oval(IRON, 7.5, 9, 5, 4.4).oval(RUST, 6, 8, 1.6, 1.4).oval(RUST, 10, 11, 1.6, 1.2).oval((146, 144, 148), 9, 7, 1.4, 1),
+    Image("item/glowing_iron_clump").oval(EMBER, 7.5, 9, 5, 4.4).oval(GLOW, 7, 8.5, 3, 2.4).dot(COAL, (4, 11), (11, 11), (10, 6)),
+    Image("item/wrought_iron_ingot").line(IRON, 2, 11, 9, 7, 5).line(IRON, 2, 12, 9, 8, 5).line((150, 148, 152), 3, 10, 9, 7, 4).line(RUST, 5, 11, 7, 10),
+    Image("item/rubble_hammer").line(WOOD, 3, 14, 9, 7, 2).rect(DARK, 6, 2, 13, 7).rect(STONE, 7, 3, 12, 5).rect(ROPE, 8, 7, 10, 8),
+    Image("item/cleaver").line(WOOD, 2, 14, 5, 11, 2).line(IRON, 6, 10, 11, 5, 4).line(IRON, 5, 8, 10, 3, 4).line((176, 174, 178), 5, 8, 10, 3),
+    Image("block/glowing_iron", EMBER).blobs(GLOW, 9, 3).blobs((176, 62, 28), 6),
+    Image("block/wrought_iron", IRON).blobs((92, 90, 94), 8),
+    Image("block/bellows", (132, 84, 50)).rect((94, 58, 34), 0, 2, 15, 3).rect((94, 58, 34), 0, 7, 15, 8).rect((94, 58, 34), 0, 12, 15, 13),
+    Image("item/raw_hide").rect((166, 118, 84), 4, 3, 11, 12).rect((166, 118, 84), 2, 2, 4, 4).rect((166, 118, 84), 11, 2, 13, 4).rect((166, 118, 84), 2, 11, 4, 13).rect((166, 118, 84), 11, 11, 13, 13).oval((206, 150, 128), 7.5, 7.5, 2.6, 3),
+    Image("item/waterskin").oval((132, 84, 50), 7.5, 10, 5, 4.6).rect((132, 84, 50), 6, 3, 9, 6).rect(ROPE, 6, 4, 9, 4).oval((160, 106, 66), 6, 9, 1.6, 1.8).line(ROPE, 10, 4, 13, 8),
+    tufts("item/dirty_wool", (158, 144, 118), (112, 92, 66)), tufts("item/combed_wool", (236, 232, 222), (212, 206, 194)),
+    Image("item/flint_comb").rect(WOOD, 3, 9, 12, 12).dot(FLINT, *((x, y) for x in (3, 5, 8, 10, 12) for y in range(3, 9))),
+    Image("item/hand_spindle").line(WOOD, 7, 1, 7, 14, 2).oval(STONE, 7.5, 11, 4, 1.8).oval((236, 232, 222), 7.5, 6, 2.6, 3),
+    Image("item/yarn").oval((226, 218, 202), 7.5, 8, 5.4, 5).line((190, 180, 160), 4, 6, 11, 10).line((190, 180, 160), 4, 9, 9, 12).line((190, 180, 160), 6, 4, 12, 8).line((226, 218, 202), 11, 13, 14, 14),
+    Image("item/bedding").rect((226, 218, 202), 1, 6, 14, 12).rect((206, 184, 96), 1, 11, 14, 12).rect((246, 242, 234), 1, 5, 5, 8).line((190, 180, 160), 6, 9, 14, 9),
+    Image("item/rope_hook").line(ROPE, 8, 1, 8, 7, 2).line(WOOD, 8, 7, 8, 12, 2).line(WOOD, 4, 13, 9, 13, 1).line(WOOD, 4, 10, 4, 13, 2),
+    Image("item/iron_hook").line(ROPE, 8, 1, 8, 7, 2).line(IRON, 8, 7, 8, 12, 2).line(IRON, 4, 13, 9, 13, 1).line(IRON, 4, 10, 4, 13, 2),
+    straw("item/straw_mat", False), straw("block/straw_mat", True), stain("block/stain"),
+    Image("block/rope", ROPE).line((140, 114, 66), 0, 3, 15, 5).line((140, 114, 66), 0, 9, 15, 11),
+    Image("block/hide_rug", (142, 98, 66)).blobs((226, 214, 196), 5, 4).blobs((110, 72, 46), 4, 3),
     Image("mob_effect/stomach_illness").oval((122, 143, 60), 7.5, 7.5, 6, 6).dot(COAL, (5, 6), (10, 6)).line(COAL, 5, 11, 7, 10).line(COAL, 8, 10, 10, 11),
 ]
 

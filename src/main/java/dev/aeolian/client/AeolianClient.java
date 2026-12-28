@@ -1,8 +1,14 @@
 package dev.aeolian.client;
 
 import dev.aeolian.Aeolian;
+import dev.aeolian.animals.Animals;
+import dev.aeolian.animals.Carcass;
+import dev.aeolian.animals.WaterskinItem;
 import dev.aeolian.body.Thirst;
 import dev.aeolian.body.Warmth;
+import dev.aeolian.body.Weight;
+import dev.aeolian.core.AeolianConfig;
+import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.earlygame.EarlyGame;
 import dev.aeolian.food.Food;
 import dev.aeolian.seasons.Seasons;
@@ -18,6 +24,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -25,7 +32,10 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.PlayerHeartTypeEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -44,12 +54,31 @@ final class AeolianClient {
     @SubscribeEvent
     static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EarlyGame.FALLING_TREE.get(), FallingTreeRenderer::new);
+        event.registerEntityRenderer(Animals.CARCASS.get(), CarcassRenderer::new);
         event.registerBlockEntityRenderer(Food.DRYING_RACK_ENTITY.get(), DryingRackRenderer::new);
     }
 
     @SubscribeEvent
     static void onTints(RegisterColorHandlersEvent.BlockTintSources event) {
         event.register(List.of(BlockTintSources.water()), Puddles.PUDDLE.get());
+        event.register(List.of(state -> ClientConfig.gore() ? 0xFF7E1414 : 0xFF5E4A34), Animals.STAIN.get());
+    }
+
+    @SubscribeEvent
+    static void onConfig(ModConfigEvent.Reloading event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        // Stains are part of the terrain, so it has to be drawn again.
+        if (event.getConfig().getModId().equals(Aeolian.MOD_ID) && event.getConfig().getType() == ModConfig.Type.CLIENT) minecraft.execute(() -> minecraft.levelRenderer.allChanged());
+    }
+
+    /** Nobody runs with a cow on their back, or swims in iron. */
+    @SubscribeEvent
+    static void onInput(MovementInputUpdateEvent event) {
+        Player player = event.getEntity();
+        if (!Carcass.isCarrying(player) && !Weight.sinks(player)) return;
+        Input keys = event.getInput().keyPresses;
+        event.getInput().keyPresses = new Input(keys.forward(), keys.backward(), keys.left(), keys.right(), keys.jump(), keys.shift(), false);
+        player.setSprinting(false);
     }
 
     @SubscribeEvent
@@ -107,6 +136,13 @@ final class AeolianClient {
         if (potion != null && potion.is(Potions.WATER)) {
             event.getToolTip().add(Component.translatable(stack.has(EarlyGame.CLEAN_WATER.get()) ? "aeolian.water.clean" : "aeolian.water.dirty"));
         }
+        if (stack.is(Animals.WATERSKIN)) {
+            int drinks = WaterskinItem.drinks(stack);
+            event.getToolTip().add(Component.translatable("aeolian.waterskin.drinks", drinks, drinks + WaterskinItem.room(stack)).withStyle(ChatFormatting.GRAY));
+            if (drinks > 0) event.getToolTip().add(Component.translatable(stack.has(EarlyGame.CLEAN_WATER.get()) ? "aeolian.water.clean" : "aeolian.water.dirty"));
+        }
+        double weight = AeolianConfig.enabled(Part.BODY) ? Weight.of(stack) : 0;
+        if (weight > 0) event.getToolTip().add(Component.translatable("aeolian.weight.tooltip", (int) weight, AeolianConfig.preset().sinkWeight.get().intValue()).withStyle(ChatFormatting.GRAY));
         if (stack.is(Warmth.WARM_CLOTHING)) event.getToolTip().add(Component.translatable(stack.has(Warmth.LINED.get()) ? "aeolian.clothing.lined" : "aeolian.clothing.warm").withStyle(ChatFormatting.GRAY));
         Double day = event.getEntity() == null ? null : Seasons.calendarDay(event.getEntity().level());
         int days = day == null ? -1 : Food.daysLeft(stack, day);

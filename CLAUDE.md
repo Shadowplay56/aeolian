@@ -2,13 +2,13 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 to 5 are done and tested by the user. Milestone 6 (avalanches, thaw, puddles) is done and waits for the user's playtest.**
+**Milestones 1 to 5 are done and tested by the user. Milestones 6 (avalanches, thaw, puddles) and 7 (iron, animals, wool, armour weight) are done and wait for the user's playtest.**
 
 ## Commands
 
 - `./gradlew build` compiles, runs the unit tests and writes the jar to `build/libs`
 - `./gradlew test` unit tests only
-- `./gradlew runGameTestServer` in-game tests, then exits; fails if one fails
+- `./gradlew runGameTestServer` in-game tests, then exits; fails if one fails. `-Ptests='REGEX'` runs only the tests whose whole name matches
 - `./gradlew runClient` plays it, in `run`. `./gradlew runClient2` is a second player (Dev2), in `run/client2`
 - `./gradlew runServer` is a dedicated server in `run/server`, on this PC only. It refuses to start until the user has accepted Mojang's EULA in `run/server/eula.txt`; never write that file for them. Its console takes no input, so use commands in the game and `/stop`
 
@@ -31,6 +31,7 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 - `Season`, `LeafYear`, `Wind`, `WorkScheduler` and `WaterFlow` have no Minecraft imports, so plain unit tests can run them. The drift solver has its own source set, `src/drift`, without Minecraft on its classpath; `SandField` connects it to the world.
 - Wind moves sand one block at a time from one column to another. Whatever changes the ground must keep that exact, so run the dune game tests after touching `SandField` or `PlacedBlocks`. `LeafField` does the same for fallen leaves and `SnowField` for snow, both in layers.
 - Game tests share one calendar, and the game brings chunks up to its day at any time. A test that needs another day does everything within one tick, see `SeasonGameTests`. The snow module is off on the test server, because the plates lie high and would snow in. `SnowGameTests` calls `Snow.Visit` itself.
+- Animals in tests get `removeFreeWill()` unless their own will is what is tested. A plate of `AnimalGameTests` is 5x5, because the next one is six blocks away.
 - Test plates land in another place each time, and puddles depend on the place. So a puddle test digs its own hollow, and a new test must pass several runs in a row.
 - A new vanilla-style way to get something must pass `ProgressionGameTests`. New hand work in the world gets a rule there and its own test in `EarlyGameTests`.
 - What only a client can do goes into `dev.aeolian.client`. JEI is optional: only `dev.aeolian.compat` may use its classes.

@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/wrought_iron",
+  "display": {
+    "icon": {
+      "id": "minecraft:shears"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.shears.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.shears.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:shears"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

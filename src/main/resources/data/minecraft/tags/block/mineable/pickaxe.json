@@ -1,5 +1,7 @@
 {
   "values": [
-    "aeolian:primitive_furnace"
+    "aeolian:primitive_furnace",
+    "aeolian:glowing_iron_clump",
+    "aeolian:iron_hook"
   ]
 }

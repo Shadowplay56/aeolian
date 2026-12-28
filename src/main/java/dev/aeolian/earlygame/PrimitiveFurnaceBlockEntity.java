@@ -19,10 +19,14 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 final class PrimitiveFurnaceBlockEntity extends BlockEntity {
     private static final int MOST_COPPER = 9;
+    private static final int MOST_IRON = 3;
 
     Hearth hearth = new Hearth();
     private int solid;
     private int molten;
+    /** Cold lumps and glowing ones. Never together with copper. */
+    private int lumps;
+    private int glowing;
     private int progress;
 
     PrimitiveFurnaceBlockEntity(BlockPos pos, BlockState state) {
@@ -35,8 +39,15 @@ final class PrimitiveFurnaceBlockEntity extends BlockEntity {
             furnace.solid--;
             furnace.molten++;
         }
+        if (furnace.lumps > 0 && ++furnace.progress >= AeolianConfig.preset().softenSeconds.get() * 20) {
+            furnace.progress = 0;
+            furnace.lumps--;
+            furnace.glowing++;
+        }
         if (!furnace.hearth.burn()) {
             furnace.progress = 0;
+            furnace.lumps += furnace.glowing;
+            furnace.glowing = 0;
             level.setBlock(pos, state.setValue(PrimitiveFurnaceBlock.LIT, false), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.BLOCKS, 0.6F, 1);
         }
@@ -48,6 +59,24 @@ final class PrimitiveFurnaceBlockEntity extends BlockEntity {
         solid++;
         update();
         return true;
+    }
+
+    boolean hasOtherMetal(boolean iron) {
+        return iron ? solid + molten > 0 : lumps + glowing > 0;
+    }
+
+    boolean addIron() {
+        if (lumps + glowing >= MOST_IRON) return false;
+        lumps++;
+        update();
+        return true;
+    }
+
+    /** It starts to cool as soon as it is out. */
+    ItemStack takeClump() {
+        glowing--;
+        update();
+        return GlowingClumpItem.fresh(level);
     }
 
     /** Takes this much molten copper out, or nothing if there isn't enough or the fire is out. */
@@ -63,20 +92,24 @@ final class PrimitiveFurnaceBlockEntity extends BlockEntity {
         List<ItemStack> items = new ArrayList<>();
         if (solid > 0) items.add(new ItemStack(Items.RAW_COPPER, solid));
         if (molten > 0) items.add(new ItemStack(Items.COPPER_INGOT, molten));
+        if (lumps + glowing > 0) items.add(Iron.LUMP.toStack(lumps + glowing));
         solid = 0;
         molten = 0;
+        lumps = 0;
+        glowing = 0;
         progress = 0;
         update();
         return items;
     }
 
     Component describe() {
-        return Component.translatable("aeolian.furnace.status", solid, molten, hearth.burnsFor());
+        return lumps + glowing > 0 ? Component.translatable("aeolian.furnace.iron", lumps, glowing, hearth.burnsFor())
+                : Component.translatable("aeolian.furnace.status", solid, molten, hearth.burnsFor());
     }
 
     private void update() {
         setChanged();
-        Content content = molten > 0 ? Content.MOLTEN : solid > 0 ? Content.SOLID : Content.EMPTY;
+        Content content = glowing > 0 ? Content.GLOWING : molten > 0 ? Content.MOLTEN : solid + lumps > 0 ? Content.SOLID : Content.EMPTY;
         BlockState state = level.getBlockState(worldPosition);
         if (state.hasProperty(PrimitiveFurnaceBlock.CONTENT) && state.getValue(PrimitiveFurnaceBlock.CONTENT) != content) {
             level.setBlock(worldPosition, state.setValue(PrimitiveFurnaceBlock.CONTENT, content), Block.UPDATE_ALL);
@@ -94,6 +127,8 @@ final class PrimitiveFurnaceBlockEntity extends BlockEntity {
         hearth = input.read("Hearth", Hearth.CODEC.codec()).orElseGet(Hearth::new);
         solid = input.getIntOr("Solid", 0);
         molten = input.getIntOr("Molten", 0);
+        lumps = input.getIntOr("Lumps", 0);
+        glowing = input.getIntOr("Glowing", 0);
         progress = input.getIntOr("Progress", 0);
     }
 
@@ -103,6 +138,8 @@ final class PrimitiveFurnaceBlockEntity extends BlockEntity {
         output.store("Hearth", Hearth.CODEC.codec(), hearth);
         output.putInt("Solid", solid);
         output.putInt("Molten", molten);
+        output.putInt("Lumps", lumps);
+        output.putInt("Glowing", glowing);
         output.putInt("Progress", progress);
     }
 }

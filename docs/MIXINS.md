@@ -9,4 +9,5 @@ Only where NeoForge has no hook. All are in `dev.aeolian.mixin`. None replaces a
 | `WeatherEffectRendererMixin` (client) | Draws rain or snow by season | The renderer asks the biome directly. |
 | `SpreadingSnowyBlockMixin` | Grass survives below more than one layer of snow | The game turns it to dirt. After one winter no meadow would be left. |
 | `FoodDataAccessor` | Reads a player's exhaustion | A blizzard doubles what the player uses up, and the game has no getter for it. |
+| `AbstractFurnaceBlockEntityMixin` | A furnace without bellows beside it doesn't smelt iron | No event asks what a furnace may smelt, and recipes don't know where the furnace stands. |
 | `FoodDataMixin` | No natural healing while a player is frozen or has no water left | The only hook, `LivingHealEvent`, doesn't tell natural healing from a potion. |

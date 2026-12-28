@@ -113,6 +113,25 @@ public final class AeolianConfig {
         public final ModConfigSpec.IntValue meltSeconds;
         public final ModConfigSpec.IntValue copperPerHead;
         public final ModConfigSpec.IntValue charSeconds;
+        public final ModConfigSpec.IntValue crumbsPerOre;
+        public final ModConfigSpec.IntValue softenSeconds;
+        public final ModConfigSpec.IntValue glowSeconds;
+        public final ModConfigSpec.IntValue hammerHits;
+        public final ModConfigSpec.DoubleValue carcassDays;
+        public final ModConfigSpec.IntValue carcassCuts;
+        public final ModConfigSpec.IntValue carcassMeat;
+        public final ModConfigSpec.IntValue carcassHides;
+        public final ModConfigSpec.IntValue carcassBones;
+        public final ModConfigSpec.DoubleValue knifeShare;
+        public final ModConfigSpec.DoubleValue carrySpeed;
+        public final ModConfigSpec.DoubleValue dragSpeed;
+        public final ModConfigSpec.DoubleValue hookBreakChance;
+        public final ModConfigSpec.IntValue wolfReach;
+        public final ModConfigSpec.IntValue wolfMealSeconds;
+        public final ModConfigSpec.IntValue waterskinDrinks;
+        public final ModConfigSpec.IntValue spinSeconds;
+        public final ModConfigSpec.DoubleValue sinkWeight;
+        public final ModConfigSpec.DoubleValue sinkPull;
         public final ModConfigSpec.IntValue coverSeconds;
         public final ModConfigSpec.IntValue maxCharcoalLogs;
         public final ModConfigSpec.IntValue charcoalPerLog;
@@ -262,6 +281,34 @@ public final class AeolianConfig {
             coverSeconds = builder.comment("Average seconds until a smouldering log that is open to the air has burned away.").defineInRange("coverSeconds", 20, 1, 3600);
             maxCharcoalLogs = builder.comment("Bigger stacks can't be lit, so nobody sets a log house on fire by accident.").defineInRange("maxCharcoalLogs", 64, 1, 1000);
             charcoalPerLog = builder.defineInRange("charcoalPerLog", 1, 0, 64);
+            builder.pop();
+
+            builder.push("iron");
+            crumbsPerOre = builder.comment("Crumbs from iron ore broken with a copper pickaxe. Nine make a lump, a lump makes a wrought iron ingot.").defineInRange("crumbsPerOre", 3, 0, 64);
+            softenSeconds = builder.comment("Seconds until a lump glows in the primitive furnace.").defineInRange("softenSeconds", 40, 1, 3600);
+            glowSeconds = builder.comment("Seconds until it is cold again outside.").defineInRange("glowSeconds", 30, 1, 3600);
+            hammerHits = builder.comment("Hits with the hammer, half a second each.").defineInRange("hammerHits", 6, 1, 100);
+            builder.pop();
+
+            builder.comment("Large animals leave a carcass. A knife gets some of the meat, a cleaver everything.").push("animals");
+            carcassDays = builder.comment("Days until a carcass is spoilt. After twice that, only bones are left. It keeps longer in the cool, like food.").defineInRange("carcassDays", 2.0, 0.1, 100);
+            carcassCuts = builder.comment("Cuts until nothing is left, half a second each.").defineInRange("cuts", 5, 1, 50);
+            carcassMeat = builder.defineInRange("meat", 5, 0, 64);
+            carcassHides = builder.defineInRange("hides", 2, 0, 64);
+            carcassBones = builder.defineInRange("bones", 2, 0, 64);
+            knifeShare = builder.comment("Part of the meat a flint knife gets.").defineInRange("knifeShare", 0.4, 0, 1);
+            carrySpeed = builder.comment("Walking speed with a carcass on the back. 1 is normal.").defineInRange("carrySpeed", 0.6, 0.1, 1);
+            dragSpeed = builder.comment("Walking speed while dragging one on a rope.").defineInRange("dragSpeed", 0.8, 0.1, 1);
+            hookBreakChance = builder.comment("Chance that a rope hook breaks when its carcass is used up. Iron hooks last.").defineInRange("hookBreakChance", 0.25, 0, 1);
+            wolfReach = builder.comment("Blocks from which wild wolves smell a carcass on the ground.").defineInRange("wolfReach", 32, 0, 128);
+            wolfMealSeconds = builder.comment("Seconds one wolf needs for a whole carcass.").defineInRange("wolfMealSeconds", 30, 1, 3600);
+            waterskinDrinks = builder.defineInRange("waterskinDrinks", 5, 1, 64);
+            spinSeconds = builder.comment("Seconds to spin one yarn.").defineInRange("spinSeconds", 2, 1, 60);
+            builder.pop();
+
+            builder.comment("Every piece of armour has a weight, see the data map aeolian:weight. Iron: chestplate 5, leggings 3, helmet and boots 1.").push("armour");
+            sinkWeight = builder.comment("Whoever wears more than this can't swim up.").defineInRange("sinkWeight", 6.0, 0, 1000);
+            sinkPull = builder.comment("Pull per tick. Swimming up pushes with 0.04.").defineInRange("sinkPull", 0.05, 0, 1);
             builder.pop();
 
             builder.comment("The water bar has 20 points, like the food bar.").push("thirst");

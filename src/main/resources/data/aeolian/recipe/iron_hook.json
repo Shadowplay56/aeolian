@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "aeolian:rope",
+    "aeolian:wrought_iron_ingot"
+  ],
+  "result": {
+    "id": "aeolian:iron_hook"
+  }
+}

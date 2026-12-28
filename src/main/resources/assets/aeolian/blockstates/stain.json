@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "aeolian:block/stain"
+      },
+      {
+        "model": "aeolian:block/stain",
+        "y": 90
+      },
+      {
+        "model": "aeolian:block/stain",
+        "y": 180
+      },
+      {
+        "model": "aeolian:block/stain",
+        "y": 270
+      }
+    ]
+  }
+}

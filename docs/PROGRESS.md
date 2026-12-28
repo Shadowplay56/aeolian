@@ -38,6 +38,7 @@
   - Not measured: a dedicated server with 4 players
   - [x] User playtest (2026-12-27): roofs, torches, ice, food hints, drying and the snow cellar work
     - The cold never hurt. The user was out for 2 minutes, and at -15 °C it takes over 5. But the fix in section 11 of the design, row 38, was needed too
+    - The pace stays as it is, 5 minutes at -15 °C (user, 2026-12-28)
     - In a copy of the user's world, frozen after 2.5 minutes in a blizzard at midnight and 6 minutes without one, and then losing hearts at once
 - [x] **6. Avalanches, thaw, puddles.** Snow that comes loose, sun and shade, meltwater, rain, ditches, drowned crops, muddy paths.
   - Unit tests: avalanches never go uphill, lose no layer and leave no towers; water runs into hollows, through ditches and past humps to the river, and doesn't pile up between chunks
@@ -47,7 +48,14 @@
   - In the client, 15,000 ticks of rain drowned 49 of 81 wheat in a sunken field without a ditch, and 0 of 72 in the same field with one
   - Not measured: a dedicated server with 4 players
   - [ ] User playtest
-- [ ] **7. Iron, animals, wool, armour weight.**
+- [x] **7. Iron, animals, wool, armour weight.** Crumbs, hammering, bellows, carcasses, hooks, hides, the way to a bed, straw mat, waterskin.
+  - Every item of steps 1 to 13 is reachable in forest, desert, snowy plains and savanna, and no step needs a later one. No furnace makes iron without bellows
+  - Tested in the game: crumbs, glowing and cooling, hammering, bellows; carrying, dragging, hanging and cutting a carcass, clean and stained floors, washing, spoiling, wolves; hide to leather, waterskin, wool to yarn, both beds; what sinks and what floats
+  - Looked at in the client: carcasses of five animals on the ground, on hooks, on the back and on a rope, `gore` on and off, the clump in three stages, bellows, hide rug, sleeping on the mat, all item pictures, hints and JEI pages, the page behind the Config button
+  - Measured in the client: 5.4 blocks in 2 seconds with a cow on the back, 7.2 with one on a rope, 9.1 without. In full iron a player sinks 3 blocks in 2 seconds while swimming up and walks out of a lake 6 blocks deep in 8 seconds with air left. Without the chestplate they float
+  - 100 carcasses and 12 wolves made no measurable difference to the server tick (3.9 and 3.8 ms)
+  - Not checked: how other players see a carrier or a sleeper on a mat, a dedicated server with 4 players
+  - [ ] User playtest
 - [ ] **8. Caves:** collapse, beams, bad air. `/aeolian debug stability` and `air`
 - [ ] **9. Summer:** drying ponds, wildfire, mud, wet wood.
 - [ ] **10. Balance, polish, performance, README and credits.**

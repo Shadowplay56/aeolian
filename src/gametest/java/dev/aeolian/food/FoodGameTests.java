@@ -1,6 +1,7 @@
 package dev.aeolian.food;
 
 import dev.aeolian.body.Thirst;
+import dev.aeolian.animals.Animals;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.WorldState;
@@ -247,6 +248,10 @@ public final class FoodGameTests {
             between(helper, day - start, preset.dryDays.get() - 0.05, preset.dryDays.get() + 0.05, "days to dry");
             helper.assertTrue(rack.item(0).is(Food.DRIED_MEAT) && rack.item(1).is(Food.DRIED_MEAT) && rack.item(2).is(Food.DRIED_FISH) && rack.item(3).is(Food.DRIED_FRUIT), "dried beef, fish and apple");
             helper.assertValueEqual(player.hold(Items.STICK).click(pos, Direction.NORTH).consumesAction() && player.has(Food.DRIED_MEAT.get()), true, "a click takes dried meat down");
+            player.hold(Animals.RAW_HIDE).click(pos, Direction.NORTH);
+            helper.assertTrue(rack.item(0).is(Animals.RAW_HIDE), "a raw hide should hang there");
+            for (start = day; day < start + preset.dryDays.get() + 0.05; ) rack.dry(level, day += 0.02);
+            helper.assertTrue(rack.takeDown().is(Items.LEATHER), "a raw hide should dry to leather");
 
             // Over a campfire, in the cold. A long absence counts for nothing there.
             preset.dryAbove.set(100.0);

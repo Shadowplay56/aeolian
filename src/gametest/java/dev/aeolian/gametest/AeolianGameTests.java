@@ -1,8 +1,10 @@
 package dev.aeolian.gametest;
 
 import dev.aeolian.Aeolian;
+import dev.aeolian.animals.AnimalGameTests;
 import dev.aeolian.body.ThirstGameTests;
 import dev.aeolian.body.WarmthGameTests;
+import dev.aeolian.body.WeightGameTests;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.AeolianServer;
@@ -15,6 +17,7 @@ import dev.aeolian.core.Wind;
 import dev.aeolian.core.WorldState;
 import dev.aeolian.earlygame.EarlyGameTests;
 import dev.aeolian.earlygame.FellingGameTests;
+import dev.aeolian.earlygame.IronGameTests;
 import dev.aeolian.earlygame.ProgressionGameTests;
 import dev.aeolian.food.FoodGameTests;
 import dev.aeolian.seasons.SeasonGameTests;
@@ -91,6 +94,7 @@ public final class AeolianGameTests {
         TESTS.put("changed_settings_are_listed", AeolianGameTests::changedSettings);
         TESTS.putAll(DuneGameTests.TESTS);
         TESTS.putAll(EarlyGameTests.TESTS);
+        TESTS.putAll(IronGameTests.TESTS);
         TESTS.putAll(FellingGameTests.TESTS);
         TESTS.putAll(ProgressionGameTests.TESTS);
         TESTS.putAll(ThirstGameTests.TESTS);
@@ -99,6 +103,8 @@ public final class AeolianGameTests {
         TESTS.putAll(PuddleGameTests.TESTS);
         TESTS.putAll(WarmthGameTests.TESTS);
         TESTS.putAll(FoodGameTests.TESTS);
+        TESTS.putAll(AnimalGameTests.TESTS);
+        TESTS.putAll(WeightGameTests.TESTS);
     }
 
     private AeolianGameTests() {}
@@ -118,6 +124,7 @@ public final class AeolianGameTests {
     static void registerTests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(Aeolian.id("default"));
         for (String name : TESTS.keySet()) {
+            if (!name.matches(System.getProperty("aeolian.tests", ".*"))) continue;
             event.registerTest(Aeolian.id(name), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, Aeolian.id(name)),
                     new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 3000, 0, true)));
         }

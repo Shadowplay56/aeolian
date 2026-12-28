@@ -475,9 +475,11 @@ public final class SnowGameTests {
         }
     }
 
+    /** It stays where it is put, so only the snow moves it. */
     private static LivingEntity cow(ServerLevel level, double x, double y, double z) {
-        LivingEntity cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
+        var cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
         cow.setInvulnerable(true);
+        cow.removeFreeWill();
         cow.snapTo(x, y, z);
         level.addFreshEntity(cow);
         return cow;

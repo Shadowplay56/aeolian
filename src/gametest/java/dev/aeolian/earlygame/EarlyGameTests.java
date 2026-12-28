@@ -78,7 +78,7 @@ public final class EarlyGameTests {
 
     private EarlyGameTests() {}
 
-    private static List<ItemStack> dropsNear(GameTestHelper helper, BlockPos pos, double radius) {
+    static List<ItemStack> dropsNear(GameTestHelper helper, BlockPos pos, double radius) {
         List<ItemStack> stacks = new ArrayList<>();
         for (ItemEntity entity : helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(radius))) {
             stacks.add(entity.getItem());
@@ -87,12 +87,12 @@ public final class EarlyGameTests {
         return stacks;
     }
 
-    private static int count(List<ItemStack> stacks, ItemLike item) {
+    static int count(List<ItemStack> stacks, ItemLike item) {
         return stacks.stream().filter(stack -> stack.is(item.asItem())).mapToInt(ItemStack::getCount).sum();
     }
 
     /** Breaks this block many times and returns everything it dropped. */
-    private static List<ItemStack> breakMany(GameTestHelper helper, TestPlayer player, BlockState state, int times) {
+    static List<ItemStack> breakMany(GameTestHelper helper, TestPlayer player, BlockState state, int times) {
         BlockPos pos = helper.absolutePos(SPOT);
         List<ItemStack> drops = new ArrayList<>();
         ItemStack tool = player.getMainHandItem().copy();
@@ -106,7 +106,7 @@ public final class EarlyGameTests {
         return drops;
     }
 
-    private static void assertAbout(GameTestHelper helper, int actual, double expected, String what) {
+    static void assertAbout(GameTestHelper helper, int actual, double expected, String what) {
         // Five standard deviations: fails by chance about once in a million runs.
         helper.assertTrue(Math.abs(actual - expected) <= 5 * Math.sqrt(expected), what + ": expected about " + expected + " but got " + actual);
     }

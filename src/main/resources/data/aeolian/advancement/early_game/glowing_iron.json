@@ -1,0 +1,31 @@
+{
+  "parent": "aeolian:early_game/iron_crumbs",
+  "display": {
+    "icon": {
+      "id": "aeolian:glowing_iron_clump"
+    },
+    "title": {
+      "translate": "advancements.aeolian.early_game.glowing_iron.title"
+    },
+    "description": {
+      "translate": "advancements.aeolian.early_game.glowing_iron.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "aeolian:glowing_iron_clump"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

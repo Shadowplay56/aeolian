@@ -3,6 +3,7 @@
   "package": "dev.aeolian.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractFurnaceBlockEntityMixin",
     "FoodDataAccessor",
     "FoodDataMixin",
     "LevelMixin",

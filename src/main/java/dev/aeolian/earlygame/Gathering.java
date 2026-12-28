@@ -47,6 +47,10 @@ final class Gathering {
         if (state.is(Blocks.GRAVEL) && !tool.is(ItemTags.SHOVELS)) {
             for (ItemEntity drop : event.getDrops()) drop.setItem(new ItemStack(chance(event.getLevel(), preset.flintFromGravel.get()) ? Items.FLINT : Items.GRAVEL));
         }
+        if (state.is(Tags.Blocks.ORES_IRON) && tool.is(Iron.CRUMBLES_IRON)) {
+            event.getDrops().clear();
+            add(event, Iron.CRUMB.toStack(preset.crumbsPerOre.get()));
+        }
         if (state.is(BlockTags.LEAVES) && !tool.is(Tags.Items.TOOLS_SHEAR) && chance(event.getLevel(), preset.sticksFromLeaves.get())) add(event, new ItemStack(Items.STICK));
         if (state.is(EarlyGame.FIBRE_PLANTS) && tool.is(EarlyGame.KNIVES) && chance(event.getLevel(), preset.fibreFromPlants.get())) add(event, EarlyGame.PLANT_FIBRE.toStack());
     }

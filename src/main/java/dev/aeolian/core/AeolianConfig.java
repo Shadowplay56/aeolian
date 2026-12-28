@@ -355,9 +355,9 @@ public final class AeolianConfig {
             airReach = builder.comment("that is no farther away than this many blocks, counted from its far end.").defineInRange("reach", 40, 1, 256);
             airMinutes = builder.comment("Minutes in bad air until it does damage.").defineInRange("minutes", 2.0, 0.01, 1000);
             airRecoverSeconds = builder.comment("Seconds of fresh air to recover completely.").defineInRange("recoverSeconds", 20.0, 0.1, 3600);
-            airBird = builder.comment("A bird on the shoulder or in a cage in the hand passes out after this part of the time,").defineInRange("birdAt", 0.1, 0, 1);
+            airBird = builder.comment("A loose bird, or one on the shoulder or in a cage in the hand, passes out after this part of the time,").defineInRange("birdAt", 0.1, 0, 1);
             airDims = builder.comment("the view gets dimmer after this part,").defineInRange("dimAt", 0.3, 0, 1);
-            airSlows = builder.comment("and you get slower after this part").defineInRange("slowAt", 0.6, 0, 1);
+            airSlows = builder.comment("and you get slower and other animals pass out after this part").defineInRange("slowAt", 0.6, 0, 1);
             airSpeed = builder.comment("and walk at this speed. 1 is normal.").defineInRange("speed", 0.6, 0.1, 1);
             airDamage = builder.comment("Damage each time when the time is up.").defineInRange("damage", 1.0, 0, 100);
             airDamageSeconds = builder.defineInRange("damageSeconds", 4, 1, 3600);

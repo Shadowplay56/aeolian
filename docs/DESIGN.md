@@ -253,7 +253,8 @@ The original chain had loops (a knife needs a stick, an axe needs rope, rope nee
 - **Fall:** 1.5 seconds of dust and cracking. A support put up in that time saves the ceiling. All that lost its support comes down, up to 200 blocks. If that is less than 25, loose ceiling around it comes along until it is 25. Stone falls as cobblestone, and nothing drops as an item. It does 3 damage per block of fall, 12 at most.
 - **Bad air:** below height 0. The air is fresh if, on the way through open blocks, a space of 600 blocks or height 0 is no more than 40 blocks away. That is about 30 blocks of tunnel from a large cave. Doors and trapdoors let air through, solid blocks and water don't.
 - **Effects:** after 12 seconds a bird passes out, after 36 the view gets dimmer, after 72 you walk at 60% speed, after 2 minutes it does 1 damage every 4 seconds and nobody heals on their own. 20 seconds of fresh air undo all of it. Peaceful has no bad air.
-- **Birds:** a cage is 7 sticks and a rope. Right-click a grown chicken or your own parrot with it. In the hand it warns like a parrot on the shoulder. Put down, it is checked every 10 seconds, and the bird gets up again in fresh air. An empty hand opens the cage. A parrot that falls off a shoulder can be picked up with an empty hand.
+- **Birds:** a cage is 7 sticks and a rope. Right-click a grown chicken or your own parrot with it. In the hand it warns like a parrot on the shoulder. Put down, it is checked every 10 seconds, and the bird gets up again in fresh air. An empty hand opens the cage. A parrot that falls off a shoulder can be picked up with an empty hand, and stays out until it is in fresh air.
+- **Loose animals** and villagers pass out too: birds after 12 seconds, the others after 72, each by its own time in bad air. They lie on their side, do nothing and make no sound, and a rider falls off. A lead drags them. In fresh air a bird is up after 2 seconds, the others after 12. Bad air never kills them. The undead don't breathe, and monsters are used to it.
 - **Candles** near a player flicker when the air is nearly bad, and go out within seconds when it is. Torches don't react. One piece of raw beef, pork or mutton and one plant fibre make 2 candles, and the fire drill lights them.
 
 ## 9. Milestones
@@ -395,3 +396,9 @@ Found while building milestone 8:
 | 61 | A wall must go down 3 blocks or reach the floor | Natural ceilings are bumpy, and every bump would have been a wall. The rest of a pillar that still hangs 3 blocks down counts too. |
 | 62 | Tallow candles, and the fire drill lights candles | Candles need honeycomb, honeycomb needs iron shears, and only flint and steel lit them. They were neither cheap nor early. |
 | 63 | Creative mode never causes a collapse | As with felling: builders want to be left alone. |
+
+Found in the playtest of milestone 8:
+
+| # | Change | Why |
+|---|---|---|
+| 64 | All animals and villagers pass out in bad air, not only birds on a shoulder or in a cage | A parrot only passed out at the very moment its owner had been in bad air for 12 seconds. One that came later, or walked beside them, lived on as if nothing was wrong. |

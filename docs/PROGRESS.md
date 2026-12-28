@@ -68,6 +68,8 @@
   - Found by the tests and fixed: every broken block was a check of its own, so breaking thousands at once held up falling trees for minutes
   - Fixed in older tests, which failed by chance: they looked for drops in chunks that weren't awake yet
   - Not checked: several players, a dedicated server
-  - [ ] User playtest
+  - [ ] User playtest (2026-12-28): collapses and bad air look good. Reported: the parrot falls off the shoulder but lives on. It only passed out if it was on the shoulder at second 12
+    - Fixed: every animal and villager has its own time in bad air, passes out and gets up again (design row 64). Tested in the game, also with a lead. Looked at in the client: seven kinds, a calf and a parrot that comes late; the game would have laid them on their back, half in the floor. One look at the air of a closed room takes 0.03 ms per animal and second. A server tick took 3.9 ms with 9 animals and 7.0 with 200 cows that were out
+    - Not reported yet: support beams, cages, candles, anything with two players
 - [ ] **9. Summer:** drying ponds, wildfire, mud, wet wood.
 - [ ] **10. Balance, polish, performance, README and credits.**

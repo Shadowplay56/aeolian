@@ -1,5 +1,7 @@
 package dev.aeolian.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.aeolian.Aeolian;
 import dev.aeolian.animals.Animals;
 import dev.aeolian.animals.Carcass;
@@ -9,8 +11,8 @@ import dev.aeolian.body.Warmth;
 import dev.aeolian.body.Weight;
 import dev.aeolian.caves.Air;
 import dev.aeolian.caves.Caves;
-import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
+import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.earlygame.EarlyGame;
 import dev.aeolian.food.Food;
 import dev.aeolian.seasons.Seasons;
@@ -22,11 +24,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -34,6 +40,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.config.ModConfig;
@@ -43,6 +50,7 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.PlayerHeartTypeEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -91,6 +99,32 @@ final class AeolianClient {
     static void onLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, Aeolian.id("water"), AeolianClient::drawWater);
         event.registerBelowAll(Aeolian.id("bad_air"), AeolianClient::dimView);
+    }
+
+    /**
+     * The game lays sleepers on their back in a bed. A cow would point its nose at the sky, half in the ground and beside the place where it can
+     * be clicked. So this turns it onto its side.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void beforeMob(RenderLivingEvent.Pre<?, ?, ?> event) {
+        LivingEntityRenderState state = event.getRenderState();
+        if (!isOut(state)) return;
+        EntityDimensions size = state.entityType.getDimensions().scale(state.scale * state.ageScale);
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(180 - state.bodyRot));
+        pose.translate(size.height() / 2, Math.max(0.25F, 0.35F * size.width()), 0);
+        pose.mulPose(Axis.XP.rotationDegrees(-90));
+        pose.mulPose(Axis.YP.rotationDegrees(-state.bodyRot));
+    }
+
+    @SubscribeEvent
+    static void afterMob(RenderLivingEvent.Post<?, ?, ?> event) {
+        if (isOut(event.getRenderState())) event.getPoseStack().popPose();
+    }
+
+    private static boolean isOut(LivingEntityRenderState state) {
+        return state.hasPose(Pose.SLEEPING) && state.bedOrientation == null && !(state instanceof AvatarRenderState);
     }
 
     /** Bad air makes everything darker, but never quite black. */

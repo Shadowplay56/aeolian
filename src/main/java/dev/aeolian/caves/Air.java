@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
@@ -24,9 +25,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -35,10 +42,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.attachment.AttachmentHolder;
 import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.entity.EntityEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jspecify.annotations.Nullable;
@@ -57,18 +65,18 @@ public final class Air {
     static final int FAR = Integer.MAX_VALUE;
     /** The debug command looks this many times farther than the air gets. */
     private static final int LOOK = 4;
+    /** From this far away, a player notices that a bird passes out. */
+    private static final double HEARD = 16;
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Aeolian.MOD_ID);
-    /** What bad air has done to a player: 0 is nothing, at 1 it hurts. */
+    private static final String SAVED = "exposure";
+    /** What bad air has done to a player or an animal: 0 is nothing, at 1 it hurts. Only players get that far. */
     static final Supplier<AttachmentType<Double>> EXPOSURE = ATTACHMENTS.register("bad_air",
-            () -> AttachmentType.builder(() -> 0.0).serialize(Codec.DOUBLE.fieldOf("exposure")).sync((holder, to) -> holder == to, ByteBufCodecs.DOUBLE).build());
+            () -> AttachmentType.builder(() -> 0.0).serialize(Codec.DOUBLE.fieldOf(SAVED)).sync((holder, to) -> holder == to, ByteBufCodecs.DOUBLE).build());
     private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Aeolian.id("bad_air"));
     private static final Identifier SLOW = Aeolian.id("bad_air");
 
-    /** Parrots that fell off a shoulder. A restart forgets them; then they just sit there until their owner calls them. */
-    private static final List<Parrot> FAINTED = new ArrayList<>();
-
-    private record Breath(UUID player) {}
+    private record Breath(UUID who) {}
 
     private Air() {}
 
@@ -76,8 +84,15 @@ public final class Air {
         ATTACHMENTS.register(modBus);
     }
 
-    public static double exposure(Player player) {
-        return player.getData(EXPOSURE);
+    public static double exposure(LivingEntity who) {
+        Double value = who.getExistingDataOrNull(EXPOSURE);
+        return value == null ? 0 : value;
+    }
+
+    /** One second later. */
+    private static double after(double exposure, boolean bad, double most) {
+        AeolianConfig.Preset preset = AeolianConfig.preset();
+        return Math.clamp(exposure + (bad ? 1 / (60 * preset.airMinutes.get()) : -1 / preset.airRecoverSeconds.get()), 0, most);
     }
 
     /** How dark it gets, from 0 to 1. */
@@ -170,10 +185,13 @@ public final class Air {
 
         double before = exposure(player);
         if (level.getDifficulty() == Difficulty.PEACEFUL) bad = false;
-        if (!bad && before == 0) return;
-        double now = Math.clamp(before + (bad ? 1 / (60 * preset.airMinutes.get()) : -1 / preset.airRecoverSeconds.get()), 0, 1);
+        if (!bad && before == 0) {
+            for (CompoundTag bird : List.of(player.getShoulderEntityLeft(), player.getShoulderEntityRight())) saved(bird).putDouble(SAVED, 0);
+            return;
+        }
+        double now = after(before, bad, 1);
         if (now != before) player.setData(EXPOSURE, now);
-        if (before < preset.airBird.get() && now >= preset.airBird.get()) warnByBird(player);
+        if (bad && now >= preset.airBird.get()) warnByBird(player, before < preset.airBird.get());
         if (before < preset.airDims.get() && now >= preset.airDims.get()) player.sendOverlayMessage(Component.translatable("aeolian.air.bad"));
         Weight.slow(player, SLOW, now >= preset.airSlows.get(), preset.airSpeed.get());
         if (now >= 1 && player.tickCount / TICKS % preset.airDamageSeconds.get() == 0) player.hurtServer(level, level.damageSources().source(DAMAGE), preset.airDamage.get().floatValue());
@@ -192,62 +210,93 @@ public final class Air {
         level.playSound(null, candle, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.4F);
     }
 
-    // --- birds
+    // --- animals
 
-    /** A parrot on the shoulder falls off, one in a cage in the hand falls silent. */
-    private static void warnByBird(ServerPlayer player) {
-        ServerLevel level = player.level();
-        boolean caged = isCagedBird(player.getMainHandItem()) || isCagedBird(player.getOffhandItem());
-        if (!player.getShoulderEntityLeft().isEmpty() || !player.getShoulderEntityRight().isEmpty()) {
+    @SubscribeEvent
+    static void onMobTick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof AgeableMob mob) || mob.level().isClientSide()) return;
+        // Also right away, so nobody gets up for a moment when the chunk loads or when they fall off a shoulder.
+        if (mob.tickCount != 1 && (mob.tickCount + mob.getId()) % TICKS != 0) return;
+        if (mob.is(EntityTypeTags.UNDEAD) || mob.isNoAi() || exposure(mob) == 0 && !isOut(mob) && mob.getY() >= AeolianConfig.preset().airBelow.get()) return;
+        AeolianServer.scheduler().submitUrgent(new Breath(mob.getUUID()), () -> {
+            if (mob.isAlive()) breathe(mob);
+            return true;
+        });
+    }
+
+    /** One second. A bird passes out first, other animals when a player would get slower. It never kills them. */
+    private static void breathe(AgeableMob mob) {
+        ServerLevel level = (ServerLevel) mob.level();
+        AeolianConfig.Preset preset = AeolianConfig.preset();
+        boolean bad = level.getDifficulty() != Difficulty.PEACEFUL && isBad(level, BlockPos.containing(mob.getEyePosition()));
+        double limit = (mob.is(Caves.CAGE_BIRDS) ? preset.airBird : preset.airSlows).get();
+        double before = exposure(mob);
+        double now = after(before, bad, limit);
+        if (now != before) mob.setData(EXPOSURE, now);
+        if (bad && now >= limit) faint(mob);
+        else if (now == 0 && isOut(mob)) mob.setPose(Pose.STANDING);
+    }
+
+    /** Has this animal passed out? It lies like a sleeper, but not in a bed. */
+    public static boolean isOut(Entity entity) {
+        return entity instanceof AgeableMob mob && mob.hasPose(Pose.SLEEPING) && mob.getSleepingPos().isEmpty();
+    }
+
+    /** Called every second for as long as it lasts. */
+    private static void faint(AgeableMob mob) {
+        if (!isOut(mob) && mob.is(Caves.CAGE_BIRDS)) warn((ServerLevel) mob.level(), mob.blockPosition());
+        mob.setPose(Pose.SLEEPING);
+        // Only their own will would end these: running, and staying in the air.
+        mob.setSprinting(false);
+        mob.setNoGravity(false);
+        mob.setYya(0);
+        mob.ejectPassengers();
+        mob.ambientSoundTime = -mob.getAmbientSoundInterval();
+    }
+
+    /** The game makes every sleeper 0.2 blocks small, too small to click or to put a lead on. */
+    @SubscribeEvent
+    static void onSize(EntityEvent.Size event) {
+        if (event.getPose() != Pose.SLEEPING || !(event.getEntity() instanceof Animal animal)) return;
+        EntityDimensions standing = animal.getDimensions(Pose.STANDING);
+        float height = Math.min(standing.width(), standing.height());
+        event.setNewSize(EntityDimensions.scalable(standing.width(), height).withEyeHeight(height / 2));
+    }
+
+    /** Everyone near hears and reads that a bird has passed out. */
+    static void warn(ServerLevel level, BlockPos pos) {
+        level.playSound(null, pos, SoundEvents.PARROT_HURT, SoundSource.NEUTRAL, 1, 0.7F);
+        level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.01);
+        for (ServerPlayer player : level.players()) if (pos.closerToCenterThan(player.position(), HEARD)) player.sendOverlayMessage(Component.translatable("aeolian.air.bird"));
+    }
+
+    /** A parrot falls off the shoulder, unless it is already out and being carried. One in a cage in the hand falls silent, once. */
+    private static void warnByBird(ServerPlayer player, boolean first) {
+        if (isAwake(player.getShoulderEntityLeft()) || isAwake(player.getShoulderEntityRight())) {
             // The game lets go of them when their player falls, and offers no other way.
             double fallen = player.fallDistance;
             player.fallDistance = 1;
             player.handleShoulderEntities();
             player.fallDistance = fallen;
-            for (Parrot parrot : level.getEntitiesOfClass(Parrot.class, player.getBoundingBox().inflate(1), parrot -> parrot.isOwnedBy(player) && !parrot.isOrderedToSit())) faint(parrot);
-        } else if (!caged) {
-            return;
+            for (Parrot parrot : player.level().getEntitiesOfClass(Parrot.class, player.getBoundingBox().inflate(1), parrot -> parrot.isOwnedBy(player) && !isOut(parrot))) {
+                parrot.setData(EXPOSURE, AeolianConfig.preset().airBird.get());
+                faint(parrot);
+            }
+        } else if (first && (isCagedBird(player.getMainHandItem()) || isCagedBird(player.getOffhandItem()))) {
+            warn(player.level(), player.blockPosition());
         }
-        level.playSound(null, player.blockPosition(), SoundEvents.PARROT_HURT, SoundSource.NEUTRAL, 1, 0.7F);
-        player.sendOverlayMessage(Component.translatable("aeolian.air.bird"));
+    }
+
+    private static boolean isAwake(CompoundTag bird) {
+        return !bird.isEmpty() && saved(bird).getDoubleOr(SAVED, 0) < AeolianConfig.preset().airBird.get();
+    }
+
+    /** A bird on a shoulder is only what the game saved of it. This is where it keeps the exposure. */
+    private static CompoundTag saved(CompoundTag bird) {
+        return bird.getCompoundOrEmpty(AttachmentHolder.ATTACHMENTS_NBT_KEY).getCompoundOrEmpty(Aeolian.id("bad_air").toString());
     }
 
     static boolean isCagedBird(ItemStack stack) {
         return stack.is(Caves.CAGE_ITEM) && stack.has(DataComponents.ENTITY_DATA);
-    }
-
-    private static void faint(Parrot parrot) {
-        parrot.setOrderedToSit(true);
-        parrot.setPose(Pose.SLEEPING);
-        FAINTED.add(parrot);
-    }
-
-    private static void wake(Parrot parrot) {
-        parrot.setPose(Pose.STANDING);
-        parrot.setOrderedToSit(false);
-    }
-
-    /** An owner lifts a parrot that passed out back onto their shoulder, to carry it out. */
-    static boolean pickUp(ServerPlayer player, Parrot parrot) {
-        wake(parrot);
-        if (parrot.setEntityOnShoulder(player)) return true;
-        faint(parrot);
-        return false;
-    }
-
-    @SubscribeEvent
-    static void onServerTick(ServerTickEvent.Post event) {
-        if (FAINTED.isEmpty() || event.getServer().getTickCount() % TICKS != 0) return;
-        FAINTED.removeIf(parrot -> {
-            if (parrot.isRemoved() || !parrot.hasPose(Pose.SLEEPING)) return true;
-            if (isBad((ServerLevel) parrot.level(), parrot.blockPosition())) return false;
-            wake(parrot);
-            return true;
-        });
-    }
-
-    @SubscribeEvent
-    static void onStopped(ServerStoppedEvent event) {
-        FAINTED.clear();
     }
 }

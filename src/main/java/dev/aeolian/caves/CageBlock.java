@@ -7,8 +7,6 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -17,7 +15,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.entity.player.Player;
@@ -44,7 +41,6 @@ public final class CageBlock extends BaseEntityBlock {
     public static final BooleanProperty FAINTED = BooleanProperty.create("fainted");
     private static final MapCodec<CageBlock> CODEC = simpleCodec(CageBlock::new);
     private static final VoxelShape SHAPE = Block.column(12, 0, 15);
-    private static final double HEARD = 16;
 
     CageBlock(Properties properties) {
         super(properties);
@@ -87,10 +83,7 @@ public final class CageBlock extends BaseEntityBlock {
         boolean faints = Air.isBad(level, pos);
         if (faints == state.getValue(FAINTED)) return;
         level.setBlock(pos, state.setValue(FAINTED, faints), UPDATE_ALL);
-        if (!faints) return;
-        level.playSound(null, pos, SoundEvents.PARROT_HURT, SoundSource.NEUTRAL, 1, 0.7F);
-        level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.01);
-        for (ServerPlayer player : level.players()) if (pos.closerToCenterThan(player.position(), HEARD)) player.sendOverlayMessage(Component.translatable("aeolian.air.bird"));
+        if (faints) Air.warn(level, pos);
     }
 
     @Override
@@ -114,8 +107,8 @@ public final class CageBlock extends BaseEntityBlock {
             done = true;
             if (player instanceof ServerPlayer) player.setItemInHand(event.getHand(), putIn(held, mob, player));
         } else {
-            done = held.isEmpty() && event.getTarget() instanceof Parrot parrot && parrot.hasPose(Pose.SLEEPING) && parrot.isOwnedBy(player)
-                    && (!(player instanceof ServerPlayer server) || Air.pickUp(server, parrot));
+            done = held.isEmpty() && event.getTarget() instanceof Parrot parrot && Air.isOut(parrot) && parrot.isOwnedBy(player)
+                    && (!(player instanceof ServerPlayer server) || parrot.setEntityOnShoulder(server));
         }
         if (!done) return;
         event.setCancellationResult(InteractionResult.SUCCESS);

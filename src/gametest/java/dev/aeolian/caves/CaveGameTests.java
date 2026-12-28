@@ -23,9 +23,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.animal.equine.SkeletonHorse;
 import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -69,6 +71,9 @@ public final class CaveGameTests {
         inTunnel("candles_go_out_in_bad_air", CaveGameTests::candles);
         inTunnel("a_caged_bird_warns_and_recovers", CaveGameTests::cage);
         inTunnel("a_parrot_falls_off_the_shoulder", CaveGameTests::parrot);
+        inTunnel("a_parrot_passes_out_however_late_it_comes", CaveGameTests::lateParrot);
+        inTunnel("animals_pass_out_in_bad_air", CaveGameTests::animals);
+        inTunnel("a_lead_drags_out_who_has_passed_out", CaveGameTests::dragged);
     }
 
     private CaveGameTests() {}
@@ -509,25 +514,126 @@ public final class CaveGameTests {
             helper.assertTrue(Math.abs(seconds - expected) <= 1, "seconds until the parrot passes out: " + seconds);
             helper.assertTrue(player.messages.contains("aeolian.air.bird") && Air.dimness(player) == 0, "it should warn before the player feels anything");
             Parrot fallen = only(helper, end);
-            helper.assertTrue(fallen.hasPose(Pose.SLEEPING) && fallen.isOrderedToSit(), "it should lie on the ground");
+            helper.assertTrue(fallen.hasPose(Pose.SLEEPING), "it should lie on the ground");
             player.hold(Blocks.AIR).interactOn(fallen, InteractionHand.MAIN_HAND, Vec3.ZERO);
             helper.assertTrue(fallen.isRemoved() && !player.getShoulderEntityLeft().isEmpty(), "an empty hand should pick it up");
             secondsUntil(player, p -> Air.dimness(p) > 0);
             helper.assertFalse(player.getShoulderEntityLeft().isEmpty(), "it should stay there on the way out");
         });
         helper.runAfterDelay(60, () -> {
-            player.setData(Air.EXPOSURE, 0.0);
-            secondsUntil(player, p -> p.getShoulderEntityLeft().isEmpty());
-            helper.assertTrue(only(helper, end).hasPose(Pose.SLEEPING), "it should pass out again");
+            BlockPos fresh = cave(end);
+            player.snapTo(fresh.getX() + 0.5, fresh.getY(), fresh.getZ() + 0.5);
+            secondsUntil(player, p -> Air.exposure(p) == 0);
+            Air.breathe(player);
+            helper.assertFalse(player.getShoulderEntityLeft().isEmpty(), "it should recover on the shoulder");
+            player.snapTo(end.getX() + 0.5, end.getY(), end.getZ() + 0.5);
+            int seconds = secondsUntil(player, p -> p.getShoulderEntityLeft().isEmpty());
+            helper.assertTrue(seconds > 5 && only(helper, end).hasPose(Pose.SLEEPING), "it should pass out again, after " + seconds);
             digShaft(level, end);
         });
         helper.runAfterDelay(90, () -> {
             Parrot awake = only(helper, end);
-            helper.assertTrue(!awake.hasPose(Pose.SLEEPING) && !awake.isOrderedToSit(), "it should wake up in fresh air");
+            helper.assertTrue(!awake.hasPose(Pose.SLEEPING), "it should wake up in fresh air");
             awake.discard();
             player.discard();
             helper.succeed();
         });
+    }
+
+    /** Its owner has been down here for a while, and rock or bad air knocks it off the shoulder. */
+    private static void lateParrot(GameTestHelper helper, BlockPos end) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = miner(helper, end);
+        level.addFreshEntity(player);
+        player.setOnGround(true);
+        player.setData(Air.EXPOSURE, 0.75);
+        Parrot parrot = EntityType.PARROT.create(level, EntitySpawnReason.COMMAND);
+        parrot.snapTo(player.position());
+        parrot.tame(player);
+        level.addFreshEntity(parrot);
+        helper.assertTrue(parrot.setEntityOnShoulder(player), "the parrot should sit on the shoulder");
+        helper.runAfterDelay(30, () -> {
+            Air.breathe(player);
+            helper.assertTrue(only(helper, end).hasPose(Pose.SLEEPING), "it should pass out");
+            helper.assertTrue(player.messages.contains("aeolian.air.bird"), "the player should be told");
+        });
+        // Picked up, it stays out, also when it falls off again.
+        helper.runAfterDelay(60, () -> {
+            player.hold(Blocks.AIR).interactOn(only(helper, end), InteractionHand.MAIN_HAND, Vec3.ZERO);
+            Air.breathe(player);
+            helper.assertFalse(player.getShoulderEntityLeft().isEmpty(), "its owner should be able to carry it out");
+        });
+        helper.runAfterDelay(90, () -> {
+            player.fallDistance = 1;
+            player.handleShoulderEntities();
+            player.fallDistance = 0;
+        });
+        helper.runAfterDelay(95, () -> {
+            helper.assertTrue(only(helper, end).hasPose(Pose.SLEEPING), "it should still be out when it falls off again");
+            only(helper, end).discard();
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    private static <T extends Mob> T put(ServerLevel level, EntityType<T> type, BlockPos pos, double exposure) {
+        T mob = type.create(level, EntitySpawnReason.COMMAND);
+        mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        if (exposure > 0) mob.setData(Air.EXPOSURE, exposure);
+        level.addFreshEntity(mob);
+        return mob;
+    }
+
+    private static void animals(GameTestHelper helper, BlockPos end) {
+        ServerLevel level = helper.getLevel();
+        AeolianConfig.Preset preset = AeolianConfig.preset();
+        // They keep their own will, so nobody may walk out.
+        fill(level, end.north(5), end.north(5).above(), Blocks.STONE.defaultBlockState());
+        BlockPos fresh = cave(end);
+        double tired = preset.airSlows.get();
+        Chicken chicken = put(level, EntityType.CHICKEN, end, 0);
+        Pig pig = put(level, EntityType.PIG, end.north(1), tired - 0.02);
+        Pig outside = put(level, EntityType.PIG, fresh, tired - 0.02);
+        SkeletonHorse dead = put(level, EntityType.SKELETON_HORSE, end.north(3), tired);
+        pig.setSprinting(true);
+        Vec3[] lay = new Vec3[1];
+        int bird = (int) (preset.airMinutes.get() * 60 * preset.airBird.get());
+        helper.startSequence().thenIdle((bird - 2) * 20).thenExecute(() -> {
+            helper.assertFalse(chicken.hasPose(Pose.SLEEPING), "the chicken should still be awake");
+            helper.assertTrue(pig.hasPose(Pose.SLEEPING) && !pig.isSprinting(), "the pig should have passed out");
+            helper.assertTrue(pig.getBbWidth() > 0.8 && pig.getBbHeight() > 0.8, "a pig on the ground should be easy to click, not " + pig.getBoundingBox());
+            helper.assertFalse(outside.hasPose(Pose.SLEEPING), "fresh air should harm nobody");
+            helper.assertFalse(dead.hasPose(Pose.SLEEPING), "the dead don't breathe");
+            lay[0] = pig.position();
+            pig.hurtServer(level, level.damageSources().generic(), 1);
+        }).thenIdle(100).thenExecute(() -> {
+            helper.assertTrue(chicken.hasPose(Pose.SLEEPING), "the chicken should have passed out");
+            helper.assertTrue(chicken.onGround(), "the chicken should lie on the ground");
+            helper.assertTrue(pig.position().distanceTo(lay[0]) < 0.1, "a pig that passed out should not run away");
+            helper.assertValueEqual(pig.getHealth(), pig.getMaxHealth() - 1, "bad air should not kill animals");
+            digShaft(level, end);
+        }).thenIdle(60).thenExecute(() -> {
+            helper.assertFalse(chicken.hasPose(Pose.SLEEPING), "the chicken should be up again soon");
+        }).thenIdle((int) (tired * preset.airRecoverSeconds.get() * 20)).thenExecute(() -> {
+            helper.assertFalse(pig.hasPose(Pose.SLEEPING), "the pig should be up again");
+            for (Mob mob : List.of(chicken, pig, outside, dead)) mob.discard();
+        }).thenSucceed();
+    }
+
+    private static void dragged(GameTestHelper helper, BlockPos end) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = miner(helper, end.north(9));
+        level.addFreshEntity(player);
+        Pig pig = put(level, EntityType.PIG, end, AeolianConfig.preset().airSlows.get());
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            helper.assertTrue(pig.hasPose(Pose.SLEEPING), "the pig should have passed out");
+            pig.setLeashedTo(player, true);
+        }).thenIdle(80).thenExecute(() -> {
+            double moved = end.getZ() + 0.5 - pig.getZ();
+            helper.assertTrue(pig.hasPose(Pose.SLEEPING) && moved > 1.5, "the lead should pull it along, but it moved " + moved);
+            pig.discard();
+            player.discard();
+        }).thenSucceed();
     }
 
     private static Parrot only(GameTestHelper helper, BlockPos at) {

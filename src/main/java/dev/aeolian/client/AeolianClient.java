@@ -13,6 +13,7 @@ import dev.aeolian.caves.Air;
 import dev.aeolian.caves.Caves;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.AeolianConfig;
+import dev.aeolian.core.Guide;
 import dev.aeolian.earlygame.EarlyGame;
 import dev.aeolian.food.Food;
 import dev.aeolian.seasons.Seasons;
@@ -54,6 +55,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -84,6 +86,11 @@ final class AeolianClient {
         Minecraft minecraft = Minecraft.getInstance();
         // Stains are part of the terrain, so it has to be drawn again.
         if (event.getConfig().getModId().equals(Aeolian.MOD_ID) && event.getConfig().getType() == ModConfig.Type.CLIENT) minecraft.execute(() -> minecraft.levelRenderer.allChanged());
+    }
+
+    @SubscribeEvent
+    static void onMessages(RegisterClientPayloadHandlersEvent event) {
+        event.register(Guide.Open.TYPE, (open, context) -> Minecraft.getInstance().setScreen(new GuideScreen(open.recipes())));
     }
 
     /** Nobody runs with a cow on their back, or swims in iron. */

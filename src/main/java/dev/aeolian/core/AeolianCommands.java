@@ -65,8 +65,11 @@ public final class AeolianCommands {
                             .executes(c -> setSeason(c.getSource(), season, IntegerArgumentType.getInteger(c, "day")))));
         }
 
-        event.getDispatcher().register(literal(Aeolian.MOD_ID).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(literal("wind")
+        // Everybody may ask for a book, only operators may do the rest.
+        var operator = Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_GAMEMASTERS);
+        event.getDispatcher().register(literal(Aeolian.MOD_ID)
+                .then(literal("guide").executes(c -> giveGuide(c.getSource())))
+                .then(literal("wind").requires(operator)
                         .then(literal("get").executes(c -> showWind(c.getSource())))
                         .then(literal("set")
                                 .then(literal("natural").executes(c -> setWind(c.getSource(), null)))
@@ -74,11 +77,11 @@ public final class AeolianCommands {
                                         .then(argument("strength", DoubleArgumentType.doubleArg(0, 1))
                                                 .executes(c -> setWind(c.getSource(), new Wind(DoubleArgumentType.getDouble(c, "degrees"),
                                                         DoubleArgumentType.getDouble(c, "strength"))))))))
-                .then(literal("season")
+                .then(literal("season").requires(operator)
                         .then(literal("get").executes(c -> showSeason(c.getSource())))
                         .then(seasonSet))
-                .then(literal("simulate").then(argument("sweeps", IntegerArgumentType.integer(1)).executes(c -> simulate(c.getSource(), IntegerArgumentType.getInteger(c, "sweeps")))))
-                .then(literal("debug")
+                .then(literal("simulate").requires(operator).then(argument("sweeps", IntegerArgumentType.integer(1)).executes(c -> simulate(c.getSource(), IntegerArgumentType.getInteger(c, "sweeps")))))
+                .then(literal("debug").requires(operator)
                         .then(literal("heightmap").executes(c -> heightmap(c.getSource())))
                         .then(literal("temperature")
                                 .executes(c -> showTemperature(c.getSource(), BlockPos.containing(c.getSource().getPosition())))
@@ -100,7 +103,7 @@ public final class AeolianCommands {
                                 .executes(c -> showAir(c.getSource(), eyes(c.getSource())))
                                 .then(argument("pos", BlockPosArgument.blockPos())
                                         .executes(c -> showAir(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"))))))
-                .then(literal("perf").executes(c -> showPerf(c.getSource()))));
+                .then(literal("perf").requires(operator).executes(c -> showPerf(c.getSource()))));
     }
 
     private static int showStability(CommandSourceStack source, BlockPos pos) {
@@ -124,6 +127,11 @@ public final class AeolianCommands {
     private static int say(CommandSourceStack source, String format, Object... args) {
         String text = String.format(Locale.ROOT, format, args);
         source.sendSuccess(() -> Component.literal(text), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int giveGuide(CommandSourceStack source) throws CommandSyntaxException {
+        Guide.give(source.getPlayerOrException());
         return Command.SINGLE_SUCCESS;
     }
 

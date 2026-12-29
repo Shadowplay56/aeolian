@@ -8,7 +8,7 @@ Few simple rules, visible consequences: you should always be able to see why som
 
 ## Installing
 
-Minecraft 26.1.2 with NeoForge 26.1.2.130 or later. In multiplayer, the server and every player need the mod. JEI is optional and gets pages for everything that is done by hand.
+Download the jar from the [releases](../../releases) and put it into the `mods` folder. You need Minecraft 26.1.2 with NeoForge 26.1.2.130 or later. In multiplayer, the server and every player need the mod. JEI is optional and gets pages for everything that is done by hand.
 
 ## What it does
 

@@ -29,6 +29,10 @@ final class ChunkVisits implements WorkScheduler.Work {
     /** Players get these when they are up to date. Otherwise they would watch the snow of a whole winter appear at once. */
     private final LongSet wanted = new LongOpenHashSet();
     private final LongSet waiting = new LongOpenHashSet();
+    /** Just loaded, but which buildings stand there is not known yet. */
+    private final LongSet arriving = new LongOpenHashSet();
+    /** Wanted too, but there is still something missing beside them. */
+    private final LongSet incomplete = new LongOpenHashSet();
     /** What is left to do in the chunk at {@link #at}. */
     private final Deque<WorkScheduler.Work> parts = new ArrayDeque<>();
     private long at;
@@ -37,20 +41,35 @@ final class ChunkVisits implements WorkScheduler.Work {
         this.level = level;
     }
 
-    void load(long pos) {
+    void load(LevelChunk chunk) {
+        long pos = chunk.getPos().pack();
+        arriving.add(pos);
+        Structures.fetch(level, chunk, () -> {
+            if (arriving.remove(pos)) settle(pos);
+        });
+    }
+
+    private void settle(long pos) {
         loaded.add(pos);
-        for (int i = 0; i < 9; i++) if (isSurrounded(beside(pos, i))) waiting.add(beside(pos, i));
+        for (int i = 0; i < 9; i++) {
+            long near = beside(pos, i);
+            if (!isSurrounded(near)) continue;
+            waiting.add(near);
+            if (incomplete.remove(near)) wanted.add(near);
+        }
+        AeolianServer.scheduler().submit(this, this);
     }
 
     void unload(long pos) {
-        for (LongSet chunks : List.of(loaded, wanted, waiting)) chunks.remove(pos);
+        for (LongSet chunks : List.of(loaded, wanted, waiting, arriving, incomplete)) chunks.remove(pos);
         if (pos == at) parts.clear();
     }
 
     /** The game is about to send this chunk to a player. */
     void want(LevelChunk chunk) {
         Double last = chunk.getExistingDataOrNull(ChunkData.LAST_DAY);
-        if (last == null || WorldState.get(level.getServer()).calendarDay() - last > LONG_AWAY) wanted.add(chunk.getPos().pack());
+        long pos = chunk.getPos().pack();
+        if (last == null || WorldState.get(level.getServer()).calendarDay() - last > LONG_AWAY) (isSurrounded(pos) ? wanted : incomplete).add(pos);
     }
 
     /** It is time to look at this chunk again. */
@@ -64,7 +83,7 @@ final class ChunkVisits implements WorkScheduler.Work {
     }
 
     boolean isWanted(long pos) {
-        return wanted.contains(pos);
+        return wanted.contains(pos) || incomplete.contains(pos);
     }
 
     int size() {

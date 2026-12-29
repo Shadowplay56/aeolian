@@ -93,12 +93,12 @@ public final class PlacedBlocks {
     public static boolean isBuilt(ServerLevel level, BlockPos pos) {
         return isPlaced(level, pos)
                 || !level.getBlockState(pos).isAir() && !DriftedSand.isDrifted(level, pos)
-                && level.structureManager().getStructureWithPieceAt(pos, structure -> true).isValid();
+                && Structures.isInside(level, pos, structure -> true);
     }
 
     /** Whether whatever stands or stood here came with a generated structure. */
     public static boolean isGenerated(ServerLevel level, BlockPos pos) {
-        return !isMarked(level, pos) && level.structureManager().getStructureWithPieceAt(pos, structure -> true).isValid();
+        return !isMarked(level, pos) && Structures.isInside(level, pos, structure -> true);
     }
 
     public static boolean isPlaced(ServerLevel level, BlockPos pos) {

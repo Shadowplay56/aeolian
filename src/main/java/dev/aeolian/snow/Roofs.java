@@ -4,6 +4,7 @@ import dev.aeolian.Aeolian;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianServer;
 import dev.aeolian.core.PlacedBlocks;
+import dev.aeolian.core.Structures;
 import dev.aeolian.drift.DriftField;
 import dev.aeolian.drift.DriftSolver;
 import java.util.ArrayDeque;
@@ -96,7 +97,7 @@ final class Roofs {
     }
 
     private static boolean isInVillage(ServerLevel level, BlockPos pos) {
-        return level.structureManager().getStructureWithPieceAt(pos, StructureTags.VILLAGE).isValid();
+        return Structures.isInside(level, pos, structure -> structure.is(StructureTags.VILLAGE));
     }
 
     private static boolean isSolid(ServerLevel level, BlockPos pos) {

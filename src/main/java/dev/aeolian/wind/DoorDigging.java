@@ -6,6 +6,7 @@ import dev.aeolian.drift.DriftSolver;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
@@ -27,6 +28,12 @@ final class DoorDigging {
     static void dig(ServerLevel level, SandField field, DriftSolver solver, Villager villager, RandomGenerator random) {
         if (villager.isRemoved() || villager.isSleeping() || villager.isBaby()) return;
         BlockPos home = villager.blockPosition();
+        // Asking for a block where the land isn't there yet would stop the server until it is.
+        for (int x = -REACH - 1; x <= REACH + 1; x += 2 * REACH + 2) {
+            for (int z = -REACH - 1; z <= REACH + 1; z += 2 * REACH + 2) {
+                if (field.chunk(SectionPos.blockToSectionCoord(home.getX() + x), SectionPos.blockToSectionCoord(home.getZ() + z)) == null) return;
+            }
+        }
         for (BlockPos pos : BlockPos.betweenClosed(home.offset(-REACH, -2, -REACH), home.offset(REACH, 2, REACH))) {
             BlockState door = level.getBlockState(pos);
             if (!door.is(BlockTags.WOODEN_DOORS) || door.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) continue;

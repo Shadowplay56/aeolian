@@ -82,4 +82,26 @@
   - Not checked: several players, a dedicated server
   - [x] User playtest (2026-12-29): everything on the list works
     - Not reported yet: anything with two players
-- [ ] **10. Balance, polish, performance, README and credits.**
+- [x] **10. Balance, polish, performance, README and credits.** No default changed: the numbers are those the user played with
+  - Measured on a dedicated server on this PC with four simulated players in four places, simulation and view distance 10, 60 ticks per second. Milliseconds of Aeolian per tick, average and longest:
+
+    | Situation | Average | Longest |
+    |---|---|---|
+    | Joining a new world in winter | 1.25 | 6.5 |
+    | Walking into new land in a blizzard | 1.94 | 12.4 (11 of it garbage collection) |
+    | Joining a known world in winter | 1.34 | 13.6 |
+    | Winter day / blizzard | 1.04 / 2.04 | 4.0 / 3.4 |
+    | Jump to spring 3 | 2.91 | 5.9 |
+    | Joining in summer | 2.36 | 10.4 |
+    | Summer day / rain | 1.26 / 1.36 | 5.2 / 6.2 |
+    | Walking into new land in summer | 1.62 | 12.2 (11 of it garbage collection) |
+    | Jump from winter to autumn 18 in a storm / the days after | 3.00 / 0.77 | 5.0 / 3.1 |
+
+    The first four rows are from before the last fix (blown sand).
+  - Over 15 ms: only two steps of 16.3 and 16.5 ms in the first second after a server start
+  - Fixed: one tick of 458 ms when joining in winter (the server waited for the first chunks of villages), more than half of all the time spent on asking every mob about every changed block, averages of 3.4 to 3.7 ms, villagers at a door making the server wait for land (design rows 71 to 73)
+  - The game's own saving takes longer with Aeolian, because it changes more chunks: 139 to 189 ms instead of 100 to 133 for 2,500 chunks, after 400 ticks each. That is not part of the numbers above
+  - Stopped and started again in the middle of an avalanche, of a dune move and of a thaw with 500 chunks still to do: 1,250 chunks came back exactly as they were, and the thaw went on. Of 26,598 plants 21 were gone after it. The 12 looked at were buried by blown sand or had stood on a village street
+  - Two real clients on a dedicated server: both see a carcass on a back and on a rope, a sleeper on a straw mat, animals that passed out, a wildfire and a blizzard. A carcass stays behind when its carrier leaves. After dunes, snow and ice had changed the land, both had exactly the blocks of the server
+  - Not checked: a server over a real network, more than two real players
+  - [ ] User playtest

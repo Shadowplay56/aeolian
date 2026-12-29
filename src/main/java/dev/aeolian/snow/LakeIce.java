@@ -79,7 +79,7 @@ final class LakeIce {
             if (next == thickness || PlacedBlocks.isPlaced(level, pos)) continue;
             // Never freeze a swimmer or a boat in. Things that float there are pushed up.
             if (thickness == 0 && !level.getEntities((Entity) null, new AABB(pos), entity -> !(entity instanceof ItemEntity)).isEmpty()) continue;
-            level.setBlock(pos, ice(next), AeolianServer.SILENT);
+            AeolianServer.setLayer(level, pos, ice(next));
             AeolianServer.scheduler().countChanges(1);
         }
     }

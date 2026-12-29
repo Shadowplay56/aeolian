@@ -210,7 +210,7 @@ public final class SnowField implements DriftField {
             BlockState snow = here == 0 ? Blocks.AIR.defaultBlockState() : here == FULL ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, here);
             if (old == snow) continue;
             if (layers > before && !avalanche) Block.pushEntitiesUp(old, snow, level, pos);
-            level.setBlock(pos, snow, AeolianServer.SILENT);
+            AeolianServer.setLayer(level, pos, snow);
             PlacedBlocks.clear(level, pos);
             AeolianServer.scheduler().countChanges(1);
         }

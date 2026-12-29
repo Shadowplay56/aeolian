@@ -36,6 +36,33 @@ class WorkSchedulerTest {
     }
 
     @Test
+    void longStepsArePaidBackSoTheAverageKeepsToTheBudget() {
+        scheduler.submit("long", () -> {
+            clock.addAndGet(2_000_000);
+            return false;
+        });
+        for (int i = 0; i < 300; i++) scheduler.tick(3_000_000);
+        assertEquals(3, scheduler.stats().averageMs(), 0.02);
+        assertEquals(4, scheduler.stats().maxMs(), 1e-9);
+    }
+
+    @Test
+    void urgentWorkNeverPaysBack() {
+        scheduler.submit("long", () -> {
+            clock.addAndGet(20_000_000);
+            return true;
+        });
+        scheduler.tick(3_000_000);
+        AtomicInteger steps = new AtomicInteger();
+        scheduler.submitUrgent("tree", () -> {
+            clock.addAndGet(1_000_000);
+            return steps.incrementAndGet() == 3;
+        });
+        scheduler.tick(3_000_000);
+        assertEquals(3, steps.get());
+    }
+
+    @Test
     void sameKeyIsMergedWhileWaitingButRunsAgainLater() {
         AtomicInteger done = new AtomicInteger();
         scheduler.submit("chunk", work(1, done));

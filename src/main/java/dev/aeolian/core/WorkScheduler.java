@@ -24,6 +24,8 @@ public final class WorkScheduler {
     private final long[] history = new long[WINDOW];
     private final int[] changeHistory = new int[WINDOW];
     private final LongSupplier nanoClock;
+    /** What the last tick took too long. The next one gets that much less, so the average keeps to the budget. */
+    private long debt;
     private int ticks;
     private int changes;
 
@@ -49,7 +51,9 @@ public final class WorkScheduler {
     public void tick(long budgetNanos) {
         long start = nanoClock.getAsLong();
         long used = 0;
-        while (used < budgetNanos) {
+        long budget = budgetNanos - debt;
+        // What a player waits for never has to pay back.
+        while (used < (urgent.isEmpty() ? budget : budgetNanos)) {
             LinkedHashMap<Object, Work> from = urgent.isEmpty() ? queue : urgent;
             var next = from.pollFirstEntry();
             if (next == null) break;
@@ -58,6 +62,8 @@ public final class WorkScheduler {
             }
             used = nanoClock.getAsLong() - start;
         }
+        // Never all of it, so the rest goes on too.
+        debt = Math.clamp(used - budget, 0, budgetNanos / 2);
         history[ticks % WINDOW] = used;
         changeHistory[ticks % WINDOW] = changes;
         changes = 0;

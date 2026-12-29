@@ -9,11 +9,13 @@ import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -64,6 +66,16 @@ public final class AeolianServer {
         return visits != null && visits.isWanted(chunk.getPos().pack());
     }
 
+    /**
+     * Changes a block {@link #SILENT}ly, but doesn't ask every animal and monster on the server whether its path is still free, as the game does.
+     * With hundreds of them that took longer than all the rest. For snow, ice and sand, where the ground rises or sinks a little.
+     */
+    public static void setLayer(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!level.setBlock(pos, state, SILENT & ~Block.UPDATE_CLIENTS)) return;
+        level.getChunkSource().blockChanged(pos);
+        level.getPathTypeCache().invalidate(pos);
+    }
+
     static int waitingChunks() {
         return current == null ? 0 : current.visits.values().stream().mapToInt(ChunkVisits::size).sum();
     }
@@ -90,9 +102,7 @@ public final class AeolianServer {
     @SubscribeEvent
     static void onChunkLoad(ChunkEvent.Load event) {
         if (current == null || !(event.getLevel() instanceof ServerLevel level) || !AeolianConfig.simulates(level)) return;
-        ChunkVisits visits = current.visits.computeIfAbsent(level.dimension(), d -> new ChunkVisits(level));
-        visits.load(event.getChunk().getPos().pack());
-        scheduler().submit(visits, visits);
+        if (event.getChunk() instanceof LevelChunk chunk) current.visits.computeIfAbsent(level.dimension(), d -> new ChunkVisits(level)).load(chunk);
     }
 
     @SubscribeEvent

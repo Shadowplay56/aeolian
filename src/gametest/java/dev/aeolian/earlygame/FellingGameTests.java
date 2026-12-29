@@ -113,8 +113,9 @@ public final class FellingGameTests {
         return player;
     }
 
+    /** With all tests at once, the cut itself waits a few ticks in the queue. */
     public static void waitUntilDown(GameTestHelper helper, BlockPos foot, Runnable then) {
-        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getEntitiesOfClass(FallingTree.class, around(foot)).isEmpty(), "still falling"))
+        helper.startSequence().thenIdle(20).thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getEntitiesOfClass(FallingTree.class, around(foot)).isEmpty(), "still falling"))
                 .thenExecute(then).thenSucceed();
     }
 

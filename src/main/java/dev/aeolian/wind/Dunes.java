@@ -5,6 +5,7 @@ import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.core.AeolianServer;
 import dev.aeolian.core.ChunkData;
+import dev.aeolian.core.Structures;
 import dev.aeolian.core.Wind;
 import dev.aeolian.core.WorldState;
 import dev.aeolian.drift.ArrayField;
@@ -192,7 +193,7 @@ public final class Dunes {
                 if (level.getBiome(cursor.set(pos.getMinBlockX() + (i & 15), y, pos.getMinBlockZ() + (i >> 4))).is(BIOMES)) info.duneBiome.set(i);
             }
             if (info.duneBiome.isEmpty()) return info;
-            for (StructureStart start : level.structureManager().startsForStructure(pos, structure -> true)) {
+            for (StructureStart start : Structures.in(level, chunk)) {
                 for (StructurePiece piece : start.getPieces()) {
                     if (piece.getBoundingBox().intersects(pos.getMinBlockX(), pos.getMinBlockZ(), pos.getMaxBlockX(), pos.getMaxBlockZ())) {
                         info.structures.add(piece.getBoundingBox());

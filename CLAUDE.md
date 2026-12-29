@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 to 9 are done and tested by the user, except for milestones 7 to 9 with two players. Milestone 10 (balance, polish, performance, README and credits) is in progress.**
+**All ten milestones are done. The user has tested 1 to 9 alone; 10 and everything with two people playing wait for their playtest.**
 
 ## Commands
 
@@ -27,6 +27,8 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 - All simulation is server-side. World changes go through `AeolianServer.scheduler()` in small steps, and work reads what it owes from the world, so merged or repeated jobs are safe.
 - `ChunkVisits` brings chunks up to date. New kinds of seasonal work go into its `visit`, and may look one chunk over the edge, no farther.
 - Work that a player waits for goes through `submitUrgent`, and must be short.
+- Never ask for a block, a chunk or a building where the land may not be loaded: the whole server stops until it is there. Chunks with `getChunkNow`, generated buildings only from `Structures`.
+- Snow, ice and blown sand change through `AeolianServer.setLayer`, not `setBlock`, which asks every mob on the server for each block.
 - Temperature and dryness only from `Climate`, wind only from `WorldState.wind`, "does rain get there?" only from `Rain`, "is this a build?" only from `PlacedBlocks.isBuilt`. Code that puts a natural block somewhere calls `PlacedBlocks.clear`.
 - Every balance number goes into `AeolianConfig.Preset`. Never hardcode one.
 - `Season`, `LeafYear`, `Wind`, `WorkScheduler` and `WaterFlow` have no Minecraft imports, so plain unit tests can run them. The drift solver has its own source set, `src/drift`, without Minecraft on its classpath; `SandField` connects it to the world.

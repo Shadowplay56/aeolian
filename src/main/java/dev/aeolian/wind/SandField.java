@@ -209,7 +209,7 @@ final class SandField implements DriftField {
                 BlockState sand = sandAt(top);
                 for (int y = result.lowest(x, z); y < Math.max(before, after); y++) {
                     BlockPos pos = new BlockPos(x, y, z);
-                    level.setBlock(pos, y < after ? sand : Blocks.AIR.defaultBlockState(), AeolianServer.SILENT);
+                    AeolianServer.setLayer(level, pos, y < after ? sand : Blocks.AIR.defaultBlockState());
                     PlacedBlocks.clear(level, pos);
                 }
                 changed(top, result.lastMoved(x, z));
@@ -220,14 +220,14 @@ final class SandField implements DriftField {
     private void take(BlockPos pos) {
         countIfKept(pos, -1);
         clearPlant(pos.above());
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), AeolianServer.SILENT);
+        AeolianServer.setLayer(level, pos, Blocks.AIR.defaultBlockState());
         changed(pos, dunes.windDay());
     }
 
     private void put(BlockPos pos) {
         clearPlant(pos);
         countIfKept(pos, 1);
-        level.setBlock(pos, sandAt(pos), AeolianServer.SILENT);
+        AeolianServer.setLayer(level, pos, sandAt(pos));
         PlacedBlocks.clear(level, pos);
         changed(pos, dunes.windDay());
     }

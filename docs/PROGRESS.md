@@ -80,5 +80,6 @@
   - Measured with render distance 16: Aeolian took 0.3 ms per tick during a fire, longest 1.5, and 0.75 ms in the rain, longest 7.8. A jump of the season had single steps of 7 to 16 ms. While the grass changes colour the client needs 1.1 ms per frame, as before
   - Fixed on the way: grass below trees burned while it rained
   - Not checked: several players, a dedicated server
-  - [ ] User playtest
+  - [x] User playtest (2026-12-29): everything on the list works
+    - Not reported yet: anything with two players
 - [ ] **10. Balance, polish, performance, README and credits.**

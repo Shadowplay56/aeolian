@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**Milestones 1 to 8 are done and tested by the user, except for milestones 7 and 8 with two players. Milestone 9 (summer) is built and waits for the user's playtest. Then comes milestone 10 (balance, polish, performance, README and credits).**
+**Milestones 1 to 9 are done and tested by the user, except for milestones 7 to 9 with two players. Milestone 10 (balance, polish, performance, README and credits) is in progress.**
 
 ## Commands
 

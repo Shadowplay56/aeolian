@@ -2,7 +2,7 @@
 
 NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, the state of the work in `docs/PROGRESS.md`.
 
-**All ten milestones are done. The user has tested 1 to 9 alone; 10 and everything with two people playing wait for their playtest.**
+**Milestones 1 to 11 are built. The user has tested 1 to 9 alone; 10, 11 (steel) and everything with two people playing wait for their playtest.** Next are 12 (firedamp) and 13 (lava and the steel bucket), see `docs/superpowers/specs/2026-12-30-steel-design.md`. Each gets its own plan after the playtest before it.
 
 ## Commands
 
@@ -39,7 +39,7 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 - The test world is too cool for a dry summer, so such tests run in `SummerGameTests.inSummer`. Fire tests call `Wildfire.forget` first, because flames within 160 blocks count as one fire.
 - Animals in tests get `removeFreeWill()` unless their own will is what is tested. A plate of `AnimalGameTests` is 5x5, because the next one is six blocks away.
 - Test plates land in another place each time, and puddles depend on the place. So a puddle test digs its own hollow, and a new test must pass several runs in a row.
-- A new vanilla-style way to get something must pass `ProgressionGameTests`. New hand work in the world gets a rule there and its own test in `EarlyGameTests`.
+- A new vanilla-style way to get something must pass `ProgressionGameTests`. New hand work in the world gets a rule there and its own test beside the others of its part. What only chests and villagers may not hand out with `luckyFinds` off goes into the item tag `aeolian:skips_steel`, not into `skips_steps`, which also counts for blocks inside structures.
 - What only a client can do goes into `dev.aeolian.client`. JEI is optional: only `dev.aeolian.compat` may use its classes.
 - Mixins only when there is no hook; list each with its reason in `docs/MIXINS.md`. `docs/ASSETS.md` lists the placeholder textures; `python tools/textures.py` draws them.
 - Write everything from scratch. No code or assets from Serene Seasons, Tough As Nails, GPL/LGPL mods or Better Than Wolves.

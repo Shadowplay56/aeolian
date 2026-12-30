@@ -107,3 +107,10 @@
   - [ ] User playtest
 - [ ] **11. Steel.** Graphite, crucible, wind furnace, forging, quenching, steel tools, diamond ore that needs them. Plan: `docs/superpowers/plans/2026-12-30-milestone-11-steel.md`
   - Graphite counted in 324 chunks of normal new land in four places: in 53% of them, 571 blocks in groups of 2 to 5, all between height 0 and 40, every group beside coal. 94% of the chunks have coal at that height
+  - Steps 14 to 21 are reachable in forest, desert, snowy plains and savanna, and nothing leads around steel (progression test). The one way it found, diamond blocks in woodland mansions, is in section 11 of the design, row 82
+  - Tested in the game: draught by wind, direction, height, chimney and free land; a batch that finishes, goes cold, is taken out early, saved and loaded; steel on the anvil with two players; quenching at each colour in every kind of water; tools, enchanting and repair; diamond ore against every tool, explosions and creative; diamond tools with their enchantments; everything also with the module off
+  - Played by a script in a real client, in a new world with its own wind, in survival: from iron and bricks to a wind furnace, 8 minutes for 4 raw steel, one piece cracked on purpose, 3 ingots, steel pickaxe, 3 diamonds, diamond pickaxe with the name of the steel one. All advancements on the way came, also the hidden one
+  - Looked at in the client: graphite beside coal in a cave wall, the three fires, smoke and drawn-in air, steel in its colours in the hand and on the anvil, all icons, JEI pages. Graphite looked like coal at first and got silvery flakes
+  - Ten burning wind furnaces take 0.001 ms per tick (measured directly, because `/aeolian perf` only counts the scheduler)
+  - Not checked: a dedicated server, two real players, how the wait for wind feels
+  - [ ] User playtest

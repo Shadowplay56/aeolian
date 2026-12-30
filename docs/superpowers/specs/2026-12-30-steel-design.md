@@ -1,6 +1,6 @@
 # Steel: the way from iron to the Nether
 
-Status: draft, waits for the user's approval. Rules that hold after building move to `docs/DESIGN.md`.
+Status: approved by the user on 2026-12-30, with graphite and firedamp added on their wish. Rules that hold after building move to `docs/DESIGN.md`.
 
 **(call)** marks a decision nobody discussed with the user. They can overrule each one.
 
@@ -13,7 +13,7 @@ Aeolian's path ends at the brick furnace. Up to there, every step is something y
 - Nobody gets diamonds or into the Nether by their own work without making steel first.
 - Making steel is something you do in the world and can get better at: a place, the weather, your hands.
 - Every failure shows what went wrong and what would have prevented it.
-- Existing worlds go on. No new ores, nothing that only appears in new land. Whoever already has diamond tools or a bucket of lava keeps them.
+- Existing worlds go on. Whoever already has diamond tools or a bucket of lava keeps them. New ores are welcome until the first real release (user), although they only appear in new land.
 - Later work on enchanting, redstone and the End can build on it without undoing it.
 
 ## Not part of it
@@ -35,7 +35,7 @@ Aeolian's path ends at the brick furnace. Up to there, every step is something y
 | | What | Trade-off |
 |---|---|---|
 | A | Steel in the brick furnace with bellows, diamonds need it | Quick to build, but only more waiting |
-| **B** | **Wind furnace, forging, coal gas, steel before diamonds and lava** | About the size of the iron milestone or bigger. **Chosen by the user on 2026-12-30** |
+| **B** | **Wind furnace, forging, coal gas, steel before diamonds and lava** | Bigger than the iron milestone. **Chosen by the user on 2026-12-30** |
 | C | B plus enchanting, redstone and the End | Several projects, the most likely to clash with other mods. The user wants it after B |
 
 ## The path
@@ -44,11 +44,12 @@ Aeolian's path ends at the brick furnace. Up to there, every step is something y
 |---|---|---|
 | 14 | Anvil | Vanilla recipe, 31 iron ingots |
 | 15 | Wind furnace | Brick furnace, bricks and iron, with a chimney, on an open and windy place |
-| 16 | Raw steel | Iron and charcoal in a sealed clay box, 8 minutes of good wind |
-| 17 | Steel | Heat it, hammer it on the anvil, quench it at the right moment |
-| 18 | Steel tools, steel bucket | From steel ingots, like the iron ones |
-| 19 | Diamonds, lava | Steel pickaxe, steel bucket |
-| 20 | Diamond tools, the Nether | Diamonds on a finished steel tool; obsidian by diamond pickaxe or carried lava |
+| 16 | Crucible | Graphite from the deep coal seams, and clay |
+| 17 | Raw steel | Iron and charcoal in the crucible, 8 minutes of good wind |
+| 18 | Steel | Heat it, hammer it on the anvil, quench it at the right moment |
+| 19 | Steel tools, steel bucket | From steel ingots, like the iron ones |
+| 20 | Diamonds, lava | Steel pickaxe, steel bucket |
+| 21 | Diamond tools, the Nether | Diamonds on a finished steel tool; obsidian by diamond pickaxe or carried lava |
 
 All numbers below are defaults of the `normal` preset. Recipe costs stay in the recipe files.
 
@@ -62,13 +63,20 @@ All numbers below are defaults of the `normal` preset. Recipe costs stay in the 
   - Height: 0.01 for each block the hearth stands above the average height of the land within 32 blocks, 0.2 at most.
 - **What that means** (worked out for 100 seeds): the wind swings between 0.3 and 0.9 in 3.7 days. On flat land it is strong enough a third of the time: about 25 minutes in one go, then a calm of up to 50. On a hill 20 blocks high it is more than half of the time: about 40 minutes, then a calm of up to 33. So a good place is worth looking for, but nobody is locked out.
 - **Seeing it:** dull red fire is too weak, orange is nearly enough, white is right. With enough draught, streaks of air are drawn into the opening. An empty hand says how it is doing and names the one thing that is wrong: wind too weak, wrong direction, blocked, too low, no chimney. It also says if the wind is getting stronger or weaker, so you can judge if there is time for a batch.
-- **Using it:** click the box and the fuel in, light it with a fire drill or flint and steel. It burns one charcoal or coal a minute.
+- **Using it:** click the filled crucible and the fuel in, light it with a fire drill or flint and steel. It burns one charcoal or coal a minute.
+
+### Graphite
+
+- A new ore between height 0 and 40, always right beside a coal seam. So whoever fetches it works where the firedamp is.
+- **(call)** About every second chunk has some, 2 to 5 blocks together. An iron pickaxe breaks it, each gives one graphite, and Fortune helps.
+- It only appears in land that is generated after the update.
+- **Crucible (call):** 3 clay balls and 2 graphite, shaped by hand and fired next to a campfire like the clay pot. Every batch of steel uses one up.
 
 ### Raw steel
 
-- **The box (call):** 4 iron ingots, 4 charcoal and a clay pot fill the crafting grid. Normal iron ingots, not wrought iron, because whoever has an iron pickaxe no longer gets crumbs.
-- **8 minutes** of enough draught turn it into 4 raw steel. The box is used up either way.
-- If the draught is too weak or the fuel runs out, the batch cools. **60 seconds** of that, all together, and it is over: the 4 iron ingots come back, box and charcoal are gone. Taking the box out early does the same.
+- **Filling it (call):** 4 iron ingots, 4 charcoal and a crucible fill the crafting grid. Normal iron ingots, not wrought iron, because whoever has an iron pickaxe no longer gets crumbs.
+- **8 minutes** of enough draught turn it into 4 raw steel. The crucible is used up either way.
+- If the draught is too weak or the fuel runs out, the batch cools. **60 seconds** of that, all together, and it is over: the 4 iron ingots come back, crucible and charcoal are gone. Taking it out early does the same.
 - Only time with the land loaded counts. After sleeping, the wind is another one, so sleeping beside a batch is a risk.
 
 ### Forging
@@ -108,18 +116,22 @@ It is like the glowing iron, with two differences: the place and the quenching.
 - **Steel bucket:** 3 steel ingots. It carries water and lava, and comes back empty as a steel bucket. With lava it is furnace fuel like the vanilla one.
 - Obsidian still needs a diamond pickaxe. So both ways into the Nether lead through steel.
 
-### Coal gas
+### Firedamp
 
-First idea: gas deep down, where the diamonds are. But the game has no coal below height 0 and no diamonds above -4. So it is a danger of its own, in the deeper coal seams.
+Methane from the deep coal seams. It is lighter than air and gathers below the ceiling. Miners burned it off before it filled everything: the "fireman" went in first, wrapped in wet cloth, with a candle on a long pole (idea of the user). The game has no coal below height 0 and no diamonds above -4, so this is a danger of the coal seams and of graphite, not of diamonds.
 
-- Coal ore at least **16 blocks below the surface** gives off gas with a chance of **25%** when a player breaks it. Seams near the surface are safe, so the first coal of a new player is too.
-- No gas where fresh air is near: the sky or an open space of 600 blocks, at most 16 blocks away on the way through open blocks. So a shaft beside the seam is the lasting solution.
-- You hear it hiss. It stays **60 seconds**.
-- **Open flames** within 6 blocks light it: torches, candles, campfires, fire, lava. Lanterns, redstone torches and closed furnaces don't. There are **3 seconds** between the hiss and the bang, also when somebody brings a flame later.
-- Lit candles between 7 and 12 blocks away burn blue. That is the warning which does no harm.
-- The explosion is a bit weaker than a creeper, and unsupported ceilings may follow by the rules that exist.
-- Lanterns need iron nuggets, so before iron you keep torches away from a deep seam, or burn charcoal instead. Nothing on the path needs coal.
-- Not on Peaceful, like bad air.
+- **Where it comes from:** a player breaks coal or graphite ore at least **16 blocks below the surface**. From then on, the coal and graphite ore within 4 blocks that borders on open air leaks: one block of gas a minute each, until it has given 10. Seams near the surface and seams nobody touched are safe, so the first coal of a new player is too.
+- **What it does:** it rises, spreads below the ceiling and then fills the room from the top down. You see a faint shimmer.
+- **What clears it:** fresh air. Gas disappears where the sky or an open space of 600 blocks is at most 16 blocks away on the way through open blocks. So an air shaft beside the seam is the lasting solution.
+- **What lights it:** any open flame it touches: torches, candles, campfires, fire, lava, burning arrows and whoever is on fire. Lanterns, redstone torches and closed furnaces never do. A torch on the floor is safe until the gas has come down to it.
+- **What happens then:** all gas that hangs together burns at once.
+  - Up to **12 blocks:** a flash along the ceiling. It burns whoever is in it or right below it (4 damage and a short fire) and breaks nothing. Those who crouch at least one block below it are spared.
+  - More: an explosion, stronger with the amount, from half a creeper to a little more than a creeper. Unsupported ceilings follow by the rules that exist.
+- **The firing pole:** 3 sticks and a candle. It lights gas up to **5 blocks** away, 64 times **(call)**. So a small amount can be burned off again and again from a safe place.
+- **Warning:** a lit candle within 3 blocks of gas burns blue. It lights the gas only when that touches it.
+- **Breathing:** with the head in gas, it counts as bad air and has the same effects.
+- **(call)** It only moves and leaks while a player is within 48 blocks. Not on Peaceful, like bad air.
+- Lanterns need iron nuggets, so before iron you put torches on the floor, burn the gas off, or make charcoal instead. Nothing before steel needs deep coal.
 
 ## Lucky finds
 
@@ -128,27 +140,28 @@ As everywhere in the mod: chests and villagers may let a lucky player skip steps
 ## Switches
 
 - A new module `steel`. Without it, diamond ore, buckets and the diamond tools follow the normal game again. It needs `earlygame` (primitive furnace, clay pot, hammer) and rests without it.
-- `caves` covers the coal gas, with its own switch beside bad air.
+- `caves` covers the firedamp, with its own switch beside bad air. Graphite is generated either way, because settings are loaded too late for that.
 - **(call)** If the `wind` module is off, the wind furnace always has enough draught. In a dimension without wind it never has.
 - No existing default changes.
 
 ## Teaching it
 
-- Advancements: anvil, wind furnace, raw steel, steel, steel pickaxe, diamond, steel bucket, and a cracked piece as a joke.
-- A guidebook chapter "Steel" with pictures, and a page about coal gas in the chapter on caves.
-- JEI pages for the wind furnace, forging, quenching and coal gas. Recipes show by themselves, the replaced ones must not.
+- Advancements: anvil, wind furnace, graphite, crucible, raw steel, steel, steel pickaxe, diamond, steel bucket, firedamp burned off, and a cracked piece as a joke.
+- A guidebook chapter "Steel" with pictures, and a page about firedamp in the chapter on caves.
+- JEI pages for the wind furnace, forging, quenching and firedamp. Recipes show by themselves, the replaced ones must not.
 - README, the two download descriptions, `docs/DESIGN.md`, `docs/PROGRESS.md`.
 
 ## Misery
 
-It gets everything by merging, with harsher numbers of its own **(call)**: draught 0.8, 12 minutes per batch, 5 seconds for quenching, gas in half of the cases. It must stay possible on a hill of 20 blocks.
+It gets everything by merging, with harsher numbers of its own **(call)**: draught 0.8, 12 minutes per batch, 5 seconds for quenching, seams that leak twice as fast. It must stay possible on a hill of 20 blocks.
 
 ## Order of work
 
-Two milestones, each playable and followed by a playtest, as `CLAUDE.md` says.
+Three milestones, each playable and followed by a playtest, as `CLAUDE.md` says.
 
-1. **Milestone 11, steel:** wind furnace, raw steel, forging, tools, diamond ore, diamond tools, advancements.
-2. **Milestone 12, fire below:** coal gas, steel bucket and lava, guidebook, JEI, texts, merging into Misery.
+1. **Milestone 11, steel:** wind furnace, graphite, crucible, raw steel, forging, tools, diamond ore, diamond tools, their advancements and JEI pages.
+2. **Milestone 12, firedamp:** leaking seams, gas, flash and explosion, firing pole, blue candles, breathing.
+3. **Milestone 13, lava and the book:** steel bucket and lava, guidebook, README and descriptions, merging into Misery.
 
 Publishing a release is the user's decision after that.
 
@@ -157,9 +170,10 @@ Publishing a release is the user's decision after that.
 - Unit tests without Minecraft: draught from wind, direction, obstacles and height; the three phases of cooling; how much of a year each kind of place has enough wind, for 100 seeds.
 - `ProgressionGameTests` learn the new steps: with everything up to iron, no combination of recipes, drops, explosions, buckets, cauldrons and dispensers gives a diamond or moves lava. With steel, both work. The whole way has no step that needs a later one.
 - One game test for each rule above, also for: chimney taken away while burning, server restart during a batch, two players at one anvil, a full inventory, module switched off.
-- Coal gas: no explosion without a flame, none near fresh air, candle warns before it can ignite, diamond ore survives.
-- In a real client: the three colours of the fire and of the steel, the blue candle, one complete way from iron to a diamond pickaxe.
-- Performance: draught is worked out once a second per burning furnace, the land around it once a minute, and never by loading land.
+- Firedamp: the amount of gas never grows by moving; it gathers at the top; nothing happens without a flame; a shaft clears it; a torch on the floor lights it only when it has come down; flash and explosion by amount; crouching; the candle warns before it can light it; a seam runs dry; diamond ore survives.
+- Graphite: only beside coal, only between 0 and 40, in roughly the planned amount, counted over at least 200 generated chunks.
+- In a real client: the three colours of the fire and of the steel, the shimmer of the gas, the blue candle, a flash, one complete way from iron to a diamond pickaxe.
+- Performance: gas moves through the scheduler, only near players, and never by loading land. Draught is worked out once a second per burning furnace, the land around it once a minute, and never by loading land.
 
 ## Left to the builder
 

@@ -3,12 +3,14 @@ package dev.aeolian.steel;
 import dev.aeolian.Aeolian;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
+import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -22,6 +24,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class Steel {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Aeolian.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Aeolian.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Aeolian.MOD_ID);
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, Aeolian.MOD_ID);
 
     public static final DeferredBlock<DropExperienceBlock> GRAPHITE_ORE = BLOCKS.registerBlock("graphite_ore", p -> new DropExperienceBlock(UniformInt.of(0, 2), p),
@@ -29,6 +32,11 @@ public final class Steel {
     public static final DeferredBlock<DropExperienceBlock> DEEPSLATE_GRAPHITE_ORE = BLOCKS.registerBlock("deepslate_graphite_ore", p -> new DropExperienceBlock(UniformInt.of(0, 2), p),
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(4.5F, 3.0F).sound(SoundType.DEEPSLATE));
 
+    public static final DeferredBlock<WindFurnaceBlock> WIND_FURNACE = BLOCKS.registerBlock("wind_furnace", WindFurnaceBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).requiresCorrectToolForDrops().strength(2.0F, 6.0F)
+                    .lightLevel(state -> state.getValue(WindFurnaceBlock.LIT) ? 9 + 3 * state.getValue(WindFurnaceBlock.GLOW) : 0));
+
+    public static final DeferredItem<BlockItem> WIND_FURNACE_ITEM = ITEMS.registerSimpleBlockItem(WIND_FURNACE);
     public static final DeferredItem<BlockItem> GRAPHITE_ORE_ITEM = ITEMS.registerSimpleBlockItem(GRAPHITE_ORE);
     public static final DeferredItem<BlockItem> DEEPSLATE_GRAPHITE_ORE_ITEM = ITEMS.registerSimpleBlockItem(DEEPSLATE_GRAPHITE_ORE);
     public static final DeferredItem<Item> GRAPHITE = ITEMS.registerSimpleItem("graphite");
@@ -41,6 +49,9 @@ public final class Steel {
     public static final DeferredItem<Item> RAW_STEEL = ITEMS.registerSimpleItem("raw_steel");
     public static final DeferredItem<Item> STEEL_INGOT = ITEMS.registerSimpleItem("steel_ingot");
 
+    static final Supplier<BlockEntityType<WindFurnaceBlockEntity>> WIND_FURNACE_ENTITY = BLOCK_ENTITIES.register("wind_furnace",
+            () -> new BlockEntityType<>(WindFurnaceBlockEntity::new, WIND_FURNACE.get()));
+
     static {
         FEATURES.register("graphite", GraphiteFeature::new);
     }
@@ -48,7 +59,7 @@ public final class Steel {
     private Steel() {}
 
     public static void register(IEventBus modBus) {
-        for (DeferredRegister<?> register : new DeferredRegister<?>[] {BLOCKS, ITEMS, FEATURES}) register.register(modBus);
+        for (DeferredRegister<?> register : new DeferredRegister<?>[] {BLOCKS, ITEMS, BLOCK_ENTITIES, FEATURES}) register.register(modBus);
     }
 
     public static boolean enabled() {

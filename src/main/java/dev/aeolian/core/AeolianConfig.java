@@ -463,7 +463,7 @@ public final class AeolianConfig {
     public static final ModConfigSpec SPEC;
 
     private static final Map<Part, ModConfigSpec.BooleanValue> PARTS = new EnumMap<>(Part.class);
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> DIMENSIONS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> DIMENSIONS;
     private static final ModConfigSpec.ConfigValue<String> PRESET;
     private static final Map<String, Preset> PRESETS = new HashMap<>();
 

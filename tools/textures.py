@@ -119,6 +119,14 @@ def crucible(name, color, content=None):
     return image.rect(color, 2, 2, 13, 4).rect(content or (34, 32, 34), 4, 2, 11, 3)
 
 
+def wind_furnace(name, *fire):
+    """The opening, to be laid over bricks: an iron frame, and a fire from the outside to the inside."""
+    image = Image(name).rect(IRON, 3, 4, 12, 15).rect((24, 22, 24), 4, 5, 11, 15)
+    for i, color in enumerate(fire):
+        image.rect(color, 4 + i, 8 + i, 11 - i, 15)
+    return image.line((150, 148, 152), 3, 4, 12, 4)
+
+
 def guidebook(cover, page, clasp, drift):
     """A closed book seen from the front, tied with a cord. Something has drifted against its foot."""
     image = Image("item/guidebook").rect(cover, 2, 1, 12, 14).rect(page, 13, 2, 13, 13).rect(page, 4, 14, 13, 14)
@@ -361,6 +369,8 @@ IMAGES = [
     Image("block/scorched_ground_side", MUD).blobs((112, 84, 60), 9).rect((48, 42, 38), 0, 0, 15, 2).dot((48, 42, 38), (2, 3), (3, 3), (7, 3), (10, 3), (11, 3), (11, 4), (14, 3)),
     Image("block/graphite").dot(GRAPHITE, *GRAINS).dot((104, 108, 122), *((x, y - 1) for x, y in GRAINS[::3])),
     Image("item/graphite").oval(GRAPHITE, 7.5, 8.5, 5.4, 4.6).oval((104, 108, 122), 6, 7, 2, 1.2).line((104, 108, 122), 8, 10, 11, 9).line((38, 40, 48), 5, 11, 9, 12),
+    wind_furnace("block/wind_furnace_front"), wind_furnace("block/wind_furnace_front_lit_0", (92, 26, 16), (146, 40, 20)),
+    wind_furnace("block/wind_furnace_front_lit_1", (190, 70, 18), (236, 124, 28), (252, 168, 52)), wind_furnace("block/wind_furnace_front_lit_2", (250, 176, 70), (255, 226, 150), (255, 250, 232)),
     crucible("item/unfired_crucible", (128, 132, 142)), crucible("item/crucible", (92, 74, 70)),
     crucible("item/filled_crucible", (92, 74, 70), COAL).dot((206, 204, 204), (5, 2), (8, 2), (9, 3), (6, 3), (10, 1), (7, 1)).dot(COAL, (6, 1), (8, 1), (9, 1)),
     Image("item/raw_steel").oval(STEEL, 7.5, 9, 5, 4.4).oval((58, 64, 76), 5.5, 10, 1.6, 1.4).oval((58, 64, 76), 10.5, 8, 1.4, 1.2).oval((146, 156, 172), 8, 6.5, 1.8, 1),

@@ -1,8 +1,8 @@
 package dev.aeolian.steel;
 
 import dev.aeolian.Aeolian;
-import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
+import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.Wind;
 import dev.aeolian.core.WorldState;
 import dev.aeolian.earlygame.EarlyGame;
@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -28,6 +29,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -47,8 +49,8 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
@@ -89,6 +91,7 @@ public final class SteelGameTests {
         TESTS.put("diamonds_go_on_a_steel_tool", SteelGameTests::upgrades);
         TESTS.put("enchantments_carry_over_to_diamond", SteelGameTests::enchantmentsCarryOver);
         TESTS.put("without_the_module_diamond_tools_are_vanilla", SteelGameTests::vanillaDiamondTools);
+        TESTS.put("advancements_lead_to_diamonds", SteelGameTests::advancements);
         TESTS.put("steel_rests_without_the_early_game", SteelGameTests::rests);
     }
 
@@ -791,6 +794,31 @@ public final class SteelGameTests {
         } finally {
             AeolianConfig.toggle(Part.STEEL).set(true);
         }
+        helper.succeed();
+    }
+
+    // --- teaching
+
+    private static void advancements(GameTestHelper helper) {
+        var all = helper.getLevel().getServer().getAdvancements();
+        String before = "iron";
+        for (String name : List.of("anvil", "wind_furnace", "graphite", "crucible", "raw_steel", "steel", "steel_pickaxe", "diamond")) {
+            var advancement = all.get(Aeolian.id("early_game/" + name));
+            helper.assertTrue(advancement != null, "advancement " + name + " should load");
+            helper.assertValueEqual(advancement.value().parent().orElseThrow(), Aeolian.id("early_game/" + before), "what comes before " + name);
+            before = name;
+        }
+        helper.assertTrue(all.get(Aeolian.id("early_game/cracked")).value().display().orElseThrow().isHidden(), "nobody should be told to crack one");
+        Set<String> untold = new TreeSet<>();
+        for (var advancement : all.getAllAdvancements()) {
+            if (!advancement.id().getNamespace().equals(Aeolian.MOD_ID)) continue;
+            advancement.value().display().ifPresent(display -> {
+                for (Component text : List.of(display.getTitle(), display.getDescription())) if (!Language.getInstance().has(keys(text).getFirst())) untold.addAll(keys(text));
+            });
+        }
+        helper.assertValueEqual(untold, Set.of(), "advancements without a text");
+        // Test players never earn one, so this is only the name the code ticks.
+        helper.assertTrue(all.get(Aeolian.id("early_game/cracked")).value().criteria().containsKey("done"), "the code ticks \"done\"");
         helper.succeed();
     }
 

@@ -86,6 +86,9 @@ public final class SteelGameTests {
         TESTS.put("diamond_ore_needs_steel", SteelGameTests::diamondOre);
         TESTS.put("explosions_leave_diamond_ore", SteelGameTests::explosions);
         TESTS.put("without_the_module_iron_mines_diamonds", SteelGameTests::ironMinesDiamonds);
+        TESTS.put("diamonds_go_on_a_steel_tool", SteelGameTests::upgrades);
+        TESTS.put("enchantments_carry_over_to_diamond", SteelGameTests::enchantmentsCarryOver);
+        TESTS.put("without_the_module_diamond_tools_are_vanilla", SteelGameTests::vanillaDiamondTools);
         TESTS.put("steel_rests_without_the_early_game", SteelGameTests::rests);
     }
 
@@ -723,6 +726,68 @@ public final class SteelGameTests {
             level.setBlockAndUpdate(pos.east(), Blocks.DIAMOND_ORE.defaultBlockState());
             level.explode(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 2.5F, Level.ExplosionInteraction.TNT);
             helper.assertTrue(level.isEmptyBlock(pos.east()), "explosions break the ore");
+        } finally {
+            AeolianConfig.toggle(Part.STEEL).set(true);
+        }
+        helper.succeed();
+    }
+
+    // --- diamond tools
+
+    private static final ItemLike D = Items.DIAMOND;
+    private static final ItemLike I = Items.STICK;
+
+    /** How the normal game makes each diamond tool. */
+    private static final Map<Item, ItemLike[]> VANILLA = Map.of(
+            Items.DIAMOND_PICKAXE, new ItemLike[] {D, D, D, null, I, null, null, I, null},
+            Items.DIAMOND_AXE, new ItemLike[] {D, D, null, D, I, null, null, I, null},
+            Items.DIAMOND_SHOVEL, new ItemLike[] {D, null, null, I, null, null, I, null, null},
+            Items.DIAMOND_HOE, new ItemLike[] {D, D, null, null, I, null, null, I, null},
+            Items.DIAMOND_SWORD, new ItemLike[] {D, null, null, D, null, null, I, null, null},
+            Items.DIAMOND_SPEAR, new ItemLike[] {null, null, D, null, I, null, I, null, null});
+
+    private static void upgrades(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Map<Item, ItemLike[]> grids = Map.of(
+                Items.DIAMOND_PICKAXE, new ItemLike[] {D, D, D, null, Steel.PICKAXE, null, null, null, null},
+                Items.DIAMOND_AXE, new ItemLike[] {D, D, null, D, Steel.AXE, null, null, null, null},
+                Items.DIAMOND_SHOVEL, new ItemLike[] {D, null, null, Steel.SHOVEL, null, null, null, null, null},
+                Items.DIAMOND_HOE, new ItemLike[] {D, D, null, null, Steel.HOE, null, null, null, null},
+                Items.DIAMOND_SWORD, new ItemLike[] {D, null, null, D, null, null, Steel.SWORD, null, null},
+                Items.DIAMOND_SPEAR, new ItemLike[] {null, D, null, Steel.SPEAR, null, null, null, null, null});
+        grids.forEach((tool, grid) -> {
+            ItemStack made = craft(level, grid);
+            helper.assertTrue(made.is(tool) && made.getCount() == 1 && made.getDamageValue() == 0 && made.getMaxDamage() == new ItemStack(tool).getMaxDamage(), tool + " should be made from steel, not " + made);
+            helper.assertTrue(ItemStack.isSameItemSameComponents(made, new ItemStack(tool)), made + " should be an ordinary one: " + made.getComponentsPatch());
+            helper.assertTrue(craft(level, VANILLA.get(tool)).isEmpty(), "sticks are no longer enough for " + tool);
+        });
+        helper.assertTrue(craft(level, D, D, D, null, Items.IRON_PICKAXE, null, null, null, null).isEmpty() && craft(level, D, D, D, null, Steel.SHOVEL, null, null, null, null).isEmpty(), "only the matching steel tool");
+        helper.succeed();
+    }
+
+    private static void enchantmentsCarryOver(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        ItemStack old = Steel.PICKAXE.toStack();
+        old.enchant(enchantments.getOrThrow(Enchantments.EFFICIENCY), 3);
+        old.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), 2);
+        old.set(DataComponents.CUSTOM_NAME, Component.literal("Molly"));
+        old.setDamageValue(300);
+        ItemStack d = new ItemStack(Items.DIAMOND);
+        ItemStack made = craft(level, d, d, d, ItemStack.EMPTY, old, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
+        helper.assertTrue(made.is(Items.DIAMOND_PICKAXE), "a used pickaxe will do, not " + made);
+        helper.assertValueEqual(made.getEnchantments(), old.getEnchantments(), "enchantments");
+        helper.assertValueEqual(made.getHoverName().getString(), "Molly", "name");
+        helper.assertValueEqual(made.getDamageValue(), 0, "wear");
+        helper.assertValueEqual(old.getDamageValue(), 300, "wear of the old one, which is still in the grid while the player looks at the result");
+        helper.succeed();
+    }
+
+    private static void vanillaDiamondTools(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AeolianConfig.toggle(Part.STEEL).set(false);
+        try {
+            VANILLA.forEach((tool, grid) -> helper.assertTrue(craft(level, grid).is(tool), "the normal recipe should make " + tool));
         } finally {
             AeolianConfig.toggle(Part.STEEL).set(true);
         }

@@ -17,6 +17,7 @@ import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -35,6 +36,7 @@ public final class Steel {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Aeolian.MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Aeolian.MOD_ID);
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Aeolian.MOD_ID);
+    private static final DeferredRegister<RecipeSerializer<?>> RECIPES = DeferredRegister.create(Registries.RECIPE_SERIALIZER, Aeolian.MOD_ID);
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, Aeolian.MOD_ID);
 
     public static final DeferredBlock<DropExperienceBlock> GRAPHITE_ORE = BLOCKS.registerBlock("graphite_ore", p -> new DropExperienceBlock(UniformInt.of(0, 2), p),
@@ -79,12 +81,13 @@ public final class Steel {
 
     static {
         FEATURES.register("graphite", GraphiteFeature::new);
+        RECIPES.register("steel_upgrade", () -> SteelUpgradeRecipe.SERIALIZER);
     }
 
     private Steel() {}
 
     public static void register(IEventBus modBus) {
-        for (DeferredRegister<?> register : new DeferredRegister<?>[] {BLOCKS, ITEMS, BLOCK_ENTITIES, COMPONENTS, FEATURES}) register.register(modBus);
+        for (DeferredRegister<?> register : new DeferredRegister<?>[] {BLOCKS, ITEMS, BLOCK_ENTITIES, COMPONENTS, RECIPES, FEATURES}) register.register(modBus);
     }
 
     public static boolean enabled() {

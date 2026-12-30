@@ -25,6 +25,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -45,6 +46,8 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -79,6 +82,10 @@ public final class SteelGameTests {
         TESTS.put("hot_steel_says_how_hot_it_is", SteelGameTests::hotNames);
         TESTS.put("hot_steel_goes_cold_in_a_chest", SteelGameTests::chest);
         TESTS.put("quenching_with_a_full_inventory", SteelGameTests::fullInventory);
+        TESTS.put("steel_tools_can_be_used_enchanted_and_repaired", SteelGameTests::tools);
+        TESTS.put("diamond_ore_needs_steel", SteelGameTests::diamondOre);
+        TESTS.put("explosions_leave_diamond_ore", SteelGameTests::explosions);
+        TESTS.put("without_the_module_iron_mines_diamonds", SteelGameTests::ironMinesDiamonds);
         TESTS.put("steel_rests_without_the_early_game", SteelGameTests::rests);
     }
 
@@ -628,6 +635,97 @@ public final class SteelGameTests {
         for (int slot = 0; slot < 36; slot++) if (slot != player.getInventory().getSelectedSlot()) player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
         player.click(water);
         helper.assertValueEqual(player.count(Items.IRON_NUGGET) + EarlyGameTests.count(EarlyGameTests.dropsNear(helper, water, 6), Items.IRON_NUGGET), 3, "nuggets in the hand or on the ground");
+        helper.succeed();
+    }
+
+    // --- tools and diamonds
+
+    private static void tools(GameTestHelper helper) {
+        var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        Map.of(Steel.PICKAXE, Enchantments.EFFICIENCY, Steel.AXE, Enchantments.EFFICIENCY, Steel.SHOVEL, Enchantments.EFFICIENCY, Steel.HOE, Enchantments.EFFICIENCY, Steel.SWORD, Enchantments.SHARPNESS, Steel.SPEAR, Enchantments.LUNGE).forEach((tool, enchantment) -> {
+            ItemStack stack = tool.toStack();
+            helper.assertValueEqual(stack.getMaxDamage(), 750, "uses of " + stack);
+            helper.assertTrue(stack.isEnchantable() && enchantments.getOrThrow(enchantment).value().isPrimaryItem(stack), stack + " should take " + enchantment.identifier() + " at a table");
+            helper.assertTrue(stack.isValidRepairItem(Steel.STEEL_INGOT.toStack()) && !stack.isValidRepairItem(new ItemStack(Items.IRON_INGOT)), stack + " should be repaired with steel");
+        });
+        ServerLevel level = helper.getLevel();
+        ItemLike s = Steel.STEEL_INGOT;
+        ItemLike i = Items.STICK;
+        helper.assertTrue(craft(level, s, s, s, null, i, null, null, i, null).is(Steel.PICKAXE), "recipe of the pickaxe");
+        helper.assertTrue(craft(level, s, s, null, s, i, null, null, i, null).is(Steel.AXE), "recipe of the axe");
+        helper.assertTrue(craft(level, s, null, null, i, null, null, i, null, null).is(Steel.SHOVEL), "recipe of the shovel");
+        helper.assertTrue(craft(level, s, s, null, null, i, null, null, i, null).is(Steel.HOE), "recipe of the hoe");
+        helper.assertTrue(craft(level, s, null, null, s, null, null, i, null, null).is(Steel.SWORD), "recipe of the sword");
+        helper.assertTrue(craft(level, null, null, s, null, i, null, i, null, null).is(Steel.SPEAR), "recipe of the spear");
+        TestPlayer player = new TestPlayer(helper);
+        helper.assertTrue(EarlyGameTests.breakMany(helper, player.hold(Steel.PICKAXE), Blocks.OBSIDIAN.defaultBlockState(), 1).isEmpty(), "obsidian is too hard for steel");
+        helper.assertValueEqual(EarlyGameTests.count(EarlyGameTests.breakMany(helper, player.hold(Steel.PICKAXE), Blocks.IRON_ORE.defaultBlockState(), 5), Items.RAW_IRON), 5, "raw iron with a steel pickaxe");
+        helper.succeed();
+    }
+
+    /** Hits this ore and then breaks it, as far as the game lets this player. Returns the diamonds. */
+    private static int mine(GameTestHelper helper, TestPlayer player, Block ore, ItemStack tool) {
+        BlockPos pos = helper.absolutePos(SPOT);
+        helper.getLevel().setBlockAndUpdate(pos, ore.defaultBlockState());
+        player.messages.clear();
+        player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, tool);
+        player.punch(pos);
+        if (helper.getLevel().getBlockState(pos).getDestroyProgress(player, helper.getLevel(), pos) > 0) player.gameMode.destroyBlock(pos);
+        return EarlyGameTests.count(EarlyGameTests.dropsNear(helper, pos, 2), Items.DIAMOND);
+    }
+
+    private static void diamondOre(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(SPOT);
+        TestPlayer player = new TestPlayer(helper);
+        // A pickaxe of another mod that can mine what a diamond one can.
+        ItemStack foreign = new ItemStack(Items.STONE_PICKAXE);
+        foreign.set(DataComponents.TOOL, new ItemStack(Items.DIAMOND_PICKAXE).get(DataComponents.TOOL));
+        for (Block ore : List.of(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE)) {
+            for (ItemLike soft : List.of(Items.AIR, Items.STONE_PICKAXE, Items.COPPER_PICKAXE, Items.GOLDEN_PICKAXE, Items.IRON_PICKAXE, Steel.AXE, Items.DIAMOND_AXE)) {
+                helper.assertValueEqual(mine(helper, player, ore, new ItemStack(soft)), 0, "diamonds with " + soft);
+                helper.assertTrue(level.getBlockState(pos).is(ore), ore + " should stay whole with " + soft);
+                helper.assertTrue(player.messages.contains("aeolian.steel.needs_steel"), "it should say why: " + player.messages);
+                player.gameMode.destroyBlock(pos);
+                helper.assertTrue(level.getBlockState(pos).is(ore), ore + " should stay whole, even if a client says it is broken");
+            }
+            for (ItemStack hard : List.of(Steel.PICKAXE.toStack(), new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.NETHERITE_PICKAXE), foreign.copy())) {
+                helper.assertValueEqual(mine(helper, player, ore, hard), 1, "diamonds with " + hard);
+                helper.assertTrue(player.messages.isEmpty() && level.isEmptyBlock(pos), "nothing to complain about with " + hard + ": " + player.messages);
+            }
+            player.setGameMode(GameType.CREATIVE);
+            mine(helper, player, ore, ItemStack.EMPTY);
+            helper.assertTrue(level.isEmptyBlock(pos), "creative players break " + ore + " with anything");
+            player.setGameMode(GameType.SURVIVAL);
+        }
+        helper.succeed();
+    }
+
+    private static void explosions(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(middle.east(), Blocks.DIAMOND_ORE.defaultBlockState());
+        level.setBlockAndUpdate(middle.south(), Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState());
+        level.setBlockAndUpdate(middle.west(), Blocks.DIRT.defaultBlockState());
+        level.explode(null, middle.getX() + 0.5, middle.getY() + 0.5, middle.getZ() + 0.5, 2.5F, Level.ExplosionInteraction.TNT);
+        helper.assertTrue(level.isEmptyBlock(middle.west()), "the dirt should be gone");
+        helper.assertTrue(level.getBlockState(middle.east()).is(Blocks.DIAMOND_ORE) && level.getBlockState(middle.south()).is(Blocks.DEEPSLATE_DIAMOND_ORE), "the ore should still be there");
+        helper.succeed();
+    }
+
+    private static void ironMinesDiamonds(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        AeolianConfig.toggle(Part.STEEL).set(false);
+        try {
+            helper.assertValueEqual(mine(helper, player, Blocks.DIAMOND_ORE, new ItemStack(Items.IRON_PICKAXE)), 1, "diamonds with an iron pickaxe");
+            BlockPos pos = helper.absolutePos(SPOT);
+            level.setBlockAndUpdate(pos.east(), Blocks.DIAMOND_ORE.defaultBlockState());
+            level.explode(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 2.5F, Level.ExplosionInteraction.TNT);
+            helper.assertTrue(level.isEmptyBlock(pos.east()), "explosions break the ore");
+        } finally {
+            AeolianConfig.toggle(Part.STEEL).set(true);
+        }
         helper.succeed();
     }
 

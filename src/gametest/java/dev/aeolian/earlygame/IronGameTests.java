@@ -274,7 +274,7 @@ public final class IronGameTests {
             helper.assertTrue(level.getBlockState(pos).is(Iron.STEEL_CLUMP), "it should take " + hits + " hits");
             hammer(player, pos, 1);
             helper.assertTrue(level.isEmptyBlock(pos), "the piece should be done after " + hits + " hits");
-            helper.assertValueEqual(player.count(Steel.STEEL_INGOT), 1, "steel from one piece");
+            helper.assertValueEqual(player.count(Steel.HOT_STEEL), 1, "hot steel from one piece");
             helper.assertValueEqual(player.getMainHandItem().getDamageValue(), hits, "wear of the hammer");
             helper.assertTrue(level.getBlockState(pos.below()).is(anvil), "the anvil should not wear");
         }
@@ -323,7 +323,7 @@ public final class IronGameTests {
             hammer(two, pos, 1);
         }
         helper.assertTrue(helper.getLevel().isEmptyBlock(pos), "the hits of both should count");
-        helper.assertValueEqual(one.count(Steel.STEEL_INGOT) + two.count(Steel.STEEL_INGOT), 1, "pieces that come out");
+        helper.assertValueEqual(one.count(Steel.HOT_STEEL) + two.count(Steel.HOT_STEEL), 1, "pieces that come out");
         helper.succeed();
     }
 }

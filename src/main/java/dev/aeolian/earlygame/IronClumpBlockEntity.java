@@ -1,6 +1,6 @@
 package dev.aeolian.earlygame;
 
-import dev.aeolian.steel.Steel;
+import dev.aeolian.steel.HotSteelItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -56,7 +56,9 @@ final class IronClumpBlockEntity extends BlockEntity {
         }
         takeAway();
         if (metal() == HotMetal.STEEL) {
-            player.getInventory().placeItemBackInInventory(Steel.STEEL_INGOT.toStack());
+            // Straight into the hands, because the time until it has to be in water is short.
+            player.getInventory().placeItemBackInInventory(HotSteelItem.fresh(level));
+            player.sendOverlayMessage(Component.translatable("aeolian.steel.forged"));
             return;
         }
         Block.popResource(level, worldPosition, Iron.WROUGHT_INGOT.toStack());

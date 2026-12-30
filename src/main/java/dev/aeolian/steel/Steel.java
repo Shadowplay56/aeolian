@@ -1,10 +1,13 @@
 package dev.aeolian.steel;
 
+import com.mojang.serialization.Codec;
 import dev.aeolian.Aeolian;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import java.util.function.Supplier;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -25,6 +28,7 @@ public final class Steel {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Aeolian.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Aeolian.MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Aeolian.MOD_ID);
+    private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Aeolian.MOD_ID);
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, Aeolian.MOD_ID);
 
     public static final DeferredBlock<DropExperienceBlock> GRAPHITE_ORE = BLOCKS.registerBlock("graphite_ore", p -> new DropExperienceBlock(UniformInt.of(0, 2), p),
@@ -49,6 +53,12 @@ public final class Steel {
     public static final DeferredItem<Item> RAW_STEEL = ITEMS.registerSimpleItem("raw_steel");
     public static final DeferredItem<Item> STEEL_INGOT = ITEMS.registerSimpleItem("steel_ingot");
 
+    /** Fresh from the anvil and waiting for water. */
+    public static final DeferredItem<HotSteelItem> HOT_STEEL = ITEMS.registerItem("hot_steel", HotSteelItem::new, p -> p.stacksTo(1));
+
+    /** The colour of hot steel, as the place of its {@link Heat}. The client needs it for the name and the picture. */
+    public static final Supplier<DataComponentType<Integer>> HEAT = COMPONENTS.register("heat",
+            () -> DataComponentType.<Integer>builder().persistent(Codec.intRange(0, Heat.values().length - 1)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
     static final Supplier<BlockEntityType<WindFurnaceBlockEntity>> WIND_FURNACE_ENTITY = BLOCK_ENTITIES.register("wind_furnace",
             () -> new BlockEntityType<>(WindFurnaceBlockEntity::new, WIND_FURNACE.get()));
 
@@ -59,7 +69,7 @@ public final class Steel {
     private Steel() {}
 
     public static void register(IEventBus modBus) {
-        for (DeferredRegister<?> register : new DeferredRegister<?>[] {BLOCKS, ITEMS, BLOCK_ENTITIES, FEATURES}) register.register(modBus);
+        for (DeferredRegister<?> register : new DeferredRegister<?>[] {BLOCKS, ITEMS, BLOCK_ENTITIES, COMPONENTS, FEATURES}) register.register(modBus);
     }
 
     public static boolean enabled() {

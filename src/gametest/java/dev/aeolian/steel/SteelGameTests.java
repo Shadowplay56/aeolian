@@ -17,6 +17,7 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -34,6 +35,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -72,6 +74,11 @@ public final class SteelGameTests {
         TESTS.put("a_batch_survives_saving", helper -> onLand(helper, SteelGameTests::saving));
         TESTS.put("raw_steel_never_gets_lost", helper -> onLand(helper, SteelGameTests::contents));
         TESTS.put("without_the_wind_module_there_is_always_enough", helper -> onLand(helper, SteelGameTests::noWind));
+        TESTS.put("quenching_at_the_right_moment_makes_steel", SteelGameTests::quenching);
+        TESTS.put("any_water_will_do_for_quenching", SteelGameTests::waters);
+        TESTS.put("hot_steel_says_how_hot_it_is", SteelGameTests::hotNames);
+        TESTS.put("hot_steel_goes_cold_in_a_chest", SteelGameTests::chest);
+        TESTS.put("quenching_with_a_full_inventory", SteelGameTests::fullInventory);
         TESTS.put("steel_rests_without_the_early_game", SteelGameTests::rests);
     }
 
@@ -511,6 +518,116 @@ public final class SteelGameTests {
         } finally {
             AeolianConfig.DIMENSIONS.set(dimensions);
         }
+        helper.succeed();
+    }
+
+    // --- quenching
+
+    private static final BlockPos SPOT = new BlockPos(3, 2, 3);
+
+    /** A piece that came off the anvil this many seconds ago. */
+    private static ItemStack hot(ServerLevel level, int seconds) {
+        ItemStack stack = HotSteelItem.fresh(level);
+        stack.set(Iron.COOLS_AT.get(), stack.get(Iron.COOLS_AT.get()) - seconds * 20L);
+        return stack;
+    }
+
+    /** Clicks this block with a piece of this age and returns what the player has afterwards. */
+    private static ItemStack quench(TestPlayer player, BlockPos water, int seconds) {
+        player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, hot(player.level(), seconds));
+        if (!player.click(water).consumesAction()) {
+            player.snapTo(water.getX() + 0.5, water.getY() + 1, water.getZ() + 0.5, 0, 90);
+            player.gameMode.useItem(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+        }
+        return player.getMainHandItem();
+    }
+
+    private static void quenching(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos water = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(water, Blocks.WATER_CAULDRON.defaultBlockState());
+        record Case(int seconds, ItemLike result, int count, String says) {}
+        for (Case at : List.of(new Case(0, Items.IRON_NUGGET, 3, "cracked"), new Case(5, Items.IRON_NUGGET, 3, "cracked"), new Case(10, Steel.STEEL_INGOT, 1, "hard"), new Case(19, Steel.STEEL_INGOT, 1, "hard"),
+                new Case(20, Steel.RAW_STEEL, 1, "soft"), new Case(25, Steel.RAW_STEEL, 1, "soft"))) {
+            ItemStack result = quench(player, water, at.seconds);
+            helper.assertTrue(result.is(at.result.asItem()) && result.getCount() == at.count, "after " + at.seconds + " seconds it should become " + at.count + " " + at.result + ", not " + result);
+            helper.assertFalse(player.has(Steel.HOT_STEEL.get()), "the hot piece should be gone");
+            helper.assertValueEqual(player.messages.getLast(), "aeolian.steel." + at.says, "message after " + at.seconds + " seconds");
+        }
+        ItemStack late = hot(level, 31);
+        player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, late);
+        late.getItem().inventoryTick(late, level, player, null);
+        helper.assertTrue(player.getMainHandItem().is(Steel.RAW_STEEL), "cold steel is soft, not " + player.getMainHandItem());
+        helper.succeed();
+    }
+
+    private static void waters(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos pos = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(pos.below(), Blocks.OBSIDIAN.defaultBlockState());
+        for (Direction side : Direction.Plane.HORIZONTAL) level.setBlockAndUpdate(pos.relative(side), Blocks.OBSIDIAN.defaultBlockState());
+
+        for (Block dry : List.of(Blocks.CAULDRON, Blocks.LAVA_CAULDRON, Blocks.LAVA, EarlyGame.CLAY_POT.get(), Blocks.STONE)) {
+            level.setBlockAndUpdate(pos, dry.defaultBlockState());
+            helper.assertTrue(quench(player, pos, 15).is(Steel.HOT_STEEL), dry + " is no water");
+        }
+        level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+        helper.assertTrue(quench(player, pos, 15).is(Steel.STEEL_INGOT), "open water should quench");
+        level.setBlockAndUpdate(pos, Blocks.WATER_CAULDRON.defaultBlockState());
+        helper.assertTrue(quench(player, pos, 15).is(Steel.STEEL_INGOT), "a cauldron with water should quench");
+        level.setBlockAndUpdate(pos, EarlyGame.CLAY_POT.get().defaultBlockState());
+        player.hold(EarlyGame.CLAY_WATER_BUCKET).click(pos);
+        helper.assertTrue(quench(player, pos, 15).is(Steel.STEEL_INGOT), "a full clay pot should quench");
+
+        level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+        ItemEntity thrown = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5, hot(level, 15), 0, 0, 0);
+        level.addFreshEntity(thrown);
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(thrown.getItem().is(Steel.STEEL_INGOT), "thrown into water it should become steel, not " + thrown.getItem());
+            thrown.discard();
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            helper.succeed();
+        });
+    }
+
+    private static void hotNames(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        Map.of(0, "yellow", 12, "cherry", 22, "dull").forEach((seconds, name) -> {
+            ItemStack stack = hot(level, seconds);
+            player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, stack);
+            stack.getItem().inventoryTick(stack, level, player, null);
+            helper.assertValueEqual(keys(stack.getHoverName()), List.of("item.aeolian.hot_steel." + name), "name after " + seconds + " seconds");
+            helper.assertValueEqual(stack.get(Steel.HEAT.get()), Heat.valueOf(name.toUpperCase(Locale.ROOT)).ordinal(), "colour after " + seconds + " seconds");
+        });
+        helper.succeed();
+    }
+
+    private static void chest(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos water = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(water, Blocks.WATER_CAULDRON.defaultBlockState());
+        // Nothing ticks an item in a chest, so it comes out with the colour it went in with.
+        helper.assertTrue(quench(player, water, 40).is(Steel.RAW_STEEL), "clicked into water right away");
+        ItemStack stack = hot(level, 40);
+        player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, stack);
+        stack.getItem().inventoryTick(stack, level, player, null);
+        helper.assertTrue(player.has(Steel.RAW_STEEL.get()) && !player.has(Steel.HOT_STEEL.get()), "in the inventory");
+        helper.succeed();
+    }
+
+    private static void fullInventory(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos water = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(water, Blocks.WATER_CAULDRON.defaultBlockState());
+        player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, hot(level, 5));
+        for (int slot = 0; slot < 36; slot++) if (slot != player.getInventory().getSelectedSlot()) player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        player.click(water);
+        helper.assertValueEqual(player.count(Items.IRON_NUGGET) + EarlyGameTests.count(EarlyGameTests.dropsNear(helper, water, 6), Items.IRON_NUGGET), 3, "nuggets in the hand or on the ground");
         helper.succeed();
     }
 

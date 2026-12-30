@@ -127,6 +127,10 @@ def wind_furnace(name, *fire):
     return image.line((150, 148, 152), 3, 4, 12, 4)
 
 
+def hot_steel(name, color, light):
+    return Image("item/hot_steel_" + name).line(color, 2, 11, 9, 7, 5).line(color, 2, 12, 9, 8, 5).line(light, 3, 10, 9, 7, 4)
+
+
 def guidebook(cover, page, clasp, drift):
     """A closed book seen from the front, tied with a cord. Something has drifted against its foot."""
     image = Image("item/guidebook").rect(cover, 2, 1, 12, 14).rect(page, 13, 2, 13, 13).rect(page, 4, 14, 13, 14)
@@ -375,6 +379,7 @@ IMAGES = [
     crucible("item/filled_crucible", (92, 74, 70), COAL).dot((206, 204, 204), (5, 2), (8, 2), (9, 3), (6, 3), (10, 1), (7, 1)).dot(COAL, (6, 1), (8, 1), (9, 1)),
     Image("item/raw_steel").oval(STEEL, 7.5, 9, 5, 4.4).oval((58, 64, 76), 5.5, 10, 1.6, 1.4).oval((58, 64, 76), 10.5, 8, 1.4, 1.2).oval((146, 156, 172), 8, 6.5, 1.8, 1),
     Image("item/glowing_steel").oval((250, 150, 40), 7.5, 9, 5, 4.4).oval((255, 236, 170), 7, 8.5, 3.2, 2.6).dot((206, 92, 28), (4, 11), (11, 11), (10, 6), (5, 12)),
+    hot_steel("yellow", (255, 206, 84), (255, 246, 196)), hot_steel("cherry", (206, 40, 30), (244, 88, 60)), hot_steel("dull", (92, 48, 46), (122, 66, 62)),
     Image("item/steel_ingot").line(STEEL, 2, 11, 9, 7, 5).line(STEEL, 2, 12, 9, 8, 5).line((168, 180, 198), 3, 10, 9, 7, 4).line((206, 216, 230), 3, 10, 9, 6),
     guidebook((52, 88, 102), (221, 225, 216), (186, 156, 96), (214, 184, 116)),
     Image("mob_effect/stomach_illness").oval((122, 143, 60), 7.5, 7.5, 6, 6).dot(COAL, (5, 6), (10, 6)).line(COAL, 5, 11, 7, 10).line(COAL, 8, 10, 10, 11),

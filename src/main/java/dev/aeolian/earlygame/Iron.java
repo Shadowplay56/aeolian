@@ -53,8 +53,8 @@ public final class Iron {
 
     static final Supplier<BlockEntityType<IronClumpBlockEntity>> CLUMP_ENTITY = BLOCK_ENTITIES.register("glowing_iron_clump",
             () -> new BlockEntityType<>(IronClumpBlockEntity::new, CLUMP.get(), STEEL_CLUMP.get()));
-    /** The game time at which a glowing clump is cold again. */
-    static final Supplier<DataComponentType<Long>> COOLS_AT = COMPONENTS.register("cools_at",
+    /** The game time at which glowing metal is cold again. */
+    public static final Supplier<DataComponentType<Long>> COOLS_AT = COMPONENTS.register("cools_at",
             () -> DataComponentType.<Long>builder().persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG).build());
 
     private Iron() {}

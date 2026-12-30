@@ -80,7 +80,7 @@ public final class EarlyGameTests {
 
     private EarlyGameTests() {}
 
-    static List<ItemStack> dropsNear(GameTestHelper helper, BlockPos pos, double radius) {
+    public static List<ItemStack> dropsNear(GameTestHelper helper, BlockPos pos, double radius) {
         List<ItemStack> stacks = new ArrayList<>();
         for (ItemEntity entity : helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(radius))) {
             stacks.add(entity.getItem());
@@ -89,12 +89,12 @@ public final class EarlyGameTests {
         return stacks;
     }
 
-    static int count(List<ItemStack> stacks, ItemLike item) {
+    public static int count(List<ItemStack> stacks, ItemLike item) {
         return stacks.stream().filter(stack -> stack.is(item.asItem())).mapToInt(ItemStack::getCount).sum();
     }
 
     /** Breaks this block many times and returns everything it dropped. */
-    static List<ItemStack> breakMany(GameTestHelper helper, TestPlayer player, BlockState state, int times) {
+    public static List<ItemStack> breakMany(GameTestHelper helper, TestPlayer player, BlockState state, int times) {
         BlockPos pos = helper.absolutePos(SPOT);
         List<ItemStack> drops = new ArrayList<>();
         ItemStack tool = player.getMainHandItem().copy();

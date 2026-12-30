@@ -26,6 +26,7 @@ import dev.aeolian.fire.WildfireGameTests;
 import dev.aeolian.food.FoodGameTests;
 import dev.aeolian.seasons.SeasonGameTests;
 import dev.aeolian.snow.SnowGameTests;
+import dev.aeolian.steel.SteelGameTests;
 import dev.aeolian.water.PuddleGameTests;
 import dev.aeolian.water.SummerGameTests;
 import dev.aeolian.wind.DuneGameTests;
@@ -103,6 +104,7 @@ public final class AeolianGameTests {
         TESTS.putAll(DuneGameTests.TESTS);
         TESTS.putAll(EarlyGameTests.TESTS);
         TESTS.putAll(IronGameTests.TESTS);
+        TESTS.putAll(SteelGameTests.TESTS);
         TESTS.putAll(FellingGameTests.TESTS);
         TESTS.putAll(ProgressionGameTests.TESTS);
         TESTS.putAll(ThirstGameTests.TESTS);

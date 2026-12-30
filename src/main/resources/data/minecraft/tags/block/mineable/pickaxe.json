@@ -2,6 +2,8 @@
   "values": [
     "aeolian:primitive_furnace",
     "aeolian:glowing_iron_clump",
-    "aeolian:iron_hook"
+    "aeolian:iron_hook",
+    "aeolian:graphite_ore",
+    "aeolian:deepslate_graphite_ore"
   ]
 }

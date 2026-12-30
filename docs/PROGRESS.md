@@ -105,3 +105,5 @@
   - Two real clients on a dedicated server: both see a carcass on a back and on a rope, a sleeper on a straw mat, animals that passed out, a wildfire and a blizzard. A carcass stays behind when its carrier leaves. After dunes, snow and ice had changed the land, both had exactly the blocks of the server
   - Not checked: a server over a real network, more than two real players
   - [ ] User playtest
+- [ ] **11. Steel.** Graphite, crucible, wind furnace, forging, quenching, steel tools, diamond ore that needs them. Plan: `docs/superpowers/plans/2026-12-30-milestone-11-steel.md`
+  - Graphite counted in 324 chunks of normal new land in four places: in 53% of them, 571 blocks in groups of 2 to 5, all between height 0 and 40, every group beside coal. 94% of the chunks have coal at that height

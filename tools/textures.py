@@ -11,6 +11,8 @@ WOOD, FIBRE, ROPE = (124, 92, 52), (142, 160, 74), (186, 156, 96)
 CLAY, FIRED, MUD = (160, 166, 179), (168, 96, 62), (134, 104, 80)
 COPPER, WATER, MURKY = (206, 112, 78), (62, 124, 208), (92, 116, 84)
 COAL, EMBER = (38, 36, 36), (240, 132, 32)
+GRAPHITE = (58, 61, 72)
+GRAINS = [(3, 3), (4, 3), (4, 4), (10, 2), (11, 2), (11, 3), (12, 3), (7, 6), (8, 6), (8, 7), (2, 9), (3, 9), (3, 10), (12, 8), (13, 8), (12, 9), (6, 12), (7, 12), (7, 13), (8, 12), (12, 13), (13, 13), (13, 12)]
 IRON, RUST, GLOW = (116, 114, 118), (150, 106, 82), (255, 206, 96)
 
 
@@ -107,6 +109,14 @@ def bucket(name, color, content=None):
     for y in range(5, 14):
         image.rect(color, 3 + (y - 5) // 4, y, 12 - (y - 5) // 4, y)
     return image.rect(content or DARK, 4, 5, 11, 6).line(ROPE, 3, 4, 7, 1).line(ROPE, 12, 4, 8, 1)
+
+
+def crucible(name, color, content=None):
+    """A tall pot with a thick rim, narrower at the foot."""
+    image = Image(name)
+    for y in range(3, 15):
+        image.rect(color, 3 + (y - 3) // 4, y, 12 - (y - 3) // 4, y)
+    return image.rect(color, 2, 2, 13, 4).rect(content or (34, 32, 34), 4, 2, 11, 3)
 
 
 def guidebook(cover, page, clasp, drift):
@@ -349,6 +359,9 @@ IMAGES = [
     Image("block/hide_rug", (142, 98, 66)).blobs((226, 214, 196), 5, 4).blobs((110, 72, 46), 4, 3),
     Image("block/scorched_ground", (46, 41, 38)).blobs((33, 30, 28), 9, 2.4).blobs((58, 53, 49), 5, 1.4),
     Image("block/scorched_ground_side", MUD).blobs((112, 84, 60), 9).rect((48, 42, 38), 0, 0, 15, 2).dot((48, 42, 38), (2, 3), (3, 3), (7, 3), (10, 3), (11, 3), (11, 4), (14, 3)),
+    Image("block/graphite").dot(GRAPHITE, *GRAINS).dot((104, 108, 122), *((x, y - 1) for x, y in GRAINS[::3])),
+    Image("item/graphite").oval(GRAPHITE, 7.5, 8.5, 5.4, 4.6).oval((104, 108, 122), 6, 7, 2, 1.2).line((104, 108, 122), 8, 10, 11, 9).line((38, 40, 48), 5, 11, 9, 12),
+    crucible("item/unfired_crucible", (128, 132, 142)), crucible("item/crucible", (92, 74, 70)),
     guidebook((52, 88, 102), (221, 225, 216), (186, 156, 96), (214, 184, 116)),
     Image("mob_effect/stomach_illness").oval((122, 143, 60), 7.5, 7.5, 6, 6).dot(COAL, (5, 6), (10, 6)).line(COAL, 5, 11, 7, 10).line(COAL, 8, 10, 10, 11),
 ]

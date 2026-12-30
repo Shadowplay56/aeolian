@@ -9,6 +9,8 @@ import dev.aeolian.animals.Animals;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.food.Food;
 import dev.aeolian.gametest.TestPlayer;
+import dev.aeolian.steel.GraphiteFeature;
+import dev.aeolian.steel.Steel;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -140,6 +142,7 @@ public final class ProgressionGameTests {
             for (var placed : step) placed.value().getFeatures().forEach(holder -> {
                 ConfiguredFeature<?, ?> feature = holder.value();
                 if (feature.feature() instanceof DeadTreeFeature) blocks.add(Blocks.STRIPPED_OAK_WOOD);
+                if (feature.feature() instanceof GraphiteFeature) blocks.addAll(List.of(Steel.GRAPHITE_ORE.get(), Steel.DEEPSLATE_GRAPHITE_ORE.get()));
                 collectStates(ConfiguredFeature.DIRECT_CODEC.encodeStart(ops, feature).getOrThrow(), blocks);
             });
         }

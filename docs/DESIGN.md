@@ -431,3 +431,10 @@ Found in the playtest of milestone 8:
 | 79 | Land gets its snow only when the game knows who is there (2026-12-30) | The user woke up below 19 layers of snow. The game finds players and animals in a chunk only once the land two chunks around is loaded too, the visit waited for one. Nobody was lifted, and animals in new winter land suffocated as well |
 | 80 | Whoever hits a tree with something in the hand is told about the axe, not about bare hands | Report of the user, with a knife |
 | 81 | Both mods are under LGPL-3.0 with two additional terms, see `NOTICE` (2026-12-30) | Decision of the user: modpacks and changed versions are fine, claiming the mod as one's own is not |
+
+Found while building milestone 11:
+
+| # | Change | Why |
+|---|---|---|
+| 82 | The diamond block hidden in two rooms of a woodland mansion may be taken with an iron pickaxe | The progression test found it: 9 diamonds without steel. It is the same kind of luck as a chest (row 19). With `villageFinds = false` it drops nothing. |
+| 83 | `luckyFinds = false` also takes diamonds, obsidian and steel out of chests and trades, but not out of the blocks of a structure | They have a list of their own, `aeolian:skips_steel`. Mines and strongholds have natural diamond ore between their walls, and with one list for both it would have dropped nothing. |

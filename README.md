@@ -58,8 +58,7 @@ Before the first winter you need warm clothing, a fire, and food that keeps.
 | `/aeolian wind get`, `wind set 45 1`, `wind set natural` | Shows the wind, sets its direction in degrees and strength from 0 to 1, or lets it blow by itself again |
 | `/aeolian simulate 50` | Lets the wind around you do the work of many days at once |
 | `/aeolian perf` | How long Aeolian takes per tick |
-| `/aeolian debug temperature`, `stability`, `air`, `heightmap`, `built` | What the mod thinks about the place where you are, or the block you look at |
-| `/aeolian debug markbuilt <from> <to>` | Protects everything in a box as if players had built it. This helps for builds from before the mod |
+| `/aeolian markbuilt <from> <to>` | Protects everything in a box as if players had built it. This helps for builds from before the mod |
 
 ## Servers
 

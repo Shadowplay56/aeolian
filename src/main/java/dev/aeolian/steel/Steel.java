@@ -35,6 +35,12 @@ public final class Steel {
     public static final DeferredItem<Item> UNFIRED_CRUCIBLE = ITEMS.registerSimpleItem("unfired_crucible", p -> p.stacksTo(16));
     public static final DeferredItem<Item> CRUCIBLE = ITEMS.registerSimpleItem("crucible", p -> p.stacksTo(16));
 
+    /** Iron and charcoal for one batch in the wind furnace. */
+    public static final DeferredItem<Item> FILLED_CRUCIBLE = ITEMS.registerSimpleItem("filled_crucible", p -> p.stacksTo(1));
+    /** Steel that is still soft. It takes a hammer, an anvil and water. */
+    public static final DeferredItem<Item> RAW_STEEL = ITEMS.registerSimpleItem("raw_steel");
+    public static final DeferredItem<Item> STEEL_INGOT = ITEMS.registerSimpleItem("steel_ingot");
+
     static {
         FEATURES.register("graphite", GraphiteFeature::new);
     }

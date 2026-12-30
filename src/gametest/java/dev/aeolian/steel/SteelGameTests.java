@@ -6,6 +6,7 @@ import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.earlygame.EarlyGame;
 import dev.aeolian.earlygame.EarlyGameTests;
 import dev.aeolian.earlygame.FellingGameTests;
+import dev.aeolian.earlygame.Iron;
 import dev.aeolian.gametest.TestPlayer;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -47,6 +48,7 @@ public final class SteelGameTests {
         TESTS.put("graphite_grows_only_beside_coal", helper -> FellingGameTests.onPlate(helper, SteelGameTests::graphite));
         TESTS.put("graphite_needs_an_iron_pickaxe", SteelGameTests::miningGraphite);
         TESTS.put("a_crucible_is_fired_at_a_campfire", SteelGameTests::crucible);
+        TESTS.put("a_crucible_takes_iron_and_charcoal", SteelGameTests::filling);
         TESTS.put("steel_rests_without_the_early_game", SteelGameTests::rests);
     }
 
@@ -142,6 +144,19 @@ public final class SteelGameTests {
         CampfireCookingRecipe recipe = level.recipeAccess().getRecipeFor(RecipeType.CAMPFIRE_COOKING, input, level).orElseThrow().value();
         helper.assertTrue(recipe.assemble(input).is(fired), "a campfire should make " + fired);
         return recipe.cookingTime();
+    }
+
+    private static void filling(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ItemStack filled = craft(level, filledWith(Items.IRON_INGOT, Items.CHARCOAL));
+        helper.assertTrue(filled.is(Steel.FILLED_CRUCIBLE) && filled.getCount() == 1 && filled.getMaxStackSize() == 1, "4 iron ingots, 4 charcoal and a crucible should make one filled crucible, not " + filled);
+        helper.assertTrue(craft(level, filledWith(Iron.WROUGHT_INGOT, Items.CHARCOAL)).isEmpty(), "wrought iron is not what steel is made from");
+        helper.assertTrue(craft(level, filledWith(Items.IRON_INGOT, Items.COAL)).isEmpty(), "coal is no charcoal");
+        helper.succeed();
+    }
+
+    private static ItemLike[] filledWith(ItemLike iron, ItemLike coal) {
+        return new ItemLike[] {iron, coal, iron, coal, Steel.CRUCIBLE, coal, iron, coal, iron};
     }
 
     // --- switches

@@ -3,6 +3,7 @@ package dev.aeolian.earlygame;
 import dev.aeolian.core.AeolianConfig;
 import dev.aeolian.core.AeolianConfig.Part;
 import dev.aeolian.gametest.TestPlayer;
+import dev.aeolian.steel.Steel;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,9 +17,11 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Steps 11 to 13: the player really clicks, the time is only counted faster. */
 public final class IronGameTests {
@@ -31,6 +34,10 @@ public final class IronGameTests {
         TESTS.put("hammering_makes_wrought_iron_while_it_is_hot", IronGameTests::hammering);
         TESTS.put("a_glowing_clump_goes_cold", IronGameTests::cooling);
         TESTS.put("no_furnace_makes_iron_without_bellows", IronGameTests::bellows);
+        TESTS.put("raw_steel_glows_in_the_primitive_furnace", IronGameTests::heatingSteel);
+        TESTS.put("steel_is_forged_on_an_anvil", IronGameTests::forging);
+        TESTS.put("an_anvil_still_opens", IronGameTests::anvilScreen);
+        TESTS.put("two_players_share_one_piece_of_steel", IronGameTests::sharing);
     }
 
     private IronGameTests() {}
@@ -194,6 +201,129 @@ public final class IronGameTests {
         } finally {
             AeolianConfig.toggle(Part.EARLYGAME).set(true);
         }
+        helper.succeed();
+    }
+
+    // --- steel, which is heated and hammered like iron, but on an anvil
+
+    private static void heatingSteel(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(pos, EarlyGame.PRIMITIVE_FURNACE.get().defaultBlockState());
+        PrimitiveFurnaceBlockEntity furnace = (PrimitiveFurnaceBlockEntity) level.getBlockEntity(pos);
+        TestPlayer player = new TestPlayer(helper);
+        player.hold(Items.CHARCOAL).click(pos);
+        player.hold(Steel.RAW_STEEL, 3);
+        for (int i = 0; i < 3; i++) player.click(pos);
+        helper.assertValueEqual(player.count(Steel.RAW_STEEL), 2, "raw steel left, because it takes one at a time");
+        for (ItemLike other : List.of(Iron.LUMP, Items.RAW_COPPER)) {
+            player.hold(other).click(pos);
+            helper.assertTrue(player.has(other.asItem()) && player.messages.getLast().equals("aeolian.furnace.other_metal"), other + " should not mix with steel");
+        }
+        player.hold(EarlyGame.FIRE_DRILL).getInventory().add(EarlyGame.PLANT_FIBRE.toStack());
+        FireDrillItem.light(level, pos, player);
+        int soften = AeolianConfig.preset().softenSeconds.get() * 20;
+        for (int i = 0; i < soften - 1; i++) PrimitiveFurnaceBlockEntity.burn(level, pos, level.getBlockState(pos), furnace);
+        player.hold(Items.AIR).click(pos);
+        helper.assertTrue(player.getInventory().isEmpty() && player.messages.getLast().equals("aeolian.furnace.steel"), "it is not soft yet: " + player.messages);
+        PrimitiveFurnaceBlockEntity.burn(level, pos, level.getBlockState(pos), furnace);
+        player.hold(Items.AIR).click(pos);
+        helper.assertTrue(player.has(Iron.GLOWING_STEEL.get()) && !player.has(Iron.GLOWING_CLUMP.get()), "an empty hand should take the glowing steel out");
+
+        player.hold(Steel.RAW_STEEL).click(pos);
+        var saved = furnace.saveWithFullMetadata(level.registryAccess());
+        furnace = (PrimitiveFurnaceBlockEntity) BlockEntity.loadStatic(pos, level.getBlockState(pos), saved, level.registryAccess());
+        furnace.setLevel(level);
+        helper.assertTrue(furnace.takeOut().getFirst().is(Steel.RAW_STEEL), "it should still be steel after a restart");
+        helper.succeed();
+    }
+
+    /** Puts a glowing piece of steel on this anvil. */
+    private static BlockPos placeSteel(GameTestHelper helper, TestPlayer player, Block anvil) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos, anvil.defaultBlockState());
+        player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, GlowingClumpItem.fresh(level, HotMetal.STEEL));
+        player.click(pos);
+        helper.assertTrue(level.getBlockState(pos.above()).is(Iron.STEEL_CLUMP) && !player.has(Iron.GLOWING_STEEL.get()), "the steel should lie on the " + anvil);
+        return pos.above();
+    }
+
+    private static void hammer(TestPlayer player, BlockPos pos, int hits) {
+        for (int hit = 0; hit < hits; hit++) {
+            player.click(pos);
+            for (int tick = 0; tick < 10; tick++) player.getCooldowns().tick();
+        }
+    }
+
+    private static void forging(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos rock = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(rock, Blocks.STONE.defaultBlockState());
+        player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, GlowingClumpItem.fresh(level, HotMetal.STEEL));
+        player.click(rock);
+        helper.assertTrue(player.has(Iron.GLOWING_STEEL.get()) && player.messages.getLast().equals("aeolian.steel.on_anvil"), "stone is too soft for steel: " + player.messages);
+
+        int hits = AeolianConfig.preset().steelHits.get();
+        for (Block anvil : List.of(Blocks.ANVIL, Blocks.CHIPPED_ANVIL, Blocks.DAMAGED_ANVIL)) {
+            BlockPos pos = placeSteel(helper, player, anvil);
+            player.hold(Iron.HAMMER);
+            hammer(player, pos, hits - 1);
+            helper.assertTrue(level.getBlockState(pos).is(Iron.STEEL_CLUMP), "it should take " + hits + " hits");
+            hammer(player, pos, 1);
+            helper.assertTrue(level.isEmptyBlock(pos), "the piece should be done after " + hits + " hits");
+            helper.assertValueEqual(player.count(Steel.STEEL_INGOT), 1, "steel from one piece");
+            helper.assertValueEqual(player.getMainHandItem().getDamageValue(), hits, "wear of the hammer");
+            helper.assertTrue(level.getBlockState(pos.below()).is(anvil), "the anvil should not wear");
+        }
+
+        BlockPos pos = placeSteel(helper, player, Blocks.ANVIL);
+        player.hold(Iron.HAMMER);
+        hammer(player, pos, 3);
+        IronClumpBlockEntity piece = (IronClumpBlockEntity) level.getBlockEntity(pos);
+        piece.coolsAt = level.getGameTime();
+        IronClumpBlockEntity.cool(level, pos, level.getBlockState(pos), piece);
+        helper.assertValueEqual(EarlyGameTests.count(EarlyGameTests.dropsNear(helper, pos, 2), Steel.RAW_STEEL), 1, "raw steel when it was too slow");
+        ItemStack cold = GlowingClumpItem.until(level.getGameTime(), HotMetal.STEEL);
+        player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, cold);
+        cold.getItem().inventoryTick(cold, level, player, null);
+        helper.assertTrue(player.has(Steel.RAW_STEEL.get()), "it should go cold in the hand");
+        helper.succeed();
+    }
+
+    private static void anvilScreen(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos pos = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(pos, Blocks.ANVIL.defaultBlockState());
+        int screens = 0;
+        for (ItemLike held : List.of(Items.AIR, Items.STICK, Steel.RAW_STEEL, Iron.HAMMER, Items.IRON_PICKAXE)) {
+            player.hold(held).click(pos);
+            helper.assertValueEqual(player.screens, ++screens, "screens opened, now with " + held);
+        }
+        for (Direction side : List.of(Direction.UP, Direction.NORTH)) {
+            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+            player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, GlowingClumpItem.fresh(level, HotMetal.STEEL));
+            player.click(pos, side);
+            helper.assertTrue(level.getBlockState(pos.above()).is(Iron.STEEL_CLUMP) && player.screens == screens, "glowing steel goes on the anvil, whatever side is clicked");
+        }
+        helper.succeed();
+    }
+
+    private static void sharing(GameTestHelper helper) {
+        TestPlayer one = new TestPlayer(helper);
+        TestPlayer two = new TestPlayer(helper);
+        BlockPos pos = placeSteel(helper, one, Blocks.ANVIL);
+        one.hold(Iron.HAMMER);
+        two.hold(Iron.HAMMER);
+        for (int hit = 0; hit < AeolianConfig.preset().steelHits.get() / 2; hit++) {
+            hammer(one, pos, 1);
+            hammer(two, pos, 1);
+        }
+        helper.assertTrue(helper.getLevel().isEmptyBlock(pos), "the hits of both should count");
+        helper.assertValueEqual(one.count(Steel.STEEL_INGOT) + two.count(Steel.STEEL_INGOT), 1, "pieces that come out");
         helper.succeed();
     }
 }

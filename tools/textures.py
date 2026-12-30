@@ -374,6 +374,7 @@ IMAGES = [
     crucible("item/unfired_crucible", (128, 132, 142)), crucible("item/crucible", (92, 74, 70)),
     crucible("item/filled_crucible", (92, 74, 70), COAL).dot((206, 204, 204), (5, 2), (8, 2), (9, 3), (6, 3), (10, 1), (7, 1)).dot(COAL, (6, 1), (8, 1), (9, 1)),
     Image("item/raw_steel").oval(STEEL, 7.5, 9, 5, 4.4).oval((58, 64, 76), 5.5, 10, 1.6, 1.4).oval((58, 64, 76), 10.5, 8, 1.4, 1.2).oval((146, 156, 172), 8, 6.5, 1.8, 1),
+    Image("item/glowing_steel").oval((250, 150, 40), 7.5, 9, 5, 4.4).oval((255, 236, 170), 7, 8.5, 3.2, 2.6).dot((206, 92, 28), (4, 11), (11, 11), (10, 6), (5, 12)),
     Image("item/steel_ingot").line(STEEL, 2, 11, 9, 7, 5).line(STEEL, 2, 12, 9, 8, 5).line((168, 180, 198), 3, 10, 9, 7, 4).line((206, 216, 230), 3, 10, 9, 6),
     guidebook((52, 88, 102), (221, 225, 216), (186, 156, 96), (214, 184, 116)),
     Image("mob_effect/stomach_illness").oval((122, 143, 60), 7.5, 7.5, 6, 6).dot(COAL, (5, 6), (10, 6)).line(COAL, 5, 11, 7, 10).line(COAL, 8, 10, 10, 11),

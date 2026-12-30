@@ -88,7 +88,11 @@ public final class HotSteelItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        if (!holdsWater(context.getLevel().getBlockState(context.getClickedPos()))) return InteractionResult.PASS;
+        BlockState state = context.getLevel().getBlockState(context.getClickedPos());
+        if (!holdsWater(state)) {
+            if ((state.is(Blocks.CAULDRON) || state.is(EarlyGame.CLAY_POT)) && context.getPlayer() instanceof ServerPlayer player) player.sendOverlayMessage(Component.translatable("aeolian.steel.too_little_water"));
+            return InteractionResult.PASS;
+        }
         if (context.getPlayer() instanceof ServerPlayer player) quenchInHand(player.level(), context.getClickedPos(), context.getItemInHand(), player, context.getHand());
         return InteractionResult.SUCCESS;
     }

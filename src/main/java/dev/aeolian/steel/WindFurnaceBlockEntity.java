@@ -60,7 +60,7 @@ final class WindFurnaceBlockEntity extends BlockEntity {
     /** One second of burning, or of cooling without a fire. */
     void second() {
         boolean lit = getBlockState().getValue(WindFurnaceBlock.LIT);
-        boolean hot = content == Content.BATCH && fired > 0;
+        boolean hot = isHot();
         if (!lit && !hot) return;
         AeolianConfig.Preset preset = AeolianConfig.preset();
         Draught draught = lit ? draught() : null;
@@ -101,7 +101,7 @@ final class WindFurnaceBlockEntity extends BlockEntity {
 
     @Nullable String addFuel(ItemStack stack) {
         if (fuel >= AeolianConfig.preset().maxFuelSeconds.get()) return "aeolian.fire.full";
-        fuel += stack.is(Items.COAL_BLOCK) ? 9 * 60 : 60;
+        fuel += AeolianConfig.preset().fuelSeconds.get() * (stack.is(Items.COAL_BLOCK) ? 9 : 1);
         level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.7F, 0.8F);
         setChanged();
         return null;
@@ -114,6 +114,11 @@ final class WindFurnaceBlockEntity extends BlockEntity {
 
     boolean isFinished() {
         return content == Content.STEEL || content == Content.SPOILT;
+    }
+
+    /** A batch that is under way. Taken out now, only its iron would be left. */
+    boolean isHot() {
+        return content == Content.BATCH && fired > 0;
     }
 
     /** Empties the furnace. A batch that hasn't got hot yet comes out as it went in. */
@@ -136,21 +141,31 @@ final class WindFurnaceBlockEntity extends BlockEntity {
         if (level != null) Block.popResource(level, pos, takeOut());
     }
 
-    /** How it is doing: the one thing that is wrong, where the wind is going, and how long it still takes. */
+    /** How it is doing: the one thing that is wrong, where the wind is going, and what comes next or how long it still takes. */
     Component describe() {
-        if (isFinished()) return Component.translatable("aeolian.wind_furnace." + content.getSerializedName());
+        if (isFinished()) return say(content.getSerializedName());
+        AeolianConfig.Preset preset = AeolianConfig.preset();
         boolean lit = getBlockState().getValue(WindFurnaceBlock.LIT);
-        if (content == Content.BATCH && fired > 0 && !lit) return Component.translatable("aeolian.wind_furnace.unlit");
+        Component lost = say("lost", clock(preset.lullSeconds.get() - lull));
+        if (isHot() && !lit) return say("unlit").append(" ").append(lost);
         Draught draught = draught();
-        MutableComponent text = Component.translatable("aeolian.wind_furnace." + draught.fault().name().toLowerCase(Locale.ROOT), from().compass(), AeolianConfig.preset().draughtClear.get());
+        MutableComponent text = say(draught.fault().name().toLowerCase(Locale.ROOT), from().compass(), preset.draughtClear.get());
         if (draught.value() > 0 && AeolianConfig.enabled(Part.WIND)) {
             WorldState state = WorldState.get(level.getServer());
             double change = state.wind((ServerLevel) level, state.windDay() + 0.1).strength() - state.wind((ServerLevel) level).strength();
-            if (change != 0) text.append(" ").append(Component.translatable("aeolian.wind_furnace." + (change > 0 ? "rising" : "falling")));
+            if (change != 0) text.append(" ").append(say(change > 0 ? "rising" : "falling"));
         }
-        if (content == Content.BATCH && fired > 0) text.append(" ").append(Component.translatable("aeolian.wind_furnace.left", clock(AeolianConfig.preset().firingMinutes.get() * 60 - fired)));
-        if (fuel > 0) text.append(" ").append(Component.translatable("aeolian.wind_furnace.fuel", clock(fuel)));
-        return text;
+        // One line on the screen holds no more than this.
+        if (isHot() && draught.fault() != Fault.NONE) return text.append(" ").append(lost);
+        if (isHot()) text.append(" ").append(say("left", clock(preset.firingMinutes.get() * 60 - fired)));
+        String problem = lit ? null : whyNotLit();
+        if (problem != null) return text.append(" ").append(Component.translatable(problem));
+        if (!lit) text.append(" ").append(say("not_lit"));
+        return text.append(" ").append(say("fuel", clock(fuel)));
+    }
+
+    private static MutableComponent say(String what, Object... numbers) {
+        return Component.translatable("aeolian.wind_furnace." + what, numbers);
     }
 
     private static String clock(int seconds) {

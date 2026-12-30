@@ -20,6 +20,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 /** Counts the hits, and the time until the clump is cold. */
 final class IronClumpBlockEntity extends BlockEntity {
     private static final int SWING_TICKS = 10;
+    /** Time to let go of the button after the last hit on an anvil. */
+    private static final int LET_GO_TICKS = 30;
 
     long coolsAt;
     private int hits;
@@ -56,6 +58,7 @@ final class IronClumpBlockEntity extends BlockEntity {
         }
         takeAway();
         if (metal() == HotMetal.STEEL) {
+            player.getCooldowns().addCooldown(hammer, LET_GO_TICKS);
             // Straight into the hands, because the time until it has to be in water is short.
             player.getInventory().placeItemBackInInventory(HotSteelItem.fresh(level));
             player.sendOverlayMessage(Component.translatable("aeolian.steel.forged"));

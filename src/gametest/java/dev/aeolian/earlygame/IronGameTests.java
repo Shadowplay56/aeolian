@@ -37,6 +37,9 @@ public final class IronGameTests {
         TESTS.put("raw_steel_glows_in_the_primitive_furnace", IronGameTests::heatingSteel);
         TESTS.put("steel_is_forged_on_an_anvil", IronGameTests::forging);
         TESTS.put("an_anvil_still_opens", IronGameTests::anvilScreen);
+        TESTS.put("hammering_with_the_button_held_opens_no_screen", IronGameTests::holdingTheButton);
+        TESTS.put("steel_in_the_off_hand_goes_on_the_anvil", IronGameTests::offHand);
+        TESTS.put("a_full_anvil_says_so", IronGameTests::noRoom);
         TESTS.put("two_players_share_one_piece_of_steel", IronGameTests::sharing);
     }
 
@@ -277,6 +280,8 @@ public final class IronGameTests {
             helper.assertValueEqual(player.count(Steel.HOT_STEEL), 1, "hot steel from one piece");
             helper.assertValueEqual(player.getMainHandItem().getDamageValue(), hits, "wear of the hammer");
             helper.assertTrue(level.getBlockState(pos.below()).is(anvil), "the anvil should not wear");
+            // The hammer rests a moment after the last hit.
+            for (int tick = 0; tick < 20; tick++) player.getCooldowns().tick();
         }
 
         BlockPos pos = placeSteel(helper, player, Blocks.ANVIL);
@@ -309,6 +314,52 @@ public final class IronGameTests {
             player.click(pos, side);
             helper.assertTrue(level.getBlockState(pos.above()).is(Iron.STEEL_CLUMP) && player.screens == screens, "glowing steel goes on the anvil, whatever side is clicked");
         }
+        helper.succeed();
+    }
+
+    /** The game repeats a held click every 4 ticks. */
+    private static void holdingTheButton(GameTestHelper helper) {
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos pos = placeSteel(helper, player, Blocks.ANVIL);
+        ServerLevel level = helper.getLevel();
+        player.hold(Iron.HAMMER);
+        int after = 0;
+        for (int tick = 0; after < 20; tick++) {
+            if (tick % 4 == 0) player.click(level.isEmptyBlock(pos) ? pos.below() : pos);
+            if (level.isEmptyBlock(pos)) after++;
+            player.getCooldowns().tick();
+            helper.assertTrue(tick < 1000, "the steel should be done by now");
+        }
+        helper.assertValueEqual(player.count(Steel.HOT_STEEL), 1, "hot steel");
+        helper.assertValueEqual(player.screens, 0, "screens opened within a second after the last hit");
+        for (int tick = 0; tick < 40; tick++) player.getCooldowns().tick();
+        player.click(pos.below());
+        helper.assertValueEqual(player.screens, 1, "screens opened by a new click with the hammer");
+        helper.succeed();
+    }
+
+    private static void offHand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos pos = helper.absolutePos(SPOT);
+        for (ItemLike held : List.of(Iron.HAMMER, Items.AIR, Items.COBBLESTONE)) {
+            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pos, Blocks.ANVIL.defaultBlockState());
+            player.hold(held).setItemInHand(InteractionHand.OFF_HAND, GlowingClumpItem.fresh(level, HotMetal.STEEL));
+            player.clickWithBothHands(pos);
+            helper.assertTrue(level.getBlockState(pos.above()).is(Iron.STEEL_CLUMP) && player.getOffhandItem().isEmpty(), "the steel should lie on the anvil, with " + held + " in the main hand");
+            helper.assertValueEqual(player.screens, 0, "screens opened with " + held);
+        }
+        helper.succeed();
+    }
+
+    private static void noRoom(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos pos = placeSteel(helper, player, Blocks.ANVIL).below();
+        player.setItemInHand(InteractionHand.MAIN_HAND, GlowingClumpItem.fresh(level, HotMetal.STEEL));
+        player.click(pos, Direction.NORTH);
+        helper.assertTrue(player.has(Iron.GLOWING_STEEL.get()) && player.messages.getLast().equals("aeolian.steel.no_room"), "only one piece fits on an anvil: " + player.messages);
         helper.succeed();
     }
 

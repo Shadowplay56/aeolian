@@ -111,6 +111,7 @@
   - Tested in the game: draught by wind, direction, height, chimney and free land; a batch that finishes, goes cold, is taken out early, saved and loaded; steel on the anvil with two players; quenching at each colour in every kind of water; tools, enchanting and repair; diamond ore against every tool, explosions and creative; diamond tools with their enchantments; everything also with the module off
   - Played by a script in a real client, in a new world with its own wind, in survival: from iron and bricks to a wind furnace, 8 minutes for 4 raw steel, one piece cracked on purpose, 3 ingots, steel pickaxe, 3 diamonds, diamond pickaxe with the name of the steel one. All advancements on the way came, also the hidden one
   - Looked at in the client: graphite beside coal in a cave wall, the three fires, smoke and drawn-in air, steel in its colours in the hand and on the anvil, all icons, JEI pages. Graphite looked like coal at first and got silvery flakes
+  - Reviewed by a fresh pair of eyes, and fixed after it: a held button opened the anvil's screen after the last hit, held flint and steel set fire to the grass beside the furnace, sneaking threw away a hot batch, some messages were missing, misleading or too long for the screen
   - Ten burning wind furnaces take 0.001 ms per tick (measured directly, because `/aeolian perf` only counts the scheduler)
   - Not checked: a dedicated server, two real players, how the wait for wind feels
   - [ ] User playtest

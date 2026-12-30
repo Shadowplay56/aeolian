@@ -144,6 +144,7 @@ public final class AeolianConfig {
         public final ModConfigSpec.IntValue hillReach;
         public final ModConfigSpec.IntValue firingMinutes;
         public final ModConfigSpec.IntValue lullSeconds;
+        public final ModConfigSpec.IntValue fuelSeconds;
         public final ModConfigSpec.IntValue steelPerBatch;
         public final ModConfigSpec.IntValue steelHits;
         public final ModConfigSpec.IntValue steelGlowSeconds;
@@ -385,6 +386,7 @@ public final class AeolianConfig {
             hillReach = builder.comment("How far the land around a furnace counts, in blocks to each side.").defineInRange("hillReach", 32, 1, 128);
             firingMinutes = builder.comment("Minutes of enough wind until a batch is done.").defineInRange("firingMinutes", 8, 1, 1440);
             lullSeconds = builder.comment("Seconds without enough wind or fuel, all together, after which a batch is lost.").defineInRange("lullSeconds", 60, 1, 86400);
+            fuelSeconds = builder.comment("Seconds a piece of charcoal or coal burns in the wind furnace. A block of coal burns nine times as long.").defineInRange("fuelSeconds", 60, 1, 86400);
             steelPerBatch = builder.comment("Raw steel from one crucible.").defineInRange("steelPerBatch", 4, 1, 64);
             steelHits = builder.comment("Hits with the hammer for one piece, half a second each.").defineInRange("steelHits", 8, 1, 100);
             steelGlowSeconds = builder.comment("Seconds until hot steel is cold.").defineInRange("steelGlowSeconds", 30, 1, 3600);

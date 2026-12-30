@@ -74,6 +74,11 @@ public final class SteelGameTests {
         TESTS.put("a_chimney_taken_away_stops_the_draught", helper -> onLand(helper, SteelGameTests::chimneyGone));
         TESTS.put("the_furnace_says_what_is_wrong", helper -> onLand(helper, SteelGameTests::faults));
         TESTS.put("the_furnace_says_where_the_wind_is_going", helper -> onLand(helper, SteelGameTests::trend));
+        TESTS.put("the_furnace_says_what_comes_next", helper -> onLand(helper, SteelGameTests::nextStep));
+        TESTS.put("what_the_furnace_says_fits_on_the_screen", helper -> onLand(helper, SteelGameTests::widths));
+        TESTS.put("holding_flint_and_steel_lights_only_the_furnace", helper -> onLand(helper, SteelGameTests::heldLighter));
+        TESTS.put("a_hot_batch_stays_in_the_furnace", helper -> onLand(helper, SteelGameTests::staysIn));
+        TESTS.put("fuel_lasts_as_long_as_the_settings_say", helper -> onLand(helper, SteelGameTests::fuelSetting));
         TESTS.put("a_hill_helps_the_furnace", helper -> onLand(helper, SteelGameTests::hill));
         TESTS.put("the_glow_shows_the_draught", helper -> onLand(helper, SteelGameTests::glow));
         TESTS.put("a_batch_survives_saving", helper -> onLand(helper, SteelGameTests::saving));
@@ -81,6 +86,7 @@ public final class SteelGameTests {
         TESTS.put("without_the_wind_module_there_is_always_enough", helper -> onLand(helper, SteelGameTests::noWind));
         TESTS.put("quenching_at_the_right_moment_makes_steel", SteelGameTests::quenching);
         TESTS.put("any_water_will_do_for_quenching", SteelGameTests::waters);
+        TESTS.put("quenching_says_when_there_is_too_little_water", SteelGameTests::tooLittleWater);
         TESTS.put("hot_steel_says_how_hot_it_is", SteelGameTests::hotNames);
         TESTS.put("hot_steel_goes_cold_in_a_chest", SteelGameTests::chest);
         TESTS.put("quenching_with_a_full_inventory", SteelGameTests::fullInventory);
@@ -425,6 +431,130 @@ public final class SteelGameTests {
         helper.succeed();
     }
 
+    /** The keys without the part they share. */
+    private static String says(WindFurnaceBlockEntity furnace) {
+        return String.join(" ", keys(furnace.describe())).replace("aeolian.wind_furnace.", "").replace("aeolian.furnace.", "");
+    }
+
+    private static void nextStep(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        WindFurnaceBlockEntity furnace = build(level, pos);
+        helper.assertValueEqual(says(furnace), "none no_crucible", "an empty furnace");
+        player.hold(Steel.FILLED_CRUCIBLE).click(pos);
+        helper.assertValueEqual(says(furnace), "none no_fuel", "a furnace without fuel");
+        player.hold(Items.CHARCOAL).click(pos);
+        helper.assertValueEqual(says(furnace), "none not_lit fuel", "a furnace that isn't lit");
+        player.hold(Items.FLINT_AND_STEEL).click(pos);
+        helper.assertValueEqual(says(furnace), "none fuel", "a furnace just lit");
+        burn(furnace, 20);
+        helper.assertValueEqual(says(furnace), "none left fuel", "a hot batch");
+        blow(level, WEAK);
+        burn(furnace, 18);
+        helper.assertValueEqual(says(furnace), "weak_wind lost", "a batch that cools down");
+        helper.assertTrue(furnace.describe().getString().contains("0:42"), "it should say how long the batch still lasts: " + furnace.describe().getString());
+        burn(furnace, 22);
+        helper.assertValueEqual(says(furnace), "unlit lost", "a batch without fire");
+        helper.assertTrue(furnace.describe().getString().contains("0:20"), "it should say how long the batch still lasts: " + furnace.describe().getString());
+        helper.succeed();
+    }
+
+    /** How wide the game draws this. Most letters take 6. */
+    private static int width(String text) {
+        return text.chars().map(letter -> switch (letter) {
+            case 'i', '.', ',', ':', '\'', '!' -> 2;
+            case 'l' -> 3;
+            case 't', 'I', ' ' -> 4;
+            case 'k', 'f' -> 5;
+            default -> 6;
+        }).sum();
+    }
+
+    /** The automatic size leaves a wide screen 426 for a line, and what is longer gets cut off at both ends. */
+    private static void widths(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        int trend = Stream.of("rising", "falling").mapToInt(key -> width(" " + Component.translatable("aeolian.wind_furnace." + key).getString())).max().orElseThrow();
+        Map<String, Runnable> faults = new LinkedHashMap<>();
+        faults.put("none", () -> {});
+        faults.put("weak_wind", () -> blow(level, WEAK));
+        faults.put("too_low", () -> blow(level, new Wind(0, 0.6)));
+        faults.put("wrong_way", () -> blow(level, new Wind(135, 0.9)));
+        faults.put("blocked", () -> level.setBlockAndUpdate(pos.north(3), Blocks.STONE.defaultBlockState()));
+        faults.put("no_chimney", () -> level.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState()));
+        faults.forEach((fault, cause) -> {
+            for (String state : List.of("empty", "no fuel", "not lit", "lit", "hot")) {
+                blow(level, GOOD);
+                level.setBlockAndUpdate(pos.north(3), Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                WindFurnaceBlockEntity furnace;
+                if (state.equals("lit") || state.equals("hot")) {
+                    furnace = fire(helper, player, pos, 20);
+                    if (state.equals("hot")) burn(furnace, 1);
+                } else {
+                    furnace = build(level, pos);
+                    if (!state.equals("empty")) player.hold(Steel.FILLED_CRUCIBLE).click(pos);
+                    if (state.equals("not lit")) for (int i = 0; i < 20; i++) player.hold(Items.CHARCOAL).click(pos);
+                }
+                cause.run();
+                String text = furnace.describe().getString();
+                helper.assertTrue(says(furnace).startsWith(fault), fault + " expected, not " + text);
+                int wide = width(text) + (List.of("none", "weak_wind", "too_low").contains(fault) ? trend : 0);
+                helper.assertTrue(wide <= 426, wide + " wide, " + state + ": " + text);
+            }
+        });
+        helper.succeed();
+    }
+
+    /** The game repeats a held click every 4 ticks. */
+    private static void heldLighter(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        build(level, pos);
+        player.hold(Steel.FILLED_CRUCIBLE).click(pos);
+        player.hold(Items.CHARCOAL).click(pos);
+        player.hold(Items.FLINT_AND_STEEL);
+        for (int click = 0; click < 3; click++) player.click(pos, Direction.NORTH);
+        helper.assertTrue(isLit(level, pos), "the furnace should burn");
+        helper.assertTrue(level.isEmptyBlock(pos.north()), "nothing else should burn, but there is " + level.getBlockState(pos.north()));
+        helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 1, "wear of flint and steel");
+        helper.succeed();
+    }
+
+    private static void staysIn(GameTestHelper helper, BlockPos pos) {
+        TestPlayer player = new TestPlayer(helper);
+        WindFurnaceBlockEntity furnace = fire(helper, player, pos, 9);
+        player.setShiftKeyDown(true);
+        ask(player, pos);
+        helper.assertTrue(player.has(Steel.FILLED_CRUCIBLE.get()), "sneaking takes out a crucible that isn't hot yet");
+        player.click(pos);
+        player.setShiftKeyDown(false);
+        player.click(pos);
+        burn(furnace, 400);
+        player.setShiftKeyDown(true);
+        helper.assertValueEqual(ask(player, pos), "aeolian.wind_furnace.none", "what a hot batch says");
+        player.setShiftKeyDown(false);
+        helper.assertTrue(player.getInventory().isEmpty(), "a hot batch should stay in");
+        burn(furnace, 80);
+        ask(player, pos);
+        helper.assertValueEqual(player.count(Steel.RAW_STEEL), 4, "raw steel");
+        helper.succeed();
+    }
+
+    private static void fuelSetting(GameTestHelper helper, BlockPos pos) {
+        AeolianConfig.preset().fuelSeconds.set(10);
+        try {
+            WindFurnaceBlockEntity furnace = fire(helper, new TestPlayer(helper), pos, 2);
+            burn(furnace, 19);
+            helper.assertTrue(isLit(helper.getLevel(), pos), "two pieces should burn for 20 seconds");
+            burn(furnace, 1);
+            helper.assertFalse(isLit(helper.getLevel(), pos), "two pieces should not burn longer than 20 seconds");
+        } finally {
+            AeolianConfig.preset().fuelSeconds.set(60);
+        }
+        helper.succeed();
+    }
+
     private static void hill(GameTestHelper helper, BlockPos pos) {
         ServerLevel level = helper.getLevel();
         blow(level, new Wind(0, 0.6));
@@ -504,11 +634,6 @@ public final class SteelGameTests {
             helper.assertValueEqual(drops.size(), 2, "stacks on the ground");
         }
 
-        burn(fire(helper, player, pos, 9), 100);
-        player.setShiftKeyDown(true);
-        ask(player, pos);
-        player.setShiftKeyDown(false);
-        helper.assertValueEqual(player.count(Items.IRON_INGOT), 4, "iron when the batch is taken out early");
         helper.succeed();
     }
 
@@ -572,6 +697,23 @@ public final class SteelGameTests {
         player.hold(Items.AIR).setItemInHand(InteractionHand.MAIN_HAND, late);
         late.getItem().inventoryTick(late, level, player, null);
         helper.assertTrue(player.getMainHandItem().is(Steel.RAW_STEEL), "cold steel is soft, not " + player.getMainHandItem());
+        helper.succeed();
+    }
+
+    private static void tooLittleWater(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestPlayer player = new TestPlayer(helper);
+        BlockPos pos = helper.absolutePos(SPOT);
+        level.setBlockAndUpdate(pos, EarlyGame.CLAY_POT.get().defaultBlockState());
+        player.hold(EarlyGame.CLAY_WATER_BUCKET).click(pos);
+        player.hold(Items.GLASS_BOTTLE).click(pos);
+        BlockState used = level.getBlockState(pos);
+        for (BlockState dry : List.of(used, EarlyGame.CLAY_POT.get().defaultBlockState(), Blocks.CAULDRON.defaultBlockState())) {
+            level.setBlockAndUpdate(pos, dry);
+            player.messages.clear();
+            helper.assertTrue(quench(player, pos, 15).is(Steel.HOT_STEEL), dry + " holds too little water");
+            helper.assertTrue(player.messages.contains("aeolian.steel.too_little_water"), dry + " should say so: " + player.messages);
+        }
         helper.succeed();
     }
 

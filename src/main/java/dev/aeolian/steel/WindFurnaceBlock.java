@@ -76,7 +76,7 @@ public final class WindFurnaceBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         boolean crucible = stack.is(Steel.FILLED_CRUCIBLE);
-        boolean lighter = stack.canPerformAction(ItemAbilities.FIRESTARTER_LIGHT) && !state.getValue(LIT);
+        boolean lighter = stack.canPerformAction(ItemAbilities.FIRESTARTER_LIGHT);
         boolean fuel = level.fuelValues().isFuel(stack);
         if (stack.is(EarlyGame.FIRE_DRILL) || !crucible && !lighter && !fuel) return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
         if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof WindFurnaceBlockEntity furnace)) return InteractionResult.SUCCESS;
@@ -84,6 +84,9 @@ public final class WindFurnaceBlock extends BaseEntityBlock {
         if (crucible) {
             problem = furnace.fill();
             if (problem == null) stack.consume(1, player);
+        } else if (lighter && state.getValue(LIT)) {
+            // The game repeats a held click, and the next one would set fire to what is beside the furnace.
+            problem = null;
         } else if (lighter) {
             problem = furnace.whyNotLit();
             if (problem == null) {
@@ -103,7 +106,7 @@ public final class WindFurnaceBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof WindFurnaceBlockEntity furnace && player instanceof ServerPlayer) {
             player.sendOverlayMessage(furnace.describe());
-            if (furnace.isFinished() || player.isSecondaryUseActive()) player.getInventory().placeItemBackInInventory(furnace.takeOut());
+            if (furnace.isFinished() || player.isSecondaryUseActive() && !furnace.isHot()) player.getInventory().placeItemBackInInventory(furnace.takeOut());
         }
         return InteractionResult.SUCCESS;
     }

@@ -92,9 +92,12 @@ public final class GlowingClumpItem extends Item {
         BlockPos pos = context.getClickedPos().above();
         Player player = context.getPlayer();
         BlockState clumpState = metal.clump().defaultBlockState();
-        if (metal == HotMetal.IRON && context.getClickedFace() != Direction.UP || !level.getBlockState(context.getClickedPos()).is(metal.rests()) || !level.getBlockState(pos).canBeReplaced()
-                || !clumpState.canSurvive(level, pos)) {
+        if (metal == HotMetal.IRON && context.getClickedFace() != Direction.UP || !level.getBlockState(context.getClickedPos()).is(metal.rests()) || !clumpState.canSurvive(level, pos)) {
             if (player != null && !level.isClientSide()) player.sendOverlayMessage(Component.translatable(metal.wrongPlace()));
+            return InteractionResult.FAIL;
+        }
+        if (!level.getBlockState(pos).canBeReplaced()) {
+            if (player != null && !level.isClientSide()) player.sendOverlayMessage(Component.translatable("aeolian.steel.no_room"));
             return InteractionResult.FAIL;
         }
         if (level.isClientSide()) return InteractionResult.SUCCESS;

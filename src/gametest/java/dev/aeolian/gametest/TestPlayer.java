@@ -82,7 +82,16 @@ public final class TestPlayer extends FakePlayer {
     }
 
     public InteractionResult click(BlockPos pos, Direction side) {
-        return gameMode.useItemOn(this, level(), getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(pos.getCenter().relative(side, 0.5), side, pos, false));
+        return click(pos, side, InteractionHand.MAIN_HAND);
+    }
+
+    private InteractionResult click(BlockPos pos, Direction side, InteractionHand hand) {
+        return gameMode.useItemOn(this, level(), getItemInHand(hand), hand, new BlockHitResult(pos.getCenter().relative(side, 0.5), side, pos, false));
+    }
+
+    /** Like in the game, the off hand has its turn when the main hand did nothing. */
+    public void clickWithBothHands(BlockPos pos) {
+        if (click(pos) == InteractionResult.PASS) click(pos, Direction.UP, InteractionHand.OFF_HAND);
     }
 
     public InteractionResult click(BlockPos pos) {

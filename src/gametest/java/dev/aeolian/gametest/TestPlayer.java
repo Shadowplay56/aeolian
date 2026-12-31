@@ -14,6 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
@@ -32,6 +34,9 @@ public final class TestPlayer extends FakePlayer {
     /** The translation keys of all messages so far. */
     public final List<String> messages = new ArrayList<>();
 
+    /** How often the player made a drinking sound. */
+    public int gulps;
+
     /** How many screens blocks wanted to open. */
     public int screens;
 
@@ -39,6 +44,11 @@ public final class TestPlayer extends FakePlayer {
         super(helper.getLevel(), new GameProfile(UUID.randomUUID(), "tester"));
         setGameMode(GameType.SURVIVAL);
         snapTo(helper.absolutePos(new BlockPos(2, 2, 2)).getCenter());
+    }
+
+    @Override
+    public void playSound(SoundEvent sound, float volume, float pitch) {
+        if (sound == SoundEvents.GENERIC_DRINK.value()) gulps++;
     }
 
     @Override

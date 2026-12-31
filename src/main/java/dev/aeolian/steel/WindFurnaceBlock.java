@@ -126,10 +126,13 @@ public final class WindFurnaceBlock extends BaseEntityBlock {
         // Air on its way into the opening.
         Direction out = state.getValue(FACING);
         for (int i = 0; i < 3; i++) {
-            double away = 1.2 + random.nextDouble() * 1.8;
+            double away = 1 + random.nextDouble() * 1.6;
             double side = random.nextDouble() * 0.8 - 0.4;
+            // They fly through blocks and lose 4% of their speed per tick, so this lets them come to rest inside the furnace.
+            double speed = away * 0.04;
+            double inwards = side * 0.04;
             level.addParticle(ParticleTypes.CLOUD, pos.getX() + 0.5 + out.getStepX() * away + out.getStepZ() * side, pos.getY() + 0.2 + random.nextDouble() * 0.6,
-                    pos.getZ() + 0.5 + out.getStepZ() * away + out.getStepX() * side, out.getStepX() * -0.2, 0, out.getStepZ() * -0.2);
+                    pos.getZ() + 0.5 + out.getStepZ() * away + out.getStepX() * side, -out.getStepX() * speed - out.getStepZ() * inwards, 0, -out.getStepZ() * speed - out.getStepX() * inwards);
         }
         if (random.nextInt(4) == 0) level.playLocalSound(pos, SoundEvents.BREEZE_IDLE_GROUND, SoundSource.BLOCKS, 0.3F, 0.6F, false);
     }

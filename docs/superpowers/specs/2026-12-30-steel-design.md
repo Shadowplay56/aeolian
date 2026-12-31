@@ -159,7 +159,8 @@ It gets everything by merging, with harsher numbers of its own **(call)**: draug
 
 - It goes cold before it is hard, in the hand, on the ground or on the anvil: destroyed.
 - It is quenched too early or too late: destroyed.
-- **(call)** Destroyed means what cracking means now: a few iron nuggets are left, and a message says what went wrong. The nuggets are a number of the preset, so 0 is possible.
+- Destroyed means gone: nothing is left, also of a piece that cracks (`crackNuggets` 0). "I want the players to feel miserable." A message says what happened, not what to do better.
+- **(call)** A batch that is lost in the wind furnace takes the 4 iron ingots with it.
 - **(call)** Raw steel still waits forever, and a piece that never left the furnace is not lost. Nobody could see that as their mistake.
 - Test: each of these ways in the real game, and that the normal numbers still give the raw steel back.
 

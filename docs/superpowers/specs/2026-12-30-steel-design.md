@@ -155,6 +155,14 @@ As everywhere in the mod: chests and villagers may let a lucky player skip steps
 
 It gets everything by merging, with harsher numbers of its own **(call)**: draught 0.8, 12 minutes per batch, 5 seconds for quenching, seams that leak twice as fast. It must stay possible on a hill of 20 blocks.
 
+**(user, 2026-12-31) A piece of steel that is not done right is destroyed.** In the normal mod only quenching too early costs the piece, everything else gives the raw steel back. In Misery, from the moment a glowing piece is taken out of the primitive furnace:
+
+- It goes cold before it is hard, in the hand, on the ground or on the anvil: destroyed.
+- It is quenched too early or too late: destroyed.
+- **(call)** Destroyed means what cracking means now: a few iron nuggets are left, and a message says what went wrong. The nuggets are a number of the preset, so 0 is possible.
+- **(call)** Raw steel still waits forever, and a piece that never left the furnace is not lost. Nobody could see that as their mistake.
+- Test: each of these ways in the real game, and that the normal numbers still give the raw steel back.
+
 ## Order of work
 
 Three milestones, each playable and followed by a playtest, as `CLAUDE.md` says.

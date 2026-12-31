@@ -461,3 +461,4 @@ Found while building milestone 11:
 | 84 | A batch only cools once it has been hot | Lighting it in a calm would have used up the 60 seconds before anything had begun. A batch that never got hot comes back whole. |
 | 85 | Everything on a steel tool carries over to the diamond one, not only enchantments and the name | As with netherite in a smithing table. |
 | 86 | A hot batch can't be taken out by sneaking | The plan allowed it. Somebody who sneaks at the edge of a hill and only wants to ask how it is going would lose up to 8 minutes. |
+| 87 | **(user, 2026-12-31)** An advancement names the goal in at most 60 characters. How it is done stands in the guidebook, in JEI and in the hints on the spot | They explained whole steps, up to 206 characters. A game test keeps them short. |

@@ -956,6 +956,7 @@ public final class SteelGameTests {
             if (!advancement.id().getNamespace().equals(Aeolian.MOD_ID)) continue;
             advancement.value().display().ifPresent(display -> {
                 for (Component text : List.of(display.getTitle(), display.getDescription())) if (!Language.getInstance().has(keys(text).getFirst())) untold.addAll(keys(text));
+                helper.assertTrue(display.getDescription().getString().length() <= 60, advancement.id() + " should name the goal, the how belongs into the guidebook and JEI");
             });
         }
         helper.assertValueEqual(untold, Set.of(), "advancements without a text");

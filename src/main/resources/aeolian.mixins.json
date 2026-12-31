@@ -15,6 +15,7 @@
     "SpreadingSnowyBlockMixin"
   ],
   "client": [
+    "CampfireSmokeParticleMixin",
     "WeatherEffectRendererMixin"
   ],
   "injectors": {

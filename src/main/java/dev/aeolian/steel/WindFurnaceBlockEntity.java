@@ -149,7 +149,7 @@ final class WindFurnaceBlockEntity extends BlockEntity {
         Component lost = say("lost", clock(preset.lullSeconds.get() - lull));
         if (isHot() && !lit) return say("unlit").append(" ").append(lost);
         Draught draught = draught();
-        MutableComponent text = say(draught.fault().name().toLowerCase(Locale.ROOT), from().compass());
+        MutableComponent text = say(draught.fault().name().toLowerCase(Locale.ROOT));
         if (draught.value() > 0 && AeolianConfig.enabled(Part.WIND)) {
             WorldState state = WorldState.get(level.getServer());
             double change = state.wind((ServerLevel) level, state.windDay() + 0.1).strength() - state.wind((ServerLevel) level).strength();
@@ -176,11 +176,6 @@ final class WindFurnaceBlockEntity extends BlockEntity {
 
     private Wind wind() {
         return WorldState.get(level.getServer()).wind((ServerLevel) level);
-    }
-
-    /** The wind turned around, because people name it after where it comes from. */
-    private Wind from() {
-        return new Wind(wind().degrees() + 180, 1);
     }
 
     Draught draught() {

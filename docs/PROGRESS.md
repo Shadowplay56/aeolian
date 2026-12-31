@@ -113,5 +113,6 @@
   - Looked at in the client: graphite beside coal in a cave wall, the three fires, smoke and drawn-in air, steel in its colours in the hand and on the anvil, all icons, JEI pages. Graphite looked like coal at first and got silvery flakes
   - Reviewed by a fresh pair of eyes, and fixed after it: a held button opened the anvil's screen after the last hit, held flint and steel set fire to the grass beside the furnace, sneaking threw away a hot batch, some messages were missing, misleading or too long for the screen
   - Ten burning wind furnaces take 0.001 ms per tick (measured directly, because `/aeolian perf` only counts the scheduler)
+  - The guidebook has a chapter on steel since 0.3.0, brought forward from milestone 13: without JEI nothing explained steel
   - Not checked: a dedicated server, two real players, how the wait for wind feels
   - [ ] User playtest

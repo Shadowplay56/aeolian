@@ -5,6 +5,7 @@ modId="${mod_id}"
 version="${mod_version}"
 authors="Shadowplay56"
 displayName="${mod_name}"
+updateJSONURL="https://raw.githubusercontent.com/Shadowplay56/aeolian/main/update.json"
 description='''
 Wind that moves sand, snow and leaves, seasons that change the world, and a slow, tactile early game.
 '''

@@ -10,6 +10,8 @@ Few simple rules, visible consequences: you should always be able to see why som
 
 Download the jar from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/aeolian) or the [releases](../../releases) and put it into the `mods` folder. You need Minecraft 26.1.2 with NeoForge 26.1.2.130 or later. In multiplayer, the server and every player need the mod. JEI is optional and gets pages for everything that is done by hand.
 
+When the game starts, NeoForge compares the version with the newest one on GitHub. If there is a newer one, the Mods button in the main menu and the list of mods show it. `versionCheck = false` in `config/fml.toml` switches that off for all mods.
+
 ## What it does
 
 - **Wind.** Desert dunes form, travel, bury villages and uncover them again. Villagers dig out their doors. Snow and fallen leaves drift too.

@@ -19,6 +19,7 @@ NeoForge mod for Minecraft 26.1.2 (Java 25). The rules are in `docs/DESIGN.md`, 
 3. If a rule in the design doesn't work, don't silently drop or fake it. Say what failed, propose the smallest change and record it in `docs/DESIGN.md`.
 4. Settle small details yourself and note them. Ask only when the answer changes the architecture or the feel of the game.
 5. Say plainly which checks ran and which only the user can do. Compiled is not tested.
+6. `update.json` tells every player with the mod that there is a newer version, as soon as it is on GitHub. Name a new version there only when CurseForge has approved it, in a commit of its own.
 
 ## Conventions
 

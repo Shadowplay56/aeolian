@@ -1,0 +1,11 @@
+{
+  "homepage": "https://www.curseforge.com/minecraft/mc-mods/aeolian",
+  "26.1.2": {
+    "0.3.1": "The mod list tells you when there is a new version.",
+    "0.3.0": "Steel, wind you can see and hear, and a new chapter in the guidebook."
+  },
+  "promos": {
+    "26.1.2-latest": "0.3.1",
+    "26.1.2-recommended": "0.3.1"
+  }
+}
